@@ -82,3 +82,37 @@ describe("3단계 시나리오 기준", () => {
     }
   });
 });
+
+describe("4단계 문항 기준", () => {
+  it("90문항, 과목 30개씩, 스킬 10개씩", () => {
+    expect(quests).toHaveLength(90);
+    const bySkill: Record<string, number> = {};
+    for (const q of quests) bySkill[`${q.subject}/${q.skill}`] = (bySkill[`${q.subject}/${q.skill}`] ?? 0) + 1;
+    expect(Object.keys(bySkill)).toHaveLength(9);
+    for (const [k, n] of Object.entries(bySkill)) expect(n, k).toBe(10);
+  });
+  it("level 분포가 대략 1:2:1", () => {
+    for (const subject of ["korean", "math", "english"]) {
+      const qs = quests.filter((q) => q.subject === subject);
+      const c = [1, 2, 3].map((l) => qs.filter((q) => q.level === l).length);
+      expect(c[1], subject).toBe(15);
+      expect(c[0], subject).toBeGreaterThanOrEqual(6);
+      expect(c[2], subject).toBeGreaterThanOrEqual(6);
+    }
+  });
+  it("answerIndex가 고르게 분산(과목별 각 위치 7~13개)", () => {
+    for (const subject of ["korean", "math", "english"]) {
+      const qs = quests.filter((q) => q.subject === subject);
+      for (const i of [0, 1, 2]) {
+        const n = qs.filter((q) => q.answerIndex === i).length;
+        expect(n, `${subject}:${i}`).toBeGreaterThanOrEqual(7);
+        expect(n, `${subject}:${i}`).toBeLessThanOrEqual(13);
+      }
+    }
+  });
+  it("영어 문항은 모두 promptAudio가 있다", () => {
+    for (const q of quests.filter((q) => q.subject === "english")) {
+      expect((q as { promptAudio?: string }).promptAudio, q.id).toBeTruthy();
+    }
+  });
+});

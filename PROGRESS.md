@@ -1,8 +1,8 @@
 # PROGRESS.md
 
 ## 현재 상태
-- 완료된 마지막 단계: 3단계
-- 다음 할 일: 4단계 — 교과 문항 90개
+- 완료된 마지막 단계: 4단계
+- 다음 할 일: 5단계 — 아이 모드 화면
 
 ## 단계 체크리스트
 
@@ -12,7 +12,7 @@
 | 1 | 프로젝트 스캐폴딩 | Next.js+TS+Tailwind, zustand·zod 설치, 폴더 구조, `npm run build` 성공 | ✅ |
 | 2 | 데이터 스키마와 샘플 콘텐츠 | `lib/schema.ts` 5개 타입, 샘플 콘텐츠, Vitest 스키마 테스트 통과 | ✅ |
 | 3 | 시나리오 콘텐츠 20개 | 카테고리 배분 준수, conditions 3개 이상, 테스트 통과 | ✅ |
-| 4 | 교과 문항 90개 | 과목·스킬별 10개씩, level 1:2:1, answerIndex 분산, 테스트 통과 | ⬜ |
+| 4 | 교과 문항 90개 | 과목·스킬별 10개씩, level 1:2:1, answerIndex 분산, 테스트 통과 | ✅ |
 | 5 | 아이 모드 화면 | `/`, `/play`, 읽어주기, 진행 저장, build 성공 | ⬜ |
 | 6 | 부모 모드 화면 | 부모 게이트, 옵션 프로필, 체크리스트 30개·화면·인쇄 CSS, build 성공 | ⬜ |
 | 7 | 사이드 퀘스트와 부모 리포트 | `/quest` 10문항, 결과 요약, 30초 리포트, build 성공 | ⬜ |
@@ -37,3 +37,8 @@
 - `content/scenarios.json` 시나리오 20개(morning 3, classroom 4, lunch 3, toilet 2, friends 3, teacher 2, safety 2, after-school 1)
 - 조건 시나리오 4개(통학버스·횡단보도=commute, 식판=lunch, 돌봄교실=afterSchool), 화장실 참기·단추·우유갑·식판·도움 요청 소재 포함
 - 배분·조건 수·situation 문장 수 테스트 추가, 전체 통과
+
+### 4단계
+- `content/quests.json` 90문항: 과목 30개 × 스킬 3종 × 10개 (영어는 모두 promptAudio 영어 문장)
+- level 23:45:22(과목별 레벨2 15개), answerIndex 30/30/30, 설명은 원리, 칭찬은 과정 중심
+- 문항 수·스킬·레벨·정답 위치·promptAudio 테스트 추가, 전체 15개 통과
