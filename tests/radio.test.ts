@@ -45,3 +45,17 @@ describe("라디오 완주", () => {
     expect(st().activity.filter((a) => a.kind === "radio")).toHaveLength(2);
   });
 });
+
+describe("최근 들은 라디오", () => {
+  it("기간 안의 것만, 최근 순, 중복 없이", async () => {
+    const { recentRadioIds } = await import("@/lib/radio");
+    const a = [
+      { kind: "radio", id: "a", at: new Date(2026, 11, 1, 10).toISOString() },
+      { kind: "radio", id: "b", at: new Date(2026, 11, 10, 10).toISOString() },
+      { kind: "quest", id: "x", at: new Date(2026, 11, 11, 10).toISOString() },
+      { kind: "radio", id: "c", at: new Date(2026, 11, 12, 10).toISOString() },
+      { kind: "radio", id: "b", at: new Date(2026, 11, 13, 10).toISOString() },
+    ];
+    expect(recentRadioIds(a, ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"])).toEqual(["b", "c"]);
+  });
+});

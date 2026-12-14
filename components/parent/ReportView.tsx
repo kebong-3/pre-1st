@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { checklist, radioEpisodes, scenarioById, SUBJECT_META } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
 import { lastDays } from "@/lib/pet";
+import { recentRadioIds } from "@/lib/radio";
 import { useAppStore, type Activity, type Mood, type MoodEntry } from "@/lib/store";
 import type { Subject } from "@/lib/schema";
 
@@ -126,8 +127,7 @@ export default function ReportView() {
 
 /** 최근 7일 아이가 들은 펫 라디오와 대화 질문 */
 function RadioQuestions({ activity }: { activity: Activity[] }) {
-  const since = Date.now() - 7 * 24 * 3600 * 1000;
-  const ids = [...new Set(activity.filter((a) => a.kind === "radio" && new Date(a.at).getTime() >= since).reverse().map((a) => a.id))];
+  const ids = recentRadioIds(activity, lastDays(7));
   const eps = ids.map((id) => radioEpisodes.find((e) => e.id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e)).slice(0, 3);
   if (eps.length === 0) return null;
   return (
