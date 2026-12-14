@@ -36,9 +36,8 @@ type BigButtonProps = {
 };
 
 const bigBase =
-  "flex min-h-16 w-full items-center gap-3 rounded-3xl px-5 py-4 text-left text-2xl font-bold leading-snug " +
-  "shadow-[0_4px_0_rgba(0,0,0,0.12)] transition active:translate-y-1 active:shadow-none " +
-  "focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:opacity-50";
+  "chunky font-display flex min-h-16 w-full items-center gap-3 rounded-[26px] px-5 py-4 text-left text-2xl leading-snug text-slate-700 " +
+  "transition focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:opacity-50";
 
 export function BigButton({ children, onClick, href, color = "bg-white", disabled, className = "", ariaLabel }: BigButtonProps) {
   const justify = className.includes("justify-") ? "" : "justify-center";
@@ -153,6 +152,6 @@ export function StarBurst({ earned }: { earned: number }) {
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const bg = className.includes("bg-") ? "" : "bg-white";
-  return <section className={`rounded-3xl p-5 shadow-sm ${bg} ${className}`}>{children}</section>;
+  const bg = className.includes("bg-") ? "" : "glass";
+  return <section className={`rounded-[28px] p-5 shadow-[0_8px_24px_rgba(40,30,90,0.12)] ${bg} ${className}`}>{children}</section>;
 }

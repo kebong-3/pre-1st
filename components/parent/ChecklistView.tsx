@@ -7,11 +7,14 @@ import { matchesConditions } from "@/lib/conditions";
 import { CATEGORY_LABELS_CHECKLIST } from "./labels";
 import { PHASE_META, PHASE_ORDER } from "@/lib/profile";
 import { useAppStore } from "@/lib/store";
+import { XP } from "@/lib/pet";
 
 export default function ChecklistView() {
   const profile = useAppStore((s) => s.profile);
   const doneIds = useAppStore((s) => s.progress.checklistDoneIds);
   const toggle = useAppStore((s) => s.toggleChecklist);
+  const xpIds = useAppStore((s) => s.checklistXpIds);
+  const pet = useAppStore((s) => s.pet);
 
   const items = useMemo(() => checklist.filter((c) => matchesConditions(c.conditions, profile)), [profile]);
   const doneCount = items.filter((c) => doneIds.includes(c.id)).length;
@@ -81,6 +84,11 @@ export default function ChecklistView() {
                         <span className="flex flex-wrap items-center gap-2">
                           <span className={`text-lg font-bold ${done ? "line-through" : ""}`}>{c.title}</span>
                           <span className="rounded-md bg-stone-100 px-2 text-sm text-stone-600">{CATEGORY_LABELS_CHECKLIST[c.category]}</span>
+                          {!xpIds.includes(c.id) && (
+                            <span className="rounded-md bg-emerald-100 px-2 text-sm font-semibold text-emerald-700 print:hidden">
+                              🌱 {pet ? pet.name : "펫"} +{XP.checklist}
+                            </span>
+                          )}
                         </span>
                         <span className="mt-2 block text-stone-700">
                           <b className="font-semibold">왜?</b> {c.why}

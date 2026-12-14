@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { z } from "zod";
+import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -14,15 +15,19 @@ import {
 } from "./schema";
 
 export const ActivitySchema = z.object({
-  kind: z.enum(["scenario", "quest"]),
+  kind: z.enum(["scenario", "quest", "checklist", "daily"]),
   id: z.string(),
   at: z.string(),
   stars: z.number().int().min(0),
+  xp: z.number().int().min(0).optional(),
   subject: SubjectSchema.optional(),
   correct: z.number().int().min(0).optional(),
   total: z.number().int().min(0).optional(),
 });
 export type Activity = z.infer<typeof ActivitySchema>;
+
+export type Gain = { key: number; xp: number; label: string };
+export type LevelUp = { from: Stage; to: Stage };
 
 const MAX_LOG = 300;
 
@@ -70,15 +75,28 @@ type PersistedState = {
   progress: Progress;
   profile: OptionProfile | null;
   activity: Activity[];
+  pet: Pet | null;
+  xp: number;
+  hearts: number;
+  checklistXpIds: string[];
+  dailyClaimed: string[];
+  levelUp: LevelUp | null;
 };
 
 type Actions = {
-  /** 시나리오를 처음 완료하면 별 1개. 받은 별 개수를 돌려준다 */
+  /** 시나리오 완료. 처음이면 별 1개. 받은 별 개수를 돌려준다 */
   completeScenario: (id: string) => number;
   /** 퀘스트 한 판 결과 저장. 한 판 끝까지 하면 별 1개 */
   recordQuest: (subject: Subject, correct: number, total: number) => number;
   toggleChecklist: (id: string) => void;
   setProfile: (profile: OptionProfile) => void;
+  createPet: (name: string, color: PetColor) => void;
+  /** 펫 쓰다듬기: 하트 +1 (하루 최대 5) */
+  cuddle: () => boolean;
+  claimDaily: () => boolean;
+  dismissLevelUp: () => void;
+  /** 화면에 띄울 경험치 획득 알림(저장 안 함) */
+  lastGain: Gain | null;
   resetAll: () => void;
 };
 
@@ -86,6 +104,33 @@ export type AppState = PersistedState & Actions;
 
 const nowIso = () => new Date().toISOString();
 const pushLog = (log: Activity[], a: Activity) => [...log, a].slice(-MAX_LOG);
+let gainKey = 0;
+
+const INITIAL: PersistedState = {
+  progress: EMPTY_PROGRESS,
+  profile: null,
+  activity: [],
+  pet: null,
+  xp: 0,
+  hearts: 0,
+  checklistXpIds: [],
+  dailyClaimed: [],
+  levelUp: null,
+};
+
+/** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
+function withXp(state: PersistedState, amount: number, label: string) {
+  const before = stageFromXp(state.xp);
+  const xp = state.xp + amount;
+  const after = stageFromXp(xp);
+  return {
+    xp,
+    levelUp: after > before ? { from: state.levelUp?.from ?? before, to: after } : state.levelUp,
+    lastGain: amount > 0 ? { key: ++gainKey, xp: amount, label } : null,
+  };
+}
+
+const strArr = z.array(z.string());
 
 /** localStorage 값이 손상돼도 앱이 깨지지 않도록 필드별로 검증 후 병합 */
 export function sanitizePersisted(raw: unknown): PersistedState {
@@ -93,6 +138,14 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const progress = ProgressSchema.safeParse(obj.progress);
   const profile = OptionProfileSchema.safeParse(obj.profile);
   const activity = z.array(z.unknown()).safeParse(obj.activity);
+  const pet = PetSchema.safeParse(obj.pet);
+  const xp = z.number().int().min(0).safeParse(obj.xp);
+  const hearts = z.number().int().min(0).safeParse(obj.hearts);
+  const checklistXpIds = strArr.safeParse(obj.checklistXpIds);
+  const dailyClaimed = strArr.safeParse(obj.dailyClaimed);
+  const levelUp = z
+    .object({ from: z.number().int().min(0).max(4), to: z.number().int().min(0).max(4) })
+    .safeParse(obj.levelUp);
   return {
     progress: progress.success
       ? {
@@ -108,33 +161,52 @@ export function sanitizePersisted(raw: unknown): PersistedState {
           return r.success ? [r.data] : [];
         }).slice(-MAX_LOG)
       : [],
+    pet: pet.success ? pet.data : null,
+    xp: xp.success ? xp.data : 0,
+    hearts: hearts.success ? hearts.data : 0,
+    checklistXpIds: checklistXpIds.success ? [...new Set(checklistXpIds.data)] : [],
+    dailyClaimed: dailyClaimed.success ? dailyClaimed.data.slice(-60) : [],
+    levelUp: levelUp.success && levelUp.data.to > levelUp.data.from ? (levelUp.data as LevelUp) : null,
+  };
+}
+
+/** 오늘의 퀘스트 달성 여부 */
+export function dailyStatus(activity: Activity[], date = localDateKey()) {
+  const today = activity.filter((a) => localDateKey(new Date(a.at)) === date);
+  return {
+    explore: today.some((a) => a.kind === "scenario"),
+    study: today.some((a) => a.kind === "quest"),
+    parent: today.some((a) => a.kind === "checklist"),
   };
 }
 
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      progress: EMPTY_PROGRESS,
-      profile: null,
-      activity: [],
+      ...INITIAL,
+      lastGain: null,
 
       completeScenario: (id) => {
-        const { progress, activity } = get();
+        const st = get();
+        const { progress, activity } = st;
         const first = !progress.completedScenarioIds.includes(id);
         const stars = first ? 1 : 0;
+        const xp = first ? XP.scenarioFirst : XP.scenarioReplay;
         set({
           progress: {
             ...progress,
             completedScenarioIds: first ? [...progress.completedScenarioIds, id] : progress.completedScenarioIds,
             stars: progress.stars + stars,
           },
-          activity: pushLog(activity, { kind: "scenario", id, at: nowIso(), stars }),
+          activity: pushLog(activity, { kind: "scenario", id, at: nowIso(), stars, xp }),
+          ...withXp(st, xp, "학교 탐험"),
         });
         return stars;
       },
 
       recordQuest: (subject, correct, total) => {
-        const { progress, activity } = get();
+        const st = get();
+        const { progress, activity } = st;
         const prev = progress.questResults[subject];
         const at = nowIso();
         const stars = 1;
@@ -151,33 +223,85 @@ export const useAppStore = create<AppState>()(
             },
             stars: progress.stars + stars,
           },
-          activity: pushLog(activity, { kind: "quest", id: subject, subject, at, stars, correct, total }),
+          activity: pushLog(activity, { kind: "quest", id: subject, subject, at, stars, correct, total, xp: XP.questRound }),
+          ...withXp(st, XP.questRound, "공부 놀이"),
         });
         return stars;
       },
 
       toggleChecklist: (id) => {
-        const { progress } = get();
+        const st = get();
+        const { progress } = st;
         const done = progress.checklistDoneIds.includes(id);
-        set({
-          progress: {
-            ...progress,
-            checklistDoneIds: done
-              ? progress.checklistDoneIds.filter((x) => x !== id)
-              : [...progress.checklistDoneIds, id],
-          },
-        });
+        const nextProgress = {
+          ...progress,
+          checklistDoneIds: done ? progress.checklistDoneIds.filter((x) => x !== id) : [...progress.checklistDoneIds, id],
+        };
+        // 처음 체크할 때만 XP (껐다 켰다 반복으로 쌓이지 않게)
+        if (!done && !st.checklistXpIds.includes(id)) {
+          set({
+            progress: nextProgress,
+            checklistXpIds: [...st.checklistXpIds, id],
+            activity: pushLog(st.activity, { kind: "checklist", id, at: nowIso(), stars: 0, xp: XP.checklist }),
+            ...withXp(st, XP.checklist, "보호자 준비"),
+          });
+        } else {
+          set({ progress: nextProgress });
+        }
       },
 
       setProfile: (profile) => set({ profile }),
 
-      resetAll: () => set({ progress: EMPTY_PROGRESS, profile: null, activity: [] }),
+      createPet: (name, color) => {
+        if (get().pet) return;
+        set({ pet: { name, color, hatchedAt: nowIso() } });
+      },
+
+      cuddle: () => {
+        const st = get();
+        const today = localDateKey();
+        const n = st.activity.filter((a) => a.kind === "daily" && a.id === `cuddle-${today}`).length;
+        if (n >= 5) return false;
+        set({
+          hearts: st.hearts + 1,
+          activity: pushLog(st.activity, { kind: "daily", id: `cuddle-${today}`, at: nowIso(), stars: 0 }),
+        });
+        return true;
+      },
+
+      claimDaily: () => {
+        const st = get();
+        const today = localDateKey();
+        const s = dailyStatus(st.activity, today);
+        if (st.dailyClaimed.includes(today) || !(s.explore && s.study && s.parent)) return false;
+        set({
+          dailyClaimed: [...st.dailyClaimed, today].slice(-60),
+          hearts: st.hearts + 3,
+          activity: pushLog(st.activity, { kind: "daily", id: `chest-${today}`, at: nowIso(), stars: 0, xp: XP.daily }),
+          ...withXp(st, XP.daily, "오늘의 보물상자"),
+        });
+        return true;
+      },
+
+      dismissLevelUp: () => set({ levelUp: null }),
+
+      resetAll: () => set({ ...INITIAL, lastGain: null }),
     }),
     {
       name: "tomorrow-first-grade",
       version: 1,
       storage: safeStorage,
-      partialize: (s) => ({ progress: s.progress, profile: s.profile, activity: s.activity }),
+      partialize: (s): PersistedState => ({
+        progress: s.progress,
+        profile: s.profile,
+        activity: s.activity,
+        pet: s.pet,
+        xp: s.xp,
+        hearts: s.hearts,
+        checklistXpIds: s.checklistXpIds,
+        dailyClaimed: s.dailyClaimed,
+        levelUp: s.levelUp,
+      }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },
   ),

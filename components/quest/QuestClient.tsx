@@ -1,10 +1,13 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { BigButton, Card, SpeakButton, Speakable, StarBurst, TopBar } from "@/components/ui";
+import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
+import GameShell from "@/components/game/GameShell";
+import RewardPanel from "@/components/game/RewardPanel";
 import { quests, SUBJECT_META } from "@/lib/content";
 import { pickQuestItems, summarize, type Attempt, type QuestSummary } from "@/lib/quest";
 import { stopSpeaking } from "@/lib/tts";
+import { XP } from "@/lib/pet";
 import { eul, eun } from "@/lib/josa";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { QuestItem, Subject } from "@/lib/schema";
@@ -83,18 +86,16 @@ export default function QuestClient() {
 
   if (!hydrated) {
     return (
-      <>
-        <TopBar />
-        <main className="flex flex-1 items-center justify-center p-6 text-2xl">준비하고 있어요…</main>
-      </>
+      <GameShell>
+                <div className="font-display flex flex-1 items-center justify-center p-6 text-2xl text-slate-600">준비하고 있어요…</div>
+      </GameShell>
     );
   }
 
   if (view.screen === "subjects") {
     return (
-      <>
-        <TopBar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
+      <GameShell>
+                <div className="flex flex-1 flex-col gap-5">
           <Speakable as="h1" text="어떤 놀이를 해 볼까?" className="text-3xl font-extrabold" />
           <div className="flex flex-col gap-4">
             {SUBJECTS.map((s) => (
@@ -106,8 +107,8 @@ export default function QuestClient() {
               </BigButton>
             ))}
           </div>
-        </main>
-      </>
+        </div>
+      </GameShell>
     );
   }
 
@@ -119,10 +120,9 @@ export default function QuestClient() {
       ? `${eun(summary.practiceSkill)} 한 번 더 해 보면 더 쉬워질 거야.`
       : "다음엔 조금 더 어려운 것도 해 볼 수 있겠다!";
     return (
-      <>
-        <TopBar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
-          <StarBurst earned={view.earned} />
+      <GameShell>
+                <div className="flex flex-1 flex-col gap-5">
+          <RewardPanel stars={view.earned} xp={XP.questRound} />
           <Card className="bg-amber-50">
             <h2 className="mb-2 text-xl font-bold text-gray-600">🌟 잘한 것</h2>
             <Speakable text={goodText} className="text-2xl font-semibold leading-relaxed" />
@@ -141,8 +141,8 @@ export default function QuestClient() {
             </BigButton>
             <BigButton onClick={() => setView({ screen: "subjects" })}>다른 놀이 고르기</BigButton>
           </div>
-        </main>
-      </>
+        </div>
+      </GameShell>
     );
   }
 
@@ -151,10 +151,9 @@ export default function QuestClient() {
   const wrongOnce = !view.solved && view.tried.length > 0;
 
   return (
-    <>
-      <TopBar />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xl font-semibold text-gray-600">
+    <GameShell>
+            <div className="flex flex-1 flex-col gap-5">
+        <div className="font-display flex flex-wrap items-center justify-between gap-2 rounded-full bg-white/80 px-4 py-1.5 text-lg text-slate-600">
           <span>
             <span aria-hidden>{meta.emoji}</span> {meta.label} 놀이
           </span>
@@ -212,7 +211,7 @@ export default function QuestClient() {
             </BigButton>
           </>
         )}
-      </main>
-    </>
+      </div>
+    </GameShell>
   );
 }

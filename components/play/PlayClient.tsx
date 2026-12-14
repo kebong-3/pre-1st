@@ -1,10 +1,13 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BigButton, Card, Speakable, StarBurst, TopBar } from "@/components/ui";
+import { BigButton, Card, Speakable } from "@/components/ui";
+import GameShell from "@/components/game/GameShell";
+import RewardPanel from "@/components/game/RewardPanel";
 import { CATEGORY_META, CATEGORY_ORDER, scenarioById, scenarios } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
 import { stopSpeaking } from "@/lib/tts";
+import { XP } from "@/lib/pet";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { Scenario, ScenarioCategory, ScenarioChoice } from "@/lib/schema";
 
@@ -95,10 +98,9 @@ export default function PlayClient() {
 
   if (!hydrated) {
     return (
-      <>
-        <TopBar />
-        <main className="flex flex-1 items-center justify-center p-6 text-2xl">준비하고 있어요…</main>
-      </>
+      <GameShell>
+                <div className="font-display flex flex-1 items-center justify-center p-6 text-2xl text-slate-600">준비하고 있어요…</div>
+      </GameShell>
     );
   }
 
@@ -106,9 +108,8 @@ export default function PlayClient() {
   if (view.screen === "categories") {
     const shown = visibleCategories.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
     return (
-      <>
-        <TopBar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
+      <GameShell>
+                <div className="flex flex-1 flex-col gap-5">
           <Speakable as="h1" text="오늘은 어디로 가 볼까?" className="text-3xl font-extrabold" />
           {shown.length === 0 ? (
             <Card>
@@ -160,8 +161,8 @@ export default function PlayClient() {
               </button>
             </nav>
           )}
-        </main>
-      </>
+        </div>
+      </GameShell>
     );
   }
 
@@ -169,12 +170,11 @@ export default function PlayClient() {
   const scenario = scenarioById.get(view.id);
   if (!scenario) {
     return (
-      <>
-        <TopBar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
+      <GameShell>
+                <div className="flex flex-1 flex-col gap-5">
           <BigButton onClick={backToCategories}>다른 곳 고르기</BigButton>
-        </main>
-      </>
+        </div>
+      </GameShell>
     );
   }
   const meta = CATEGORY_META[scenario.category];
@@ -184,7 +184,7 @@ export default function PlayClient() {
     .slice(0, 3);
 
   const header = (
-    <div className="flex flex-wrap items-center gap-2 text-xl font-semibold text-gray-600">
+    <div className="font-display flex w-fit max-w-full flex-wrap items-center gap-2 rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600">
       <span aria-hidden>{meta.emoji}</span>
       {meta.label} · {scenario.title}
     </div>
@@ -192,9 +192,8 @@ export default function PlayClient() {
 
   if (view.phase === "situation") {
     return (
-      <>
-        <TopBar />
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
+      <GameShell>
+                <div className="flex flex-1 flex-col gap-5">
           {header}
           <Card className={meta.color}>
             <Speakable text={scenario.situation} className="text-2xl leading-relaxed font-semibold" />
@@ -217,8 +216,8 @@ export default function PlayClient() {
               </div>
             ))}
           </div>
-        </main>
-      </>
+        </div>
+      </GameShell>
     );
   }
 
@@ -238,9 +237,8 @@ export default function PlayClient() {
   })();
 
   return (
-    <>
-      <TopBar />
-      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
+    <GameShell>
+            <div className="flex flex-1 flex-col gap-5">
         {header}
         <Card className={choice.isRecommended ? "bg-amber-50" : "bg-sky-50"}>
           <p className="mb-3 text-xl font-semibold text-gray-600">
@@ -251,7 +249,7 @@ export default function PlayClient() {
         </Card>
         {choice.isRecommended ? (
           <>
-            <StarBurst earned={view.earned} />
+            <RewardPanel stars={view.earned} xp={view.earned > 0 ? XP.scenarioFirst : XP.scenarioReplay} />
             <div className="flex flex-col gap-4">
               {nextId && (
                 <BigButton color="bg-amber-300" onClick={() => startScenario(nextId)}>
@@ -268,7 +266,7 @@ export default function PlayClient() {
             </BigButton>
           </div>
         )}
-      </main>
-    </>
+      </div>
+    </GameShell>
   );
 }

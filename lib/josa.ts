@@ -9,3 +9,11 @@ function hasBatchim(word: string): boolean {
 export const eul = (w: string) => `${w}${hasBatchim(w) ? "을" : "를"}`;
 /** 은/는 */
 export const eun = (w: string) => `${w}${hasBatchim(w) ? "은" : "는"}`;
+/** 이/가 */
+export const iGa = (w: string) => `${w}${hasBatchim(w) ? "이" : "가"}`;
+/** 으로/로 (ㄹ 받침은 로) */
+export const euro = (w: string) => {
+  const code = w.trim().slice(-1).charCodeAt(0) - 0xac00;
+  const jong = code >= 0 && code <= 11171 ? code % 28 : 0;
+  return `${w}${jong === 0 || jong === 8 ? "로" : "으로"}`;
+};

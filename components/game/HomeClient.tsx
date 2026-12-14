@@ -1,0 +1,242 @@
+"use client";
+
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import GameShell from "./GameShell";
+import GameScene from "./GameScene";
+import Pet, { type PetMood } from "./Pet";
+import { SpeakButton } from "@/components/ui";
+import { DAILY_MISSIONS, localDateKey, PALETTES, PET_NAMES, PET_TIPS, STAGE_LINES, STAGES, stageFromXp, type PetColor } from "@/lib/pet";
+import { iGa } from "@/lib/josa";
+import { dailyStatus, useAppStore, useHydrated } from "@/lib/store";
+
+export default function HomeClient() {
+  const hydrated = useHydrated();
+  const pet = useAppStore((s) => s.pet);
+  if (!hydrated) {
+    return (
+      <div className="relative flex min-h-dvh flex-1 items-center justify-center">
+        <GameScene />
+        <p className="font-display text-2xl text-slate-600">불러오는 중…</p>
+      </div>
+    );
+  }
+  return pet ? <PetHome /> : <Onboarding />;
+}
+
+/* ---------------- 첫 만남 ---------------- */
+
+const EGGS: PetColor[] = ["peach", "mint", "lavender"];
+
+function Onboarding() {
+  const createPet = useAppStore((s) => s.createPet);
+  const [color, setColor] = useState<PetColor | null>(null);
+
+  return (
+    <div className="relative flex min-h-dvh flex-1 flex-col">
+      <GameScene />
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-5 px-5 pt-10 pb-8">
+        <motion.h1
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 220, damping: 12 }}
+          className="font-display text-center text-5xl leading-tight text-white [text-shadow:0_4px_0_#f08c3a,0_8px_18px_rgba(160,80,20,.35)]"
+        >
+          내일은
+          <br />
+          <span className="text-6xl">1학년</span>
+        </motion.h1>
+
+        <AnimatePresence mode="wait">
+          {!color ? (
+            <motion.section key="pick" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex w-full flex-col items-center gap-4">
+              <div className="glass flex w-full items-start gap-3 rounded-3xl p-4">
+                <p className="font-display flex-1 text-xl leading-relaxed text-slate-700">
+                  학교 갈 준비를 함께할 친구 알이 3개 있어. 마음에 드는 알을 골라 봐!
+                </p>
+                <SpeakButton text="학교 갈 준비를 함께할 친구 알이 3개 있어. 마음에 드는 알을 골라 봐!" />
+              </div>
+              <div className="grid w-full grid-cols-3 gap-3">
+                {EGGS.map((c, i) => (
+                  <motion.button
+                    key={c}
+                    type="button"
+                    onClick={() => setColor(c)}
+                    initial={{ y: 30, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.15 * i }}
+                    whileTap={{ scale: 0.92 }}
+                    className="glass flex flex-col items-center rounded-3xl pt-2 pb-3 shadow-[0_8px_20px_rgba(40,30,90,.15)]"
+                    aria-label={`${PALETTES[c].label}색 알 고르기`}
+                  >
+                    <Pet color={c} stage={0} size={104} />
+                    <span className="font-display text-lg text-slate-600">{PALETTES[c].label}</span>
+                  </motion.button>
+                ))}
+              </div>
+            </motion.section>
+          ) : (
+            <motion.section key="name" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex w-full flex-col items-center gap-4">
+              <Pet color={color} stage={0} size={180} />
+              <div className="glass flex w-full items-start gap-3 rounded-3xl p-4">
+                <p className="font-display flex-1 text-xl text-slate-700">이 친구 이름은 뭐로 할까?</p>
+                <SpeakButton text={`이 친구 이름은 뭐로 할까? ${PET_NAMES.join(", ")}`} />
+              </div>
+              <div className="flex w-full flex-col gap-3">
+                {PET_NAMES.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => createPet(n, color)}
+                    className="chunky font-display min-h-16 rounded-3xl bg-gradient-to-b from-white to-amber-50 text-2xl text-slate-700 [--chunky:#e9c98f]"
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setColor(null)} className="font-display min-h-14 px-4 text-lg text-slate-600 underline underline-offset-4">
+                ← 다른 알 고르기
+              </button>
+            </motion.section>
+          )}
+        </AnimatePresence>
+
+        <p className="glass mt-auto rounded-2xl px-4 py-3 text-center text-sm text-slate-600">
+          🔒 개인정보를 수집하지 않습니다. 이름·사진·학교명을 묻지 않고, 기록은 이 기기에만 저장돼요.
+        </p>
+        <Link href="/parent" className="font-display inline-flex min-h-14 items-center text-base text-slate-600 underline underline-offset-4">
+          보호자 메뉴
+        </Link>
+      </main>
+    </div>
+  );
+}
+
+/* ---------------- 펫 홈 ---------------- */
+
+function PetHome() {
+  const pet = useAppStore((s) => s.pet)!;
+  const xp = useAppStore((s) => s.xp);
+  const activity = useAppStore((s) => s.activity);
+  const dailyClaimed = useAppStore((s) => s.dailyClaimed);
+  const cuddle = useAppStore((s) => s.cuddle);
+  const claimDaily = useAppStore((s) => s.claimDaily);
+  const stage = stageFromXp(xp);
+
+  const [mood, setMood] = useState<PetMood>("idle");
+  const [line, setLine] = useState(() => STAGE_LINES[stage][0]);
+  const [tipIndex, setTipIndex] = useState(0);
+  const [hearts, setHearts] = useState<number[]>([]);
+
+  const status = dailyStatus(activity);
+  const doneCount = DAILY_MISSIONS.filter((m) => status[m.id]).length;
+  const claimed = dailyClaimed.includes(localDateKey());
+
+  const onPetTap = () => {
+    const gotHeart = cuddle();
+    if (gotHeart) setHearts((h) => [...h, Date.now()]);
+    setMood("happy");
+    setTimeout(() => setMood("idle"), 1400);
+    if (stage === 0) {
+      setLine(STAGE_LINES[0][tipIndex % 2]);
+    } else {
+      // 꿀팁과 단계 대사를 번갈아
+      const tip = tipIndex % 3 === 2 ? STAGE_LINES[stage][tipIndex % STAGE_LINES[stage].length] : PET_TIPS[tipIndex % PET_TIPS.length];
+      setLine(tip);
+    }
+    setTipIndex((i) => i + 1);
+  };
+
+  const speech = stage === 0 ? `${line} 알을 따뜻하게 하려면 학교 탐험이나 공부 놀이를 해 봐!` : line;
+
+  return (
+    <GameShell>
+      <section className="relative flex flex-col items-center">
+        {/* 말풍선 */}
+        <motion.div key={line} initial={{ scale: 0.85, opacity: 0, y: 8 }} animate={{ scale: 1, opacity: 1, y: 0 }} className="glass relative z-10 flex w-full items-start gap-2 rounded-3xl p-3 shadow-[0_8px_20px_rgba(40,30,90,.12)]">
+          <p className="font-display flex-1 text-lg leading-snug text-slate-700">{speech}</p>
+          <SpeakButton text={speech} />
+          <span className="glass absolute -bottom-2 left-1/2 size-5 -translate-x-1/2 rotate-45" aria-hidden />
+        </motion.div>
+
+        {/* 펫 */}
+        <div className="relative mt-1">
+          <div className="absolute inset-x-6 bottom-3 h-10 rounded-[50%] bg-white/50 blur-md" aria-hidden />
+          <motion.button type="button" onClick={onPetTap} whileTap={{ scale: 0.94 }} className="relative block rounded-full" aria-label={`${pet.name} 쓰다듬기`}>
+            <Pet color={pet.color} stage={stage} mood={mood} size={250} />
+          </motion.button>
+          {hearts.map((k, i) => (
+            <span key={k} className="float-up pointer-events-none absolute top-16 text-3xl" style={{ left: `${40 + ((i * 17) % 30)}%` }} onAnimationEnd={() => setHearts((h) => h.filter((x) => x !== k))} aria-hidden>
+              💗
+            </span>
+          ))}
+        </div>
+        <p className="font-display -mt-2 rounded-full bg-white/70 px-4 py-1 text-base text-slate-600">
+          {iGa(pet.name)} 손을 기다려요 · 톡 눌러 봐!
+        </p>
+      </section>
+
+      {/* 큰 버튼 */}
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <Link href="/play" className="chunky btn-shine flex min-h-28 flex-col items-center justify-center gap-1 rounded-[28px] bg-gradient-to-b from-sky-300 to-blue-500 text-white [--chunky:#2563c9]">
+          <span className="text-4xl drop-shadow" aria-hidden>🏫</span>
+          <span className="font-display text-2xl text-outline">학교 탐험</span>
+        </Link>
+        <Link href="/quest" className="chunky btn-shine flex min-h-28 flex-col items-center justify-center gap-1 rounded-[28px] bg-gradient-to-b from-pink-300 to-rose-500 text-white [--chunky:#c2304f]">
+          <span className="text-4xl drop-shadow" aria-hidden>✏️</span>
+          <span className="font-display text-2xl text-outline">공부 놀이</span>
+        </Link>
+      </div>
+
+      {/* 오늘의 퀘스트 */}
+      <section className="glass mt-5 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl text-slate-700">🗓️ 오늘의 퀘스트</h2>
+          <span className="font-display rounded-full bg-violet-100 px-3 text-base text-violet-600">{doneCount} / 3</span>
+        </div>
+        <ul className="mt-3 flex flex-col gap-2">
+          {DAILY_MISSIONS.map((m) => {
+            const ok = status[m.id];
+            return (
+              <li key={m.id} className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${ok ? "bg-emerald-50" : "bg-white/70"}`}>
+                <span className="grid size-10 place-items-center rounded-xl bg-white text-xl shadow-sm" aria-hidden>
+                  {m.emoji}
+                </span>
+                <span className={`font-display flex-1 text-lg ${ok ? "text-emerald-700" : "text-slate-700"}`}>{m.title}</span>
+                <span className={`rounded-full px-2 text-xs font-bold ${m.who === "kid" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700"}`}>{m.who === "kid" ? "나" : "어른"}</span>
+                <span className={`grid size-8 place-items-center rounded-full text-lg ${ok ? "bg-emerald-400 text-white" : "bg-slate-200 text-transparent"}`} aria-label={ok ? "완료" : "아직"}>
+                  ✓
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <button
+          type="button"
+          disabled={claimed || doneCount < 3}
+          onClick={() => claimDaily()}
+          className={`chunky font-display mt-3 flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl text-xl ${
+            claimed
+              ? "bg-slate-100 text-slate-400 [--chunky:#cbd5e1]"
+              : doneCount >= 3
+                ? "btn-shine bg-gradient-to-b from-amber-300 to-orange-400 text-white text-outline [--chunky:#d9771c]"
+                : "bg-white/80 text-slate-500 [--chunky:#e2e8f0]"
+          }`}
+        >
+          <span className="text-2xl" aria-hidden>
+            {claimed ? "🎁" : "🧰"}
+          </span>
+          {claimed ? "오늘 보물상자를 열었어!" : doneCount >= 3 ? "보물상자 열기! (+20 성장)" : "3개를 모두 하면 보물상자가 열려요"}
+        </button>
+        <p className="mt-2 text-center text-sm text-slate-500">
+          다음 모습: {STAGES[Math.min(4, stage + 1)].title} — 아이와 보호자가 함께 키워요
+        </p>
+      </section>
+
+      <Link href="/parent" className="font-display mx-auto mt-4 inline-flex min-h-14 items-center gap-1 rounded-full bg-white/70 px-5 text-base text-slate-600">
+        🔒 보호자 메뉴
+      </Link>
+    </GameShell>
+  );
+}

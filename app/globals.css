@@ -8,6 +8,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --font-display: var(--font-jua), "Pretendard", "Malgun Gothic", sans-serif;
 }
 
 body {
@@ -37,3 +38,48 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .checklist-item { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; padding: 8px 10px; opacity: 1; }
   .checklist-item input[type="checkbox"] { width: 14pt; height: 14pt; }
 }
+
+/* ===== 게임 애니메이션 ===== */
+@keyframes pet-bob { 0%,100% { transform: translateY(0) scale(1,1); } 45% { transform: translateY(-6px) scale(0.98,1.02); } 90% { transform: translateY(0) scale(1.03,0.97); } }
+@keyframes pet-jump { 0%,100% { transform: translateY(0) scale(1,1); } 20% { transform: translateY(2px) scale(1.06,0.94); } 50% { transform: translateY(-26px) scale(0.95,1.06); } 80% { transform: translateY(0) scale(1.04,0.96); } }
+@keyframes pet-shadow { 0%,100% { transform: scaleX(1); opacity: .16; } 45% { transform: scaleX(.9); opacity: .11; } }
+@keyframes pet-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes egg-wobble { 0%,70%,100% { transform: rotate(0); } 74% { transform: rotate(-6deg); } 80% { transform: rotate(5deg); } 86% { transform: rotate(-3deg); } 92% { transform: rotate(2deg); } }
+@keyframes ear-wiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-3deg); } 96% { transform: rotate(3deg); } }
+@keyframes sprout-sway { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes sparkle-orbit { to { transform: rotate(360deg); } }
+@keyframes aura-pulse { 0%,100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes cloud-drift { from { transform: translateX(-12%); } to { transform: translateX(112%); } }
+@keyframes float-up { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-8px) scale(1); } 100% { transform: translateY(-90px) scale(1.1); opacity: 0; } }
+@keyframes shine-sweep { 0% { transform: translateX(-120%) skewX(-20deg); } 60%,100% { transform: translateX(220%) skewX(-20deg); } }
+@keyframes rays-spin { to { transform: rotate(360deg); } }
+
+.pet-bob { animation: pet-bob 2.6s ease-in-out infinite; transform-box: view-box; }
+.pet-jump { animation: pet-jump .9s cubic-bezier(.3,.7,.4,1) infinite; transform-box: view-box; }
+.pet-shadow { animation: pet-shadow 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.pet-blink { animation: pet-blink 4.2s infinite; transform-box: view-box; }
+.egg-wobble { animation: egg-wobble 3.2s ease-in-out infinite; transform-box: view-box; }
+.ear-wiggle { animation: ear-wiggle 5s ease-in-out infinite; transform-box: view-box; }
+.sprout-sway { animation: sprout-sway 3s ease-in-out infinite; transform-box: view-box; }
+.sparkle-orbit { animation: sparkle-orbit 9s linear infinite; transform-box: view-box; }
+.aura-pulse { animation: aura-pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.cloud-drift { animation: cloud-drift linear infinite; }
+.float-up { animation: float-up 1.2s ease-out forwards; }
+.rays-spin { animation: rays-spin 14s linear infinite; }
+.btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+.btn-shine::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine-sweep 3.2s ease-in-out infinite; z-index: -1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-bob, .pet-jump, .pet-shadow, .pet-blink, .egg-wobble, .ear-wiggle, .sprout-sway, .sparkle-orbit, .aura-pulse, .cloud-drift, .rays-spin, .btn-shine::after { animation: none !important; }
+}
+
+@keyframes confetti-fall {
+  0% { transform: translate3d(0,-10vh,0) rotate(0); opacity: 1; }
+  100% { transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot)); opacity: .9; }
+}
+.confetti { position: absolute; top: 0; width: 10px; height: 14px; border-radius: 3px; animation: confetti-fall var(--dur) cubic-bezier(.2,.6,.4,1) var(--delay) forwards; }
+.glass { background: rgba(255,255,255,.78); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
+.chunky { box-shadow: 0 6px 0 var(--chunky, rgba(0,0,0,.14)), 0 10px 24px rgba(40,30,80,.12); }
+.chunky:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--chunky, rgba(0,0,0,.14)), 0 4px 10px rgba(40,30,80,.12); }
+.text-outline { text-shadow: 0 2px 0 rgba(0,0,0,.12); }
+.glass-strong { background: rgba(255,255,255,.985); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }

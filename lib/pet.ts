@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+/* ---------- 펫 색 ---------- */
+
+export const PetColorSchema = z.enum(["peach", "mint", "lavender"]);
+export type PetColor = z.infer<typeof PetColorSchema>;
+
+export type Palette = {
+  light: string;
+  base: string;
+  dark: string;
+  belly: string;
+  cheek: string;
+  ear: string;
+  eggSpot: string;
+  label: string;
+};
+
+export const PALETTES: Record<PetColor, Palette> = {
+  peach: { light: "#FFE3D6", base: "#FFB59A", dark: "#F0896B", belly: "#FFF3EC", cheek: "#FF8FA3", ear: "#FFC9DA", eggSpot: "#FF9E80", label: "복숭아" },
+  mint: { light: "#E0FBF1", base: "#8EE3C8", dark: "#4FBF9E", belly: "#F2FFF9", cheek: "#FF9EB5", ear: "#FFD3E0", eggSpot: "#5FD0AE", label: "민트" },
+  lavender: { light: "#EFE8FF", base: "#C4B2F6", dark: "#957BE0", belly: "#F8F4FF", cheek: "#FF9EC4", ear: "#FFD6EA", eggSpot: "#A78BFA", label: "라벤더" },
+};
+
+export const PET_NAMES = ["말랑이", "콩콩이", "몽실이"] as const;
+
+export const PetSchema = z.object({
+  name: z.string().min(1).max(12),
+  color: PetColorSchema,
+  hatchedAt: z.string(),
+});
+export type Pet = z.infer<typeof PetSchema>;
+
+/* ---------- 성장 단계 ---------- */
+
+export type Stage = 0 | 1 | 2 | 3 | 4;
+
+export const STAGES: { stage: Stage; minXp: number; title: string; desc: string }[] = [
+  { stage: 0, minXp: 0, title: "신비한 알", desc: "퀘스트를 하면 알이 따뜻해져요" },
+  { stage: 1, minXp: 20, title: "아기", desc: "막 태어난 아기! 무엇이든 궁금해요" },
+  { stage: 2, minXp: 80, title: "꼬마", desc: "새싹이 돋았어요. 혼자 할 수 있는 게 늘었어요" },
+  { stage: 3, minXp: 170, title: "예비 1학년", desc: "노란 모자와 책가방을 받았어요" },
+  { stage: 4, minXp: 300, title: "1학년 반짝이", desc: "학교 갈 준비 완료! 반짝반짝 빛나요" },
+];
+
+export function stageFromXp(xp: number): Stage {
+  let s: Stage = 0;
+  for (const st of STAGES) if (xp >= st.minXp) s = st.stage;
+  return s;
+}
+
+/** 다음 단계까지의 진행률(0~1)과 남은 XP. 마지막 단계면 1 */
+export function stageProgress(xp: number) {
+  const stage = stageFromXp(xp);
+  const cur = STAGES[stage];
+  const next = STAGES[stage + 1];
+  if (!next) return { stage, ratio: 1, remain: 0, into: xp - cur.minXp, span: 0 };
+  const span = next.minXp - cur.minXp;
+  const into = xp - cur.minXp;
+  return { stage, ratio: Math.min(1, into / span), remain: next.minXp - xp, into, span };
+}
+
+/* ---------- 경험치 ---------- */
+
+export const XP = {
+  scenarioFirst: 12,
+  scenarioReplay: 2,
+  questRound: 15,
+  checklist: 8,
+  daily: 20,
+} as const;
+
+/* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */
+
+export const PET_TIPS: string[] = [
+  "쉬는 시간이 되면 화장실부터 다녀오자!",
+  "학교에서는 어른 젓가락이 나온대. 콩 옮기기 놀이 해 볼래?",
+  "우유갑은 날개를 젖히고 가운데를 쏙 밀면 열려!",
+  "모르는 게 있으면 손 들고 '다시 말씀해 주세요' 하면 돼.",
+  "가방은 책상 옆 고리에, 외투는 의자에 걸자.",
+  "하교할 때 만날 곳을 가족이랑 꼭 정해 두자!",
+  "모르는 사람이 주는 사탕은 '괜찮아요!' 하고 받지 않기.",
+  "실수했을 땐 '미안해', 도움받으면 '고마워'!",
+  "알림장은 가방에 쏙! 집에 와서 가족이랑 같이 보자.",
+  "일찍 자면 아침에 기분이 반짝반짝해.",
+  "물티슈는 변기에 넣지 않아. 휴지만 쏙!",
+  "수업이 길게 느껴지면 등을 붙이고 숨을 크게 쉬어 봐.",
+];
+
+export const STAGE_LINES: Record<Stage, string[]> = {
+  0: ["(알이 꼼지락거려요)", "(따뜻해지면 나올 수 있을 것 같아요)"],
+  1: ["안녕! 나랑 같이 학교 갈 준비 하자!", "우와, 세상이 정말 넓다!"],
+  2: ["나 새싹 났어! 너 덕분이야!", "오늘은 뭐 하고 놀까?"],
+  3: ["노란 모자 어때? 나도 학교 가고 싶어!", "책가방이 생겼어! 같이 챙겨 보자."],
+  4: ["우리 둘 다 1학년 준비 완료! 최고야!", "학교 가는 날이 기다려져!"],
+};
+
+/* ---------- 오늘의 퀘스트 ---------- */
+
+export type DailyMission = { id: "explore" | "study" | "parent"; title: string; who: "kid" | "parent"; emoji: string };
+
+export const DAILY_MISSIONS: DailyMission[] = [
+  { id: "explore", title: "학교 탐험 1번 하기", who: "kid", emoji: "🏫" },
+  { id: "study", title: "공부 놀이 1판 하기", who: "kid", emoji: "✏️" },
+  { id: "parent", title: "보호자 준비 1개 체크", who: "parent", emoji: "👪" },
+];
+
+export function localDateKey(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}

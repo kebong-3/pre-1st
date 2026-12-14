@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Jua } from "next/font/google";
 import "./globals.css";
+import GlobalOverlays from "@/components/game/GlobalOverlays";
+
+const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "내일은 1학년",
@@ -17,8 +21,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="ko" className={`${jua.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <GlobalOverlays />
+      </body>
     </html>
   );
 }
