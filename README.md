@@ -6,7 +6,7 @@
   - 1학년의 하루(`/day`): 교문부터 하교까지 장면을 이어 가는 모드, 이어 하기·완주 도장
   - 학교 탐험(`/play`): 학교생활 시나리오 29개
   - 공부 놀이(`/quest`): 한글·수·영어 소리·생활 놀이. 문항 90개 + 미니게임 13종 125개(세기·모으기·가르기·시계·요일·듣고 고르기·따라쓰기·짝·순서·다른 하나·그림자·분류·규칙), 지난 판 결과로 난이도 조절
-  - 마음 놀이터(`/heart`): 마음 카드 6장(`/feelings`), 그림책 2권(`/book`), 펫 라디오 8편(`/radio`)
+  - 마음 놀이터(`/heart`): 마음 카드 9장(`/feelings`), 그림책 2권(`/book`), 펫 라디오 8편(`/radio`)
   - 자유 교실(`/classroom`), 펫 꾸미기(`/closet`), 도감(`/collection`)
   - 홈: 하루 한 번 기분 체크인, 펫의 오늘 추천 3가지
 - 보호자 모드(`/parent`, 덧셈 게이트): 오늘·이번 주 리포트(인쇄), 입학 준비 체크리스트 41개(인쇄), 아이 설정
@@ -14,7 +14,7 @@
 
 ## 펫 성장 게임
 
-처음 들어오면 알 3개 중 하나와 이름(프리셋 3개 중)을 고릅니다. 아이가 학교 탐험·공부 놀이·1학년의 하루·그림책·라디오를 하고, 보호자가 체크리스트를 처음 완료할 때마다 성장치가 쌓여 펫이 5단계로 자라며 모습이 바뀝니다. 단계·그림책·라디오·하루 완주·장소 배지로 꾸미기(모자 색 3·가방 무늬 3·이름표 스티커 6)를 얻습니다. 결제·무작위 뽑기는 없습니다. 성장 수치는 `lib/pet.ts`의 `STAGES`, `XP`에서 조정합니다. 근거 자료는 `docs/RESEARCH.md`.
+처음 들어오면 동물 친구 7종(토끼·고양이·강아지·곰·병아리·아기 공룡·말랑이) 중 하나, 알 색 3가지 중 하나, 이름(동물별 프리셋 3개 중)을 고릅니다. 아이가 학교 탐험·공부 놀이·1학년의 하루·그림책·라디오를 하고, 보호자가 체크리스트를 처음 완료할 때마다 성장치가 쌓여 펫이 5단계로 자랍니다(부화·진화 연출, 성장 앨범). 홈에서는 쓰다듬기·간지럼·꼭 안기·문지르기·간식·공놀이·노래로 놀 수 있고 펫은 표정 16가지로 반응하며 눈으로 손가락을 따라봅니다(놀이는 성장치를 주지 않음). 활동으로 꾸미기 32개(모자·안경·목·가방·이름표·배경)와 색 3가지를 더 얻고, 동물·색은 언제든 바꿀 수 있습니다. 결제·무작위 뽑기·희귀 등급은 없습니다. 성장 수치는 `lib/pet.ts`의 `STAGES`, `XP`, 꾸미기는 `lib/decor.ts`, 동물은 `lib/species.ts`에서 조정합니다. 기획 근거는 `docs/PLAN-pet-v3.md`, 근거 자료는 `docs/RESEARCH.md`.
 
 ## 실행 방법
 
@@ -41,7 +41,7 @@ app/                 라우트 (App Router)
   manifest.ts        PWA 매니페스트
 components/
   ui.tsx             큰 버튼, 읽어주기 버튼 등 공용 UI
-  game/              펫 SVG(표정·꾸미기), HUD, 홈, 진화 연출, 오늘 추천
+  game/              펫 SVG(동물 7종·표정 16종, PetDecor 꾸미기), 홈 놀이(PetPlayground), 성장 연출(Evolution), HUD, 오늘 추천, 시간대 배경
   minigame/          미니게임 13종 플레이어, 아날로그 시계, 따라쓰기 캔버스
   day/ play/ quest/ feelings/ radio/ classroom/ parent/
 content/             정적 콘텐츠 JSON (scenarios, quests, minigames, dayflow, radio, storybook, emotions, checklist)
@@ -53,9 +53,11 @@ lib/
   pet.ts             성장 단계·XP·펫 대사
   quest.ts minigame.ts   판 구성·난이도 조절, 미니게임 고르기
   day.ts radio.ts emotion.ts classroom.ts decor.ts
+  species.ts petTalk.ts growth.ts   동물 친구, 상호작용 대사, 성장하면 생기는 것
+  backup.ts daypart.ts   기록 저장·불러오기, 낮·저녁·밤
   recommend.ts report.ts  오늘 추천, 주간 리포트
   josa.ts conditions.ts profile.ts
-docs/                QA.md, RESEARCH.md, PROMPT-benchmark.md
+docs/                QA.md, RESEARCH.md, PLAN-pet-v3.md, PROMPT-benchmark.md
 tests/               Vitest 테스트
 public/icons/        앱 아이콘
 ```
