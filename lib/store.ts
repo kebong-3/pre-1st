@@ -361,11 +361,12 @@ export const useAppStore = create<AppState>()(
       },
       finishRadio: (id) => {
         const st = get();
-        if (st.radioDone.includes(id)) return;
+        const first = !st.radioDone.includes(id);
+        // 다시 들어도 기록은 남겨 부모 리포트 질문에 쓰고, 성장은 처음 한 번만
         set({
-          radioDone: [...st.radioDone, id],
-          activity: pushLog(st.activity, { kind: "radio", id, at: nowIso(), stars: 0, xp: XP.radio }),
-          ...withXp(st, XP.radio, "펫 라디오"),
+          radioDone: first ? [...st.radioDone, id] : st.radioDone,
+          activity: pushLog(st.activity, { kind: "radio", id, at: nowIso(), stars: 0, xp: first ? XP.radio : 0 }),
+          ...(first ? withXp(st, XP.radio, "펫 라디오") : {}),
         });
       },
       finishBook: (id) => {

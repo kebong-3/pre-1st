@@ -7,9 +7,10 @@ import { Speakable } from "@/components/ui";
 export const HEART_TILES = [
   { href: "/feelings", emoji: "💗", label: "마음 카드", grad: "from-pink-300 to-rose-400", edge: "#c2304f" },
   { href: "/book", emoji: "📖", label: "그림책", grad: "from-amber-300 to-orange-400", edge: "#d9771c" },
+  { href: "/radio", emoji: "📻", label: "펫 라디오", grad: "from-sky-300 to-blue-500", edge: "#2563c9" },
 ] as const;
 
-/** 마음 놀이터: 마음 카드·그림책(·펫 라디오) — 한 화면 3개 이하 */
+/** 마음 놀이터: 마음 카드·그림책·펫 라디오 — 한 화면 3개 이하 */
 export default function HeartHub() {
   return (
     <GameShell>

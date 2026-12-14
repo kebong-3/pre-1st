@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { checklist, scenarioById, SUBJECT_META } from "@/lib/content";
+import { checklist, radioEpisodes, scenarioById, SUBJECT_META } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
 import { lastDays } from "@/lib/pet";
-import { useAppStore, type Mood, type MoodEntry } from "@/lib/store";
+import { useAppStore, type Activity, type Mood, type MoodEntry } from "@/lib/store";
 import type { Subject } from "@/lib/schema";
 
 function isSameLocalDay(iso: string, now: Date) {
@@ -102,6 +102,8 @@ export default function ReportView() {
         </section>
       )}
 
+      <RadioQuestions activity={activity} />
+
       <MoodWeek moods={moods} />
 
       <section className="rounded-2xl bg-white p-4 shadow-sm">
@@ -119,6 +121,34 @@ export default function ReportView() {
         </p>
       </section>
     </div>
+  );
+}
+
+/** 최근 7일 아이가 들은 펫 라디오와 대화 질문 */
+function RadioQuestions({ activity }: { activity: Activity[] }) {
+  const since = Date.now() - 7 * 24 * 3600 * 1000;
+  const ids = [...new Set(activity.filter((a) => a.kind === "radio" && new Date(a.at).getTime() >= since).reverse().map((a) => a.id))];
+  const eps = ids.map((id) => radioEpisodes.find((e) => e.id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e)).slice(0, 3);
+  if (eps.length === 0) return null;
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <h2 className="text-lg font-bold">📻 펫 라디오에서 들은 이야기</h2>
+      <ul className="mt-2 flex flex-col gap-3">
+        {eps.map((e) => (
+          <li key={e.id}>
+            <p className="text-sm font-semibold text-sky-800">
+              {e.emoji} {e.title}
+            </p>
+            <ul className="mt-1 list-disc pl-5">
+              {e.parentQuestions.map((q) => (
+                <li key={q}>“{q}”</li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-sm text-stone-600">정답을 묻기보다 아이의 말을 들어 주는 질문이에요.</p>
+    </section>
   );
 }
 
