@@ -1,6 +1,34 @@
-/** 게임 배경: 하늘·구름·언덕 위 학교. 화면 뒤에 고정 */
+"use client";
+
+import { useDayPart } from "./useDayPart";
+
+const SKY = {
+  day: ["#9ED8FF", "#C8ECFF", "#FFF3DC"],
+  evening: ["#FFD9B8", "#FFC4D6", "#C9B8FF"],
+  // 밤도 너무 어둡지 않게: 하늘 위 글씨가 읽히도록 파스텔 남색
+  night: ["#5A62B5", "#9A9EE0", "#E4D8FF"],
+};
+const STARS = [
+  [40, 60, 2.2],
+  [96, 120, 1.6],
+  [150, 40, 2],
+  [210, 96, 1.4],
+  [252, 34, 1.8],
+  [372, 70, 2.2],
+  [30, 200, 1.5],
+  [120, 230, 1.8],
+  [180, 180, 1.3],
+  [360, 240, 1.6],
+  [260, 220, 1.2],
+  [70, 300, 1.4],
+] as const;
+
+/** 게임 배경: 하늘·구름·언덕 위 학교. 화면 뒤에 고정. 기기 시계에 따라 낮·저녁·밤 하늘 */
 export default function GameScene({ variant = "day" }: { variant?: "day" | "sunset" }) {
-  const sky = variant === "sunset" ? ["#FFD9B8", "#FFC4D6", "#C9B8FF"] : ["#9ED8FF", "#C8ECFF", "#FFF3DC"];
+  const clock = useDayPart();
+  const part = variant === "sunset" && clock === "day" ? "evening" : clock;
+  const night = part === "night";
+  const sky = SKY[part];
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice">
@@ -33,8 +61,21 @@ export default function GameScene({ variant = "day" }: { variant?: "day" | "suns
           </linearGradient>
         </defs>
         <rect width="400" height="800" fill="url(#sky)" />
-        <circle cx="318" cy="130" r="90" fill="url(#sun)" />
-        <circle cx="318" cy="130" r="30" fill="#FFF3B0" />
+        {night ? (
+          <g>
+            {STARS.map(([x, y, r], i) => (
+              <path key={i} className="star-twinkle" style={{ animationDelay: `${(i % 5) * 0.6}s` }} d={`M${x} ${y - r * 2.4} L${x + r * 0.7} ${y - r * 0.7} L${x + r * 2.4} ${y} L${x + r * 0.7} ${y + r * 0.7} L${x} ${y + r * 2.4} L${x - r * 0.7} ${y + r * 0.7} L${x - r * 2.4} ${y} L${x - r * 0.7} ${y - r * 0.7}Z`} fill="#FFF6C8" />
+            ))}
+            <circle cx="318" cy="130" r="70" fill="#FFF6C8" opacity="0.16" />
+            <circle cx="318" cy="130" r="28" fill="#FFF3C4" />
+            <circle cx="330" cy="122" r="25" fill={sky[0]} opacity="0.96" />
+          </g>
+        ) : (
+          <>
+            <circle cx="318" cy="130" r="90" fill="url(#sun)" opacity={part === "evening" ? 0.8 : 1} />
+            <circle cx="318" cy={part === "evening" ? 150 : 130} r="30" fill={part === "evening" ? "#FFD08A" : "#FFF3B0"} />
+          </>
+        )}
 
         {/* 먼 언덕 */}
         <path d="M0 520 C70 470 140 480 200 505 C270 535 330 470 400 485 L400 800 L0 800Z" fill="url(#hillFar)" />
@@ -92,6 +133,52 @@ export default function GameScene({ variant = "day" }: { variant?: "day" | "suns
             <circle r="2.6" fill="#FFB000" />
           </g>
         ))}
+
+        {night && (
+          <>
+            <rect y="440" width="400" height="360" fill="#2B2A6B" opacity="0.32" />
+            {/* 불 켜진 학교 창문 */}
+            <g transform="translate(232 402)">
+              {[
+                [10, 56],
+                [32, 56],
+                [70, 56],
+                [92, 56],
+                [10, 80],
+                [92, 80],
+              ].map(([x, y]) => (
+                <rect key={`${x}-${y}`} x={x} y={y} width="16" height="14" rx="3" fill="#FFE39A" />
+              ))}
+            </g>
+            {/* 반딧불 */}
+            {[
+              [60, 600],
+              [130, 660],
+              [300, 620],
+              [350, 700],
+            ].map(([x, y], i) => (
+              <circle key={x} className="firefly" style={{ animationDelay: `${i * 0.8}s` }} cx={x} cy={y} r="3" fill="#F6FF9E" />
+            ))}
+          </>
+        )}
+
+        {part === "day" &&
+          [
+            [70, 560, "#FF9EC4", 0],
+            [330, 600, "#FFD43B", 1.3],
+          ].map(([x, y, c, d]) => (
+            <g key={String(x)} transform={`translate(${x} ${y})`}>
+              <g className="butterfly" style={{ animationDelay: `${d}s` }}>
+                <g className="butterfly-wings">
+                  <ellipse cx="-5" cy="-3" rx="5.5" ry="7" fill={c as string} />
+                  <ellipse cx="5" cy="-3" rx="5.5" ry="7" fill={c as string} />
+                  <ellipse cx="-4" cy="5" rx="3.5" ry="4" fill={c as string} opacity="0.85" />
+                  <ellipse cx="4" cy="5" rx="3.5" ry="4" fill={c as string} opacity="0.85" />
+                </g>
+                <rect x="-1" y="-6" width="2" height="13" rx="1" fill="#6B4F3A" />
+              </g>
+            </g>
+          ))}
       </svg>
 
       {/* 떠다니는 구름 */}
@@ -100,7 +187,7 @@ export default function GameScene({ variant = "day" }: { variant?: "day" | "suns
         { top: "18%", dur: "95s", delay: "-50s", scale: 0.7 },
         { top: "30%", dur: "80s", delay: "-30s", scale: 0.85 },
       ].map((c, i) => (
-        <div key={i} className="cloud-drift absolute left-0 w-full" style={{ top: c.top, animationDuration: c.dur, animationDelay: c.delay }}>
+        <div key={i} className="cloud-drift absolute left-0 w-full" style={{ top: c.top, animationDuration: c.dur, animationDelay: c.delay, opacity: night ? 0.35 : 1 }}>
           <svg width={140 * c.scale} height={60 * c.scale} viewBox="0 0 140 60" className="-translate-x-full">
             <path d="M24 52 C6 52 4 30 22 28 C22 12 44 6 54 18 C62 2 92 2 98 22 C116 16 132 30 124 44 C134 52 124 58 112 52Z" fill="#fff" opacity="0.92" />
           </svg>

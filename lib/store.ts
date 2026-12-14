@@ -106,7 +106,7 @@ export const EMPTY_PROGRESS: Progress = {
   stars: 0,
 };
 
-type PersistedState = {
+export type PersistedState = {
   progress: Progress;
   profile: OptionProfile | null;
   activity: Activity[];

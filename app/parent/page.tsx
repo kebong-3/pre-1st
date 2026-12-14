@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ParentPetCard from "@/components/parent/ParentPetCard";
+import RecordBackup from "@/components/parent/RecordBackup";
 
 const MENU = [
   { href: "/parent/report", emoji: "📋", title: "리포트", desc: "오늘·이번 주 해 본 것, 기분 흐름, 대화 질문과 다음 주 준비" },
@@ -28,7 +29,8 @@ export default function ParentHome() {
           </li>
         ))}
       </ul>
-      <p className="mt-4 rounded-2xl bg-white p-4 text-sm text-stone-600 shadow-sm">
+      <RecordBackup />
+      <p className="rounded-2xl bg-white p-4 text-sm text-stone-600 shadow-sm">
         🔒 이 앱은 개인정보를 수집하지 않아요. 모든 기록은 이 기기의 브라우저(localStorage)에만 저장되고, 서버로 보내지 않아요.
       </p>
     </div>

@@ -89,7 +89,16 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .btn-shine { position: relative; overflow: hidden; isolation: isolate; }
 .btn-shine::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine-sweep 3.2s ease-in-out infinite; z-index: -1; }
 
+@keyframes star-twinkle { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes firefly { 0%,100% { transform: translate(0,0); opacity: .2; } 50% { transform: translate(10px,-14px); opacity: 1; } }
+@keyframes butterfly { 0%,100% { transform: translate(0,0); } 25% { transform: translate(14px,-12px); } 50% { transform: translate(28px,-2px); } 75% { transform: translate(12px,8px); } }
+@keyframes wings { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(.35); } }
+.star-twinkle { animation: star-twinkle 2.6s ease-in-out infinite; }
+.firefly { animation: firefly 3.2s ease-in-out infinite; transform-box: fill-box; }
+.butterfly { animation: butterfly 7s ease-in-out infinite; }
+.butterfly-wings { animation: wings .35s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) {
+  .star-twinkle, .firefly, .butterfly, .butterfly-wings, .pet-giggle, .pet-breathe, .pet-sway, .pet-squish, .zz-float, .tail-swish, .tail-wag, .ear-flop { animation: none !important; }
   .pet-bob, .pet-jump, .pet-shadow, .pet-blink, .egg-wobble, .ear-wiggle, .sprout-sway, .sparkle-orbit, .aura-pulse, .cloud-drift, .rays-spin, .btn-shine::after { animation: none !important; }
 }
 
