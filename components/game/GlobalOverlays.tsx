@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { stopSpeaking } from "@/lib/tts";
+import { playBgm, stopBgm } from "@/lib/bgm";
 import { useEffect, useState } from "react";
 import Pet from "./Pet";
 import { EvolutionOverlay } from "./Evolution";
@@ -15,6 +16,7 @@ export default function GlobalOverlays() {
   return (
     <>
       <StopSpeechOnRouteChange />
+      <BgmRouter />
       <XpToast />
       <EvolutionOverlay />
     </>
@@ -26,6 +28,21 @@ function StopSpeechOnRouteChange() {
   const pathname = usePathname();
   useEffect(() => {
     stopSpeaking();
+  }, [pathname]);
+  return null;
+}
+
+/** 화면마다 배경 음악(마을·생활 놀이 화면은 스스로 고른다) */
+function BgmRouter() {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname === "/" || pathname.startsWith("/life")) return;
+    // 보호자 화면·라디오(긴 읽어 주기)에서는 음악을 쉰다
+    if (pathname.startsWith("/parent") || pathname.startsWith("/radio")) stopBgm();
+    else if (/^\/(play|classroom|day)/.test(pathname)) playBgm("school");
+    else if (/^\/(book|heart|feelings)/.test(pathname)) playBgm("story");
+    else if (pathname.startsWith("/quest")) playBgm("minigame");
+    else playBgm("village-day");
   }, [pathname]);
   return null;
 }

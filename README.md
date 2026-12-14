@@ -8,7 +8,9 @@
   - 공부 놀이(`/quest`): 한글·수·영어 소리·생활 놀이. 문항 90개 + 미니게임 13종 125개(세기·모으기·가르기·시계·요일·듣고 고르기·따라쓰기·짝·순서·다른 하나·그림자·분류·규칙), 지난 판 결과로 난이도 조절
   - 마음 놀이터(`/heart`): 마음 카드 9장(`/feelings`), 그림책 2권(`/book`), 펫 라디오 8편(`/radio`)
   - 자유 교실(`/classroom`), 펫 꾸미기(`/closet`), 도감(`/collection`)
-  - 홈: 하루 한 번 기분 체크인, 펫의 오늘 추천 3가지
+  - 홈: 3D 새싹 마을. 이야기 「잠든 새싹 종」 8장을 따라 이웃을 만나고 생활 놀이를 하면 마을이 바뀜
+  - 생활 놀이(`/life/[id]`) 8종: 우유팩 열기·실내화·책가방·급식·화장실과 손 씻기·횡단보도·사물함·손 들고 말하기
+  - 탐험 수첩(`/notebook`): 새싹 도장·연습장·포포의 편지
 - 보호자 모드(`/parent`, 덧셈 게이트): 오늘·이번 주 리포트(인쇄), 입학 준비 체크리스트 41개(인쇄), 아이 설정
 - 개인정보를 수집하지 않습니다. 서버·DB·로그인·분석·광고가 없고, 기록은 브라우저 localStorage에만 저장됩니다.
 
@@ -38,11 +40,15 @@ app/                 라우트 (App Router)
   heart/ feelings/ book/ radio/   마음 놀이터, 마음 카드, 그림책, 펫 라디오
   classroom/ closet/ collection/  자유 교실, 꾸미기, 도감
   parent/            보호자: 게이트 레이아웃, 리포트(오늘·이번 주), 체크리스트, 아이 설정
+  life/[id]/         생활 놀이 8종
+  notebook/          탐험 수첩
   manifest.ts        PWA 매니페스트
 components/
   ui.tsx             큰 버튼, 읽어주기 버튼 등 공용 UI
   game/              펫 SVG(동물 7종·표정 16종, PetDecor 꾸미기), 홈 놀이(PetPlayground), 성장 연출(Evolution), HUD, 오늘 추천, 시간대 배경
   minigame/          미니게임 13종 플레이어, 아날로그 시계, 따라쓰기 캔버스
+  life/              생활 놀이 공통 틀(LifeShell)·끌기 도구(kit)·게임 8종(games/)
+  village/           3D 마을, 이야기 대화·할 일 카드·장 끝 축하(StoryHud), 이웃·마을 변화(StoryWorld)
   day/ play/ quest/ feelings/ radio/ classroom/ parent/
 content/             정적 콘텐츠 JSON (scenarios, quests, minigames, dayflow, radio, storybook, emotions, checklist)
 lib/
@@ -55,9 +61,11 @@ lib/
   day.ts radio.ts emotion.ts classroom.ts decor.ts
   species.ts petTalk.ts growth.ts   동물 친구, 상호작용 대사, 성장하면 생기는 것
   backup.ts daypart.ts   기록 저장·불러오기, 낮·저녁·밤
+  life.ts story.ts cast.ts  생활 놀이 단계, 이야기 8장, 등장인물
+  bgm.ts             절차적 배경음악(Web Audio)
   recommend.ts report.ts  오늘 추천, 주간 리포트
   josa.ts conditions.ts profile.ts
-docs/                QA.md, RESEARCH.md, PLAN-pet-v3.md, PROMPT-benchmark.md
+docs/                QA.md, RESEARCH.md, PLAN-pet-v3.md, STORY-BIBLE.md, LIFESKILL-GUIDE.md
 tests/               Vitest 테스트
 public/icons/        앱 아이콘
 ```

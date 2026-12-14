@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ParentPetCard from "@/components/parent/ParentPetCard";
+import ParentStoryCard from "@/components/parent/ParentStoryCard";
 import RecordBackup from "@/components/parent/RecordBackup";
 
 const MENU = [
@@ -16,6 +17,7 @@ export default function ParentHome() {
         완벽하게 준비하지 않아도 괜찮아요. 아이가 학교를 편하고 자신 있게 느끼도록 작은 것부터 함께해요.
       </p>
       <ParentPetCard />
+      <ParentStoryCard />
       <ul className="grid gap-3 sm:grid-cols-3">
         {MENU.map((m) => (
           <li key={m.href}>

@@ -7,6 +7,7 @@ import { persist, type PersistStorage } from "zustand/middleware";
 import { z } from "zod";
 import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
 import { SpeciesSchema, type Species } from "./species";
+import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -17,7 +18,7 @@ import {
 } from "./schema";
 
 export const ActivitySchema = z.object({
-  kind: z.enum(["scenario", "quest", "checklist", "daily", "day", "radio", "book"]),
+  kind: z.enum(["scenario", "quest", "checklist", "daily", "day", "radio", "book", "life", "story"]),
   id: z.string(),
   at: z.string(),
   stars: z.number().int().min(0),
@@ -128,9 +129,27 @@ export type PersistedState = {
   /** 꾸미기 화면에서 이미 본 새 꾸미기 id(새것 표시를 끄는 데만 쓴다) */
   seenDecor: string[];
   album: AlbumEntry[];
+  /** 생활 미니게임: 끝까지 해 본 횟수 */
+  lifeDone: Record<string, number>;
+  /** 이야기: 끝낸 장 id */
+  chapterDone: string[];
+  /** 이야기: 이미 본 대화 id(다시 자동으로 띄우지 않음) */
+  storySeen: string[];
+  /** 이야기: 지금 장에서 몇 번째 목표인지 */
+  storyStep: number;
+  /** 장을 막 끝내서 마을에 돌아가면 보여 줄 축하(장 id) */
+  pendingReward: string | null;
 };
 
 type Actions = {
+  /** 생활 미니게임 한 판 끝. 처음이면 성장 많이, 다시 하면 조금 */
+  finishLife: (id: string) => { first: boolean };
+  /** 이야기 장 끝(처음 한 번만 보상) */
+  completeChapter: (id: string) => boolean;
+  markStorySeen: (id: string) => void;
+  /** 지금 목표가 key(visit:home 등)이면 다음 목표로. 장이 끝나면 보상 */
+  advanceStory: (key: string) => boolean;
+  clearReward: () => void;
   /** 시나리오 완료. 처음이면 별 1개. 받은 별 개수를 돌려준다 */
   completeScenario: (id: string) => number;
   /** 퀘스트 한 판 결과 저장. 한 판 끝까지 하면 별 1개 */
@@ -185,6 +204,11 @@ const INITIAL: PersistedState = {
   outfit: EMPTY_OUTFIT,
   seenDecor: [],
   album: [],
+  lifeDone: {},
+  chapterDone: [],
+  storySeen: [],
+  storyStep: 0,
+  pendingReward: null,
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -223,7 +247,17 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const outfit = OutfitSchema.safeParse(obj.outfit);
   const seenDecor = strArr.safeParse(obj.seenDecor);
   const album = z.array(z.unknown()).safeParse(obj.album);
+  const lifeDone = z.record(z.string(), z.number().int().min(0)).safeParse(obj.lifeDone);
+  const chapterDone = strArr.safeParse(obj.chapterDone);
+  const storySeen = strArr.safeParse(obj.storySeen);
+  const storyStep = z.number().int().min(0).max(20).safeParse(obj.storyStep);
+  const pendingReward = z.string().nullable().safeParse(obj.pendingReward);
   return {
+    storyStep: storyStep.success ? storyStep.data : 0,
+    pendingReward: pendingReward.success && pendingReward.data && CHAPTER_BY_ID.has(pendingReward.data) ? pendingReward.data : null,
+    lifeDone: lifeDone.success ? lifeDone.data : {},
+    chapterDone: chapterDone.success ? [...new Set(chapterDone.data)] : [],
+    storySeen: storySeen.success ? [...new Set(storySeen.data)].slice(-300) : [],
     progress: progress.success
       ? {
           ...progress.data,
@@ -442,6 +476,47 @@ export const useAppStore = create<AppState>()(
         if (add.length) set({ seenDecor: [...seen, ...add].slice(-200) });
       },
 
+      finishLife: (id) => {
+        const st = get();
+        const n = st.lifeDone[id] ?? 0;
+        const xp = n === 0 ? XP.lifeFirst : XP.lifeReplay;
+        set({
+          lifeDone: { ...st.lifeDone, [id]: n + 1 },
+          progress: n === 0 ? { ...st.progress, stars: st.progress.stars + 1 } : st.progress,
+          activity: pushLog(st.activity, { kind: "life", id, at: nowIso(), stars: n === 0 ? 1 : 0, xp }),
+          ...withXp(st, xp, "생활 놀이"),
+        });
+        return { first: n === 0 };
+      },
+      completeChapter: (id) => {
+        const st = get();
+        if (st.chapterDone.includes(id)) return false;
+        set({
+          chapterDone: [...st.chapterDone, id],
+          progress: { ...st.progress, stars: st.progress.stars + 1 },
+          activity: pushLog(st.activity, { kind: "story", id, at: nowIso(), stars: 1, xp: XP.chapter }),
+          ...withXp(st, XP.chapter, "이야기"),
+        });
+        return true;
+      },
+      advanceStory: (key) => {
+        const st = get();
+        const pos = storyPos(st.chapterDone, st.storyStep);
+        if (!pos.chapter || !pos.step || stepKey(pos.step) !== key) return false;
+        if (pos.index + 1 < pos.chapter.steps.length) {
+          set({ storyStep: pos.index + 1 });
+          return true;
+        }
+        get().completeChapter(pos.chapter.id);
+        set({ storyStep: 0, pendingReward: pos.chapter.id });
+        return true;
+      },
+      clearReward: () => set({ pendingReward: null }),
+      markStorySeen: (id) => {
+        const seen = get().storySeen;
+        if (!seen.includes(id)) set({ storySeen: [...seen, id].slice(-300) });
+      },
+
       resetAll: () => set({ ...INITIAL, lastGain: null }),
     }),
     {
@@ -466,6 +541,11 @@ export const useAppStore = create<AppState>()(
         outfit: s.outfit,
         seenDecor: s.seenDecor,
         album: s.album,
+        lifeDone: s.lifeDone,
+        chapterDone: s.chapterDone,
+        storySeen: s.storySeen,
+        storyStep: s.storyStep,
+        pendingReward: s.pendingReward,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

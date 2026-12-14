@@ -12,7 +12,7 @@ import { useAppStore, useHydrated } from "@/lib/store";
 const TABS = [
   { href: "/", label: "홈", icon: "🏠", color: "from-amber-300 to-orange-400" },
   { href: "/play", label: "학교 탐험", icon: "🏫", color: "from-sky-300 to-blue-500" },
-  { href: "/quest", label: "공부 놀이", icon: "✏️", color: "from-pink-300 to-rose-500" },
+  { href: "/notebook", label: "탐험 수첩", icon: "📒", color: "from-lime-300 to-emerald-500" },
   { href: "/collection", label: "도감", icon: "📖", color: "from-violet-300 to-purple-500" },
 ];
 

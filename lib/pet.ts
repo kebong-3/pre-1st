@@ -81,6 +81,11 @@ export const XP = {
   radio: 10,
   /** 그림책 한 권 처음 끝까지 */
   book: 8,
+  /** 생활 미니게임 처음 끝까지 / 다시 */
+  lifeFirst: 15,
+  lifeReplay: 3,
+  /** 이야기 한 장 끝 */
+  chapter: 20,
 } as const;
 
 /* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */

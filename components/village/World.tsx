@@ -31,6 +31,7 @@ import {
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { labelTexture, Toon } from "./toon";
+import StoryWorld from "./StoryWorld";
 
 const SKY: Record<DayPart, { bg: string; fog: string; hemiSky: string; hemiGround: string; hemi: number; sun: string; sunI: number; sunPos: [number, number, number] }> = {
   day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: 1.15, sun: "#FFF4D6", sunI: 1.6, sunPos: [12, 22, 10] },
@@ -64,6 +65,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Flowers />
       {!night && <Clouds reduce={reduce} />}
       {night && <Fireflies reduce={reduce} />}
+      <StoryWorld night={night} reduce={reduce} />
       <Player />
       <TapMarker />
       <CameraRig />

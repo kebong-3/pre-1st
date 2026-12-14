@@ -26,6 +26,9 @@ type Ui = {
   dismissed: string | null;
   setNear: (id: string | null) => void;
   dismiss: () => void;
+  /** 이야기 버튼 대신 건물의 원래 놀이 버튼을 보는 중(건물을 떠나면 초기화) */
+  more: boolean;
+  showMore: () => void;
   walked: boolean;
   markWalked: () => void;
 };
@@ -37,9 +40,11 @@ export const useVillageUi = create<Ui>((set, get) => ({
     const { near, dismissed } = get();
     const nextNear = id && id === dismissed ? null : id;
     const nextDismissed = id === null ? null : dismissed;
-    if (nextNear !== near || nextDismissed !== dismissed) set({ near: nextNear, dismissed: nextDismissed });
+    if (nextNear !== near || nextDismissed !== dismissed) set({ near: nextNear, dismissed: nextDismissed, ...(nextNear !== near ? { more: false } : {}) });
   },
-  dismiss: () => set({ dismissed: get().near, near: null }),
+  dismiss: () => set({ dismissed: get().near, near: null, more: false }),
+  more: false,
+  showMore: () => set({ more: true }),
   walked: false,
   markWalked: () => {
     if (!get().walked) set({ walked: true });

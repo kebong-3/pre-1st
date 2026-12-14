@@ -1,0 +1,315 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Pet from "@/components/game/Pet";
+import { SpeakButton } from "@/components/ui";
+import { CAST } from "@/lib/cast";
+import type { LifeGame } from "@/lib/life";
+import { playSfx } from "@/lib/sfx";
+import { stageFromXp } from "@/lib/pet";
+import { useAppStore } from "@/lib/store";
+import { isSpeaking, speak, speakWhenFree, stopSpeaking, toSpeakable } from "@/lib/tts";
+import { playBgm } from "@/lib/bgm";
+import { usePetLook } from "@/components/game/usePetLook";
+import { Burst } from "./kit";
+import { storyReturnFor } from "@/lib/story";
+
+/** 단계 진행: 다음 단계로 넘어가기 전에 칭찬을 잠깐 보여 준다(연타해도 한 번만) */
+export function useLifeSteps(game: LifeGame) {
+  const [step, setStep] = useState(0);
+  const [toast, setToast] = useState<{ key: number; text: string } | null>(null);
+  const stepRef = useRef(0);
+  const busy = useRef(false);
+  /** 이번 단계를 선생님이 같이 해 줬는지 */
+  const helpedNow = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const next = useCallback(
+    (delay = 1700) => {
+      if (busy.current) return;
+      busy.current = true;
+      const s = stepRef.current;
+      const praise = game.steps[s]?.praise ?? "잘했어!";
+      const text = helpedNow.current ? "선생님이랑 같이 했어!" : praise;
+      helpedNow.current = false;
+      setToast({ key: Date.now(), text });
+      playSfx("chime");
+      // 칭찬도 소리로(글을 못 읽는 아이). 게임이 다른 말을 읽고 있으면 끊지 않는다
+      if (!isSpeaking()) speak(toSpeakable(text));
+      timers.current.push(
+        setTimeout(() => {
+          stepRef.current = s + 1;
+          setStep(s + 1);
+          busy.current = false;
+        }, delay),
+      );
+      timers.current.push(setTimeout(() => setToast(null), delay + 500));
+    },
+    [game],
+  );
+  /** 지금 단계를 선생님이 같이 했다고 표시(다음 칭찬이 "같이 했어!"가 된다) */
+  const markHelp = useCallback(() => {
+    helpedNow.current = true;
+  }, []);
+  const isBusy = useCallback(() => busy.current, []);
+  return { step, next, toast, finished: step >= game.steps.length, stepRef, isBusy, markHelp };
+}
+
+type Props = {
+  game: LifeGame;
+  flow: ReturnType<typeof useLifeSteps>;
+  /** "도와주세요": 선생님이 지금 단계를 같이 해 준다 */
+  onHelp: () => void;
+  children: ReactNode;
+  /** 장면 배경 */
+  bg?: string;
+  /** 한 번 더(처음부터) */
+  onAgain: () => void;
+};
+
+export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = "from-sky-100 to-amber-50" }: Props) {
+  const [phase, setPhase] = useState<"intro" | "play">("intro");
+  const [helping, setHelping] = useState(false);
+  const [helps, setHelps] = useState(0);
+  const teacher = CAST.teacher;
+  const say = phase === "intro" ? `${game.intro} ${game.calm}` : flow.finished ? "" : game.steps[flow.step].say;
+
+  useEffect(() => {
+    playBgm("minigame");
+  }, []);
+
+  // 단계가 바뀌면 선생님 말을 읽어 준다(화면을 이미 한 번 눌렀으므로 소리가 난다)
+  useEffect(() => {
+    if (phase !== "play" || flow.finished) return;
+    // 게임이 읽고 있는 말(칭찬·친구 대답)이 끝난 뒤에 읽는다
+    let cancel = () => {};
+    const t = setTimeout(() => {
+      cancel = speakWhenFree(toSpeakable(game.steps[flow.step].say));
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      cancel();
+    };
+  }, [phase, flow.step, flow.finished, game]);
+  useEffect(() => () => stopSpeaking(), []);
+
+  const help = () => {
+    if (helping || flow.isBusy()) return;
+    const at = flow.stepRef.current;
+    setHelps((n) => n + 1);
+    setHelping(true);
+    playSfx("pop");
+    speak("좋아, 같이 해 보자! 선생님이 도와줄게.");
+    setTimeout(() => {
+      // 기다리는 사이 아이가 스스로 해냈으면 다음 단계를 대신 하지 않는다
+      if (flow.stepRef.current === at && !flow.isBusy()) {
+        flow.markHelp();
+        onHelp();
+      }
+      setHelping(false);
+    }, 1200);
+  };
+
+  return (
+    <div className={`fixed inset-0 flex flex-col overflow-hidden bg-gradient-to-b ${bg}`}>
+      {/* 위: 나가기 · 제목 · 단계 점 */}
+      <header className="relative z-40 flex items-center gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))]">
+        <BackButton />
+        <div className="min-w-0 flex-1">
+          <p className="font-display truncate text-xl text-slate-700">
+            {game.emoji} {game.title}
+          </p>
+          {phase === "play" && (
+            <div className="mt-1 flex gap-1" aria-label={`${game.steps.length}단계 중 ${Math.min(flow.step + 1, game.steps.length)}단계`}>
+              {game.steps.map((_, i) => (
+                <span key={i} className={`h-2.5 flex-1 rounded-full transition-colors ${i < flow.step ? "bg-emerald-400" : i === flow.step ? "bg-amber-400" : "bg-white/80"}`} />
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {phase === "intro" ? (
+        <Intro game={game} onStart={() => setPhase("play")} />
+      ) : flow.finished ? (
+        <Finish game={game} helps={helps} onAgain={onAgain} />
+      ) : (
+        <>
+          {/* 장면 */}
+          <div className={`relative mx-auto min-h-0 w-full max-w-lg flex-1 ${helping ? "pointer-events-none" : ""}`}>
+            <div className="absolute inset-0">{children}</div>
+          </div>
+
+          {/* 칭찬 */}
+          <AnimatePresence>
+            {flow.toast && (
+              <motion.div
+                key={flow.toast.key}
+                initial={{ scale: 0.6, opacity: 0, y: 10 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="pointer-events-none absolute inset-x-0 top-24 z-50 flex justify-center px-4"
+                role="status"
+              >
+                <p className="font-display rounded-full bg-white/95 px-6 py-3 text-2xl text-emerald-600 shadow-xl">⭐ {flow.toast.text}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <Burst show={Boolean(flow.toast)} />
+
+          {/* 아래: 선생님 말 + 도와주세요 */}
+          <footer className="relative z-40 mx-auto w-full max-w-lg px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+            <div className="glass-strong flex items-center gap-2 rounded-[26px] p-2 shadow-lg">
+              <div className="shrink-0">
+                <Pet color={teacher.color} species={teacher.species} stage={3} look={teacher.look} size={64} animate={false} mood={helping ? "cheer" : "happy"} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-sm text-violet-500">{teacher.name}</p>
+                <p className="font-display text-lg leading-snug text-slate-700">{helping ? "좋아, 같이 해 보자! 선생님이 도와줄게." : say}</p>
+              </div>
+              <SpeakButton text={say} />
+            </div>
+            <button
+              type="button"
+              onClick={help}
+              disabled={helping || Boolean(flow.toast)}
+              className="chunky font-display mt-2 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white/90 text-lg text-slate-600 [--chunky:#e2e8f0] disabled:opacity-60"
+            >
+              <span className="text-2xl" aria-hidden>
+                🙋
+              </span>
+              선생님, 도와주세요!
+            </button>
+          </footer>
+        </>
+      )}
+    </div>
+  );
+}
+
+function useBack() {
+  return storyReturnFor(useSearchParams().get("from"));
+}
+
+function BackButton() {
+  const back = useBack();
+  return (
+    <Link href={back} aria-label={back === "/notebook" ? "수첩으로 돌아가기" : "마을로 돌아가기"} className="chunky grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-2xl [--chunky:#e2e8f0]">
+      {back === "/notebook" ? "📒" : "🏡"}
+    </Link>
+  );
+}
+
+function Intro({ game, onStart }: { game: LifeGame; onStart: () => void }) {
+  const teacher = CAST.teacher;
+  const text = `${game.intro} ${game.calm}`;
+  // 들어오자마자 읽어 준다(앞 화면에서 이미 눌렀으므로 소리가 난다)
+  useEffect(() => speakWhenFree(toSpeakable(text), 1500), [text]);
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 px-5 pb-10">
+      <motion.div initial={{ scale: 0.5, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12 }} className="grid size-36 place-items-center rounded-[40px] bg-white text-8xl shadow-xl">
+        {game.emoji}
+      </motion.div>
+      <h1 className="font-display text-center text-4xl text-slate-700">{game.title}</h1>
+      <div className="glass-strong flex w-full items-start gap-2 rounded-[26px] p-3 shadow">
+        <Pet color={teacher.color} species={teacher.species} stage={3} look={teacher.look} size={72} animate mood="happy" />
+        <p className="font-display flex-1 text-xl leading-snug text-slate-700">
+          {game.intro}
+          <br />
+          <span className="text-violet-600">{game.calm}</span>
+        </p>
+        <SpeakButton text={text} />
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          playSfx("pop");
+          onStart();
+        }}
+        className="chunky btn-shine font-display min-h-20 w-full rounded-[28px] bg-gradient-to-b from-amber-300 to-orange-400 text-3xl text-white [--chunky:#d9771c]"
+      >
+        해 볼래! ▶
+      </button>
+    </main>
+  );
+}
+
+function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAgain: () => void }) {
+  const back = useBack();
+  const finishLife = useAppStore((s) => s.finishLife);
+  const advanceStory = useAppStore((s) => s.advanceStory);
+  const pet = useAppStore((s) => s.pet);
+  const xp = useAppStore((s) => s.xp);
+  const look = usePetLook();
+  const [first, setFirst] = useState<boolean | null>(null);
+  const [tip, setTip] = useState(false);
+  const saved = useRef(false);
+  const lines = [
+    game.done,
+    helps === 0
+      ? "끝까지 혼자 해 본 네가 정말 자랑스러워!"
+      : helps * 2 > game.steps.length
+        ? "선생님이랑 같이 끝까지 해 봤어! 다음엔 네가 선생님한테 보여 줄래?"
+        : "어려울 때 도와 달라고 말한 것도 정말 잘한 거야!",
+  ];
+
+  useEffect(() => {
+    if (saved.current) return;
+    saved.current = true;
+    setFirst(finishLife(game.id).first);
+    advanceStory(`play:${game.id}`);
+    playSfx("sparkle");
+    playBgm("celebrate");
+    return speakWhenFree(toSpeakable(lines.join(" ")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-4 overflow-y-auto px-5 pt-4 pb-10">
+      <Burst show emoji={["⭐", "🎉", game.sticker.emoji]} />
+      {pet && (
+        <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+          <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={170} mood="cheer" />
+        </motion.div>
+      )}
+      <div className="glass-strong w-full rounded-[28px] p-4 text-center shadow-lg">
+        <p className="font-display text-2xl leading-snug text-slate-700">{lines[0]}</p>
+        <p className="font-display mt-2 text-lg text-violet-600">{lines[1]}</p>
+        <div className="mt-2 flex justify-center">
+          <SpeakButton text={lines.join(" ")} />
+        </div>
+      </div>
+      {first && (
+        <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 300, damping: 10, delay: 0.3 }} className="flex items-center gap-3 rounded-3xl bg-gradient-to-b from-amber-100 to-yellow-200 px-5 py-3 shadow">
+          <span className="text-5xl">{game.sticker.emoji}</span>
+          <span className="font-display text-xl text-amber-800">
+            새 스티커!
+            <br />「{game.sticker.name}」
+          </span>
+        </motion.div>
+      )}
+      
+      <div className="grid w-full grid-cols-2 gap-2">
+        <button type="button" onClick={onAgain} className="chunky font-display flex min-h-16 items-center justify-center rounded-3xl bg-white text-xl text-slate-700 [--chunky:#e2e8f0]">
+          🔁 한 번 더
+        </button>
+        <Link href={back} className="chunky btn-shine font-display flex min-h-16 items-center justify-center rounded-3xl bg-gradient-to-b from-emerald-300 to-teal-500 text-xl text-white [--chunky:#0f8f74]">
+          {back === "/notebook" ? "📒 수첩으로" : "🏡 마을로"}
+        </Link>
+      </div>
+      <button type="button" onClick={() => setTip(!tip)} className="font-display min-h-14 w-full rounded-2xl bg-white/70 px-4 text-base text-slate-600">
+        👨‍👩‍👧 어른과 함께 진짜로 해 보기 {tip ? "▲" : "▼"}
+      </button>
+      {tip && (
+        <div className="w-full rounded-2xl bg-white px-4 py-3 text-base leading-relaxed text-slate-700">
+          <p>{game.parentTip}</p>
+          {game.vary && <p className="mt-2 text-slate-500">💡 {game.vary}</p>}
+        </div>
+      )}
+    </main>
+  );
+}

@@ -3,7 +3,13 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { isBgmMuted, playBgm, setBgmMuted, subscribeBgmMuted } from "@/lib/bgm";
+import { LIFE_BY_ID } from "@/lib/life";
+import { storyPos } from "@/lib/story";
+import { useAppStore } from "@/lib/store";
+import { ChapterReward, QuestTracker, StoryDialog, useStoryAutoStart } from "./StoryHud";
+import { useStoryUi } from "./storyUi";
 import { Hud, TabBar } from "@/components/game/GameShell";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
@@ -44,6 +50,32 @@ export default function VillageScreen() {
   const walked = useVillageUi((s) => s.walked);
   const [mapOpen, setMapOpen] = useState(false);
   const b = near ? BUILDING_BY_ID.get(near) : undefined;
+  const chapterDone = useAppStore((s) => s.chapterDone);
+  const storyStep = useAppStore((s) => s.storyStep);
+  const talking = useStoryUi((s) => s.talk !== null);
+  const pos = storyPos(chapterDone, storyStep);
+  const storyGame = pos.step?.type === "play" && b && pos.step.at === b.id ? LIFE_BY_ID.get(pos.step.game) : undefined;
+  // 선택지는 3개까지: 이야기가 있으면 [이야기 / 다른 놀이 / 그만], "다른 놀이"를 누르면 원래 버튼들
+  const more = useVillageUi((s) => s.more);
+  const storyPlay = storyGame && !more ? storyGame : undefined;
+  useStoryAutoStart();
+
+  // 마을 음악: 시간대에 맞춰(대화 중에는 이야기 음악)
+  useEffect(() => {
+    if (!talking) playBgm(part === "night" ? "village-night" : part === "evening" ? "village-evening" : "village-day");
+  }, [part, talking]);
+
+  // 이야기 목표 "○○에 가 보기": 문 앞에 도착하면 진행
+  useEffect(() => {
+    if (!near) return;
+    const st = useAppStore.getState();
+    const p = storyPos(st.chapterDone, st.storyStep);
+    if (p.step?.type !== "visit" || p.step.building !== near) return;
+    const key = `visit:${near}`;
+    playSfx("chime");
+    if (p.step.lines?.length) useStoryUi.getState().open({ lines: p.step.lines, key });
+    else st.advanceStory(key);
+  }, [near]);
 
   if (!ok) {
     return (
@@ -56,7 +88,7 @@ export default function VillageScreen() {
     );
   }
 
-  const hint = walked ? "" : "가고 싶은 곳을 톡 눌러 봐! 펫이 걸어가. 건물을 누르면 문 앞까지 가.";
+  const hint = walked ? "" : "👆 땅을 톡 누르면 펫이 걸어가!";
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-sky-200">
@@ -68,18 +100,21 @@ export default function VillageScreen() {
         <div className="pointer-events-auto">
           <Hud />
         </div>
-        <AnimatePresence>
-          {hint && (
-            <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-auto mx-auto mt-2 flex max-w-md items-center gap-2 px-3">
-              <p className="glass font-display flex-1 rounded-3xl px-4 py-3 text-lg leading-snug text-slate-700 shadow">{hint}</p>
-              <SpeakButton text={hint} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <div className="pointer-events-auto">
+          <QuestTracker />
+        </div>
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
+          <AnimatePresence>
+            {hint && !b && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
+                <p className="glass font-display rounded-full px-4 py-2 text-base leading-snug text-slate-700 shadow">{hint}</p>
+                <SpeakButton text={hint} />
+              </motion.div>
+            )}
+          </AnimatePresence>
           <AnimatePresence mode="wait">
             {b ? (
               <motion.div key={b.id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} className="glass-strong rounded-[28px] p-3 shadow-lg" role="dialog" aria-label={b.label}>
@@ -90,8 +125,35 @@ export default function VillageScreen() {
                   <p className="font-display flex-1 text-lg leading-snug text-slate-700">{b.say}</p>
                   <SpeakButton text={b.say} />
                 </div>
+                {storyPlay && (
+                  <Link
+                    href={`/life/${storyPlay.id}`}
+                    onClick={() => {
+                      playSfx("pop");
+                      useVillageUi.getState().dismiss();
+                    }}
+                    className="chunky btn-shine font-display mt-2 flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-lime-300 to-emerald-500 text-xl text-white [--chunky:#2b8a3e]"
+                  >
+                    <span className="text-3xl" aria-hidden>
+                      {storyPlay.emoji}
+                    </span>
+                    {storyPlay.title}, 해 볼래? ▶
+                  </Link>
+                )}
                 <div className="mt-2 grid grid-cols-3 gap-2">
-                  {b.actions.map((a) => (
+                  {storyPlay && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx("pop");
+                        useVillageUi.getState().showMore();
+                      }}
+                      className="chunky font-display col-span-2 min-h-16 rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-lg text-white [--chunky:#d9771c]"
+                    >
+                      🧸 다른 놀이
+                    </button>
+                  )}
+                  {!storyPlay && b.actions.map((a) => (
                     <Link
                       key={a.href}
                       href={a.href}
@@ -111,14 +173,14 @@ export default function VillageScreen() {
                   <button
                     type="button"
                     onClick={() => useVillageUi.getState().dismiss()}
-                    className={`chunky font-display min-h-16 rounded-2xl bg-white text-lg text-slate-600 [--chunky:#e2e8f0] ${b.actions.length === 1 ? "col-span-2" : ""}`}
+                    className={`chunky font-display min-h-16 rounded-2xl bg-white text-lg text-slate-600 [--chunky:#e2e8f0] ${!storyPlay && b.actions.length === 1 ? "col-span-2" : ""}`}
                   >
                     그만
                   </button>
                 </div>
               </motion.div>
             ) : (
-              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="grid grid-cols-2 gap-2">
+              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="grid grid-cols-[1fr_1fr_auto] gap-2">
                 <button
                   type="button"
                   onClick={() => setMapOpen(true)}
@@ -142,6 +204,7 @@ export default function VillageScreen() {
                   </span>
                   우리 집
                 </button>
+                <MusicToggle />
               </motion.div>
             )}
           </AnimatePresence>
@@ -150,6 +213,8 @@ export default function VillageScreen() {
 
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <TabBar />
+      <StoryDialog />
+      <ChapterReward />
     </div>
   );
 }
@@ -212,5 +277,25 @@ function MapSheet({ onClose }: { onClose: () => void }) {
         </button>
       </motion.div>
     </div>
+  );
+}
+
+const noopSub = () => () => {};
+/** 배경 음악 켜기·끄기 */
+export function MusicToggle({ className = "" }: { className?: string }) {
+  const muted = useSyncExternalStore(subscribeBgmMuted ?? noopSub, isBgmMuted, () => false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setBgmMuted(!muted);
+        playSfx("tick");
+      }}
+      aria-label={muted ? "음악 켜기" : "음악 끄기"}
+      aria-pressed={!muted}
+      className={`chunky grid min-h-16 min-w-16 place-items-center rounded-3xl bg-white text-3xl [--chunky:#e2e8f0] ${className}`}
+    >
+      {muted ? "🔇" : "🎵"}
+    </button>
   );
 }

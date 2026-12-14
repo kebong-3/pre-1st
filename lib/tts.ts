@@ -59,6 +59,34 @@ export function speak(
   }
 }
 
+/** 지금 무언가 읽고 있는지 */
+export function isSpeaking(): boolean {
+  return isTtsSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+}
+
+/**
+ * 지금 읽는 말이 끝난 뒤에 읽는다(다른 말을 끊지 않게). 최대 maxWait ms 기다린다.
+ * 돌려주는 함수를 부르면 예약을 취소한다.
+ */
+export function speakWhenFree(text: string, maxWait = 7000): () => void {
+  let cancelled = false;
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const start = Date.now();
+  const tick = () => {
+    if (cancelled) return;
+    if (!isSpeaking() || Date.now() - start > maxWait) {
+      speak(text);
+      return;
+    }
+    t = setTimeout(tick, 200);
+  };
+  tick();
+  return () => {
+    cancelled = true;
+    if (t) clearTimeout(t);
+  };
+}
+
 /** 이모지·특수기호를 빼고 읽기 좋은 문장으로 다듬는다 */
 export function toSpeakable(text: string): string {
   return text
