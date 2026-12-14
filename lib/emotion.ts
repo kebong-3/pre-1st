@@ -10,4 +10,7 @@ export const FACE_TO_MOOD: Record<PetFace, PetMood> = {
   worried: "worried",
   sad: "sad",
   shy: "shy",
+  surprised: "surprised",
+  curious: "curious",
+  love: "love",
 };

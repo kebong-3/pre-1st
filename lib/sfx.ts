@@ -2,7 +2,7 @@
  * 짧은 효과음(Web Audio). 파일 없이 음을 만들어 낸다.
  * 지원하지 않거나 막혀 있으면 조용히 넘어간다.
  */
-export type Sfx = "pop" | "ding" | "boing" | "tick" | "splash" | "chime" | "drum" | "piano";
+export type Sfx = "pop" | "ding" | "boing" | "tick" | "splash" | "chime" | "drum" | "piano" | "nom" | "sparkle" | "crack" | "jump" | "song" | "whoosh";
 
 let ctx: AudioContext | null = null;
 
@@ -61,6 +61,25 @@ export function playSfx(kind: Sfx, note = 0): boolean {
         break;
       case "drum":
         tone(c, 140, 0, 0.25, "sine", 0.3, 60);
+        break;
+      case "nom":
+        [0, 0.16, 0.32].forEach((t) => tone(c, 330, t, 0.09, "square", 0.05, 220));
+        break;
+      case "sparkle":
+        [1568, 1976, 2349, 2637].forEach((f, i) => tone(c, f, i * 0.06, 0.25, "sine", 0.07));
+        break;
+      case "crack":
+        tone(c, 2400, 0, 0.04, "square", 0.08, 900);
+        tone(c, 1800, 0.05, 0.05, "square", 0.06, 700);
+        break;
+      case "jump":
+        tone(c, 300, 0, 0.22, "sine", 0.18, 760);
+        break;
+      case "song":
+        [523, 659, 784, 659, 880, 784].forEach((f, i) => tone(c, f, i * 0.22, 0.2, "triangle", 0.12));
+        break;
+      case "whoosh":
+        tone(c, 200, 0, 0.6, "sawtooth", 0.04, 1200);
         break;
       case "piano": {
         const scale = [523, 587, 659, 698, 784, 880, 988, 1047];

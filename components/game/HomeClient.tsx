@@ -1,6 +1,5 @@
 "use client";
 
-import { usePetLook } from "@/components/game/usePetLook";
 
 import Link from "next/link";
 import MoodCheckin from "@/components/feelings/MoodCheckin";
@@ -9,12 +8,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import GameShell from "./GameShell";
 import GameScene from "./GameScene";
-import Pet, { type PetMood } from "./Pet";
+import Pet from "./Pet";
+import PetPlayground from "./PetPlayground";
 import { SpeakButton } from "@/components/ui";
-import { DAILY_MISSIONS, localDateKey, PALETTES, PET_TIPS, STAGE_LINES, STAGES, STARTER_COLORS, stageFromXp, type PetColor } from "@/lib/pet";
+import { DAILY_MISSIONS, localDateKey, PALETTES, STAGES, STARTER_COLORS, stageFromXp, type PetColor } from "@/lib/pet";
 import { SPECIES, SPECIES_ORDER, type Species } from "@/lib/species";
 import { playSfx } from "@/lib/sfx";
-import { iGa } from "@/lib/josa";
 import { dailyStatus, useAppStore, useHydrated } from "@/lib/store";
 
 export default function HomeClient() {
@@ -190,76 +189,17 @@ function PetHome() {
   const xp = useAppStore((s) => s.xp);
   const activity = useAppStore((s) => s.activity);
   const dailyClaimed = useAppStore((s) => s.dailyClaimed);
-  const cuddle = useAppStore((s) => s.cuddle);
   const claimDaily = useAppStore((s) => s.claimDaily);
   const dayProgress = useAppStore((s) => s.dayProgress);
   const stage = stageFromXp(xp);
-  const look = usePetLook();
-
-  const [mood, setMood] = useState<PetMood>("idle");
-  const [line, setLine] = useState(() => STAGE_LINES[stage][0]);
-  const [tipIndex, setTipIndex] = useState(0);
-  const [hearts, setHearts] = useState<number[]>([]);
 
   const status = dailyStatus(activity);
   const doneCount = DAILY_MISSIONS.filter((m) => status[m.id]).length;
   const claimed = dailyClaimed.includes(localDateKey());
 
-  const onPetTap = () => {
-    const gotHeart = cuddle();
-    if (gotHeart) setHearts((h) => [...h, Date.now()]);
-    setMood("happy");
-    setTimeout(() => setMood("idle"), 1400);
-    if (stage === 0) {
-      setLine(STAGE_LINES[0][tipIndex % 2]);
-    } else {
-      // 꿀팁과 단계 대사를 번갈아
-      const tip = tipIndex % 3 === 2 ? STAGE_LINES[stage][tipIndex % STAGE_LINES[stage].length] : PET_TIPS[tipIndex % PET_TIPS.length];
-      setLine(tip);
-    }
-    setTipIndex((i) => i + 1);
-  };
-
-  const speech = stage === 0 ? `${line} 알을 따뜻하게 하려면 학교 탐험이나 공부 놀이를 해 봐!` : line;
-
   return (
     <GameShell>
-      <section className="relative flex flex-col items-center">
-        {/* 말풍선 */}
-        <motion.div key={line} initial={{ scale: 0.85, opacity: 0, y: 8 }} animate={{ scale: 1, opacity: 1, y: 0 }} className="glass relative z-10 flex w-full items-start gap-2 rounded-3xl p-3 shadow-[0_8px_20px_rgba(40,30,90,.12)]">
-          <p className="font-display flex-1 text-lg leading-snug text-slate-700">{speech}</p>
-          <SpeakButton text={speech} />
-          <span className="glass absolute -bottom-2 left-1/2 size-5 -translate-x-1/2 rotate-45" aria-hidden />
-        </motion.div>
-
-        {/* 펫 */}
-        <div className="relative mt-1">
-          <div className="absolute inset-x-6 bottom-3 h-10 rounded-[50%] bg-white/50 blur-md" aria-hidden />
-          <motion.button type="button" onClick={onPetTap} whileTap={{ scale: 0.94 }} className="relative block rounded-full" aria-label={`${pet.name} 쓰다듬기`}>
-            <Pet color={pet.color} species={pet.species} stage={stage} mood={mood} size={250} look={look} />
-          </motion.button>
-          {stage > 0 && (
-            <Link
-              href="/closet"
-              aria-label="꾸미기"
-              className="chunky font-display absolute top-4 -right-1 flex size-16 min-[380px]:-right-10 flex-col items-center justify-center rounded-full bg-white text-violet-600 [--chunky:#c4b5fd]"
-            >
-              <span className="text-2xl leading-none" aria-hidden>
-                🎨
-              </span>
-              <span className="text-xs">꾸미기</span>
-            </Link>
-          )}
-          {hearts.map((k, i) => (
-            <span key={k} className="float-up pointer-events-none absolute top-16 text-3xl" style={{ left: `${40 + ((i * 17) % 30)}%` }} onAnimationEnd={() => setHearts((h) => h.filter((x) => x !== k))} aria-hidden>
-              💗
-            </span>
-          ))}
-        </div>
-        <p className="font-display -mt-2 rounded-full bg-white/70 px-4 py-1 text-base text-slate-600">
-          {iGa(pet.name)} 손을 기다려요 · 톡 눌러 봐!
-        </p>
-      </section>
+      <PetPlayground />
 
       <MoodCheckin />
 

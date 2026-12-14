@@ -9,8 +9,8 @@ const st = () => useAppStore.getState();
 beforeEach(() => st().resetAll());
 
 describe("감정 콘텐츠", () => {
-  it("감정 카드 6장(기쁨·설렘·걱정·속상함·부끄러움·뿌듯함)", () => {
-    expect(emotions.cards.map((c) => c.name)).toEqual(["기쁨", "설렘", "걱정", "속상함", "부끄러움", "뿌듯함"]);
+  it("감정 카드 9장(기쁨·설렘·걱정·속상함·부끄러움·뿌듯함·놀람·궁금함·고마움)", () => {
+    expect(emotions.cards.map((c) => c.name)).toEqual(["기쁨", "설렘", "걱정", "속상함", "부끄러움", "뿌듯함", "놀람", "궁금함", "고마움"]);
   });
   it("모든 표정에 펫 그림이 있다", () => {
     for (const c of emotions.cards) expect(FACE_TO_MOOD[c.face]).toBeTruthy();

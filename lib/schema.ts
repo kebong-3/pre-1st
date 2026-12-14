@@ -349,7 +349,7 @@ export type RadioEpisode = z.infer<typeof RadioEpisodeSchema>;
 
 /* ---------- 그림책(소셜 스토리) ---------- */
 
-export const PetFaceSchema = z.enum(["happy", "excited", "worried", "sad", "shy", "proud", "calm"]);
+export const PetFaceSchema = z.enum(["happy", "excited", "worried", "sad", "shy", "proud", "calm", "surprised", "curious", "love"]);
 export type PetFace = z.infer<typeof PetFaceSchema>;
 
 export const StoryPageSchema = z.object({ text, place: PlaceSchema, face: PetFaceSchema });

@@ -1,8 +1,23 @@
 {
   "checkin": [
-    { "id": "good", "label": "좋아요", "emoji": "😊", "petReply": "와, 기분 좋은 날이구나! 나도 덩달아 신나." },
-    { "id": "okay", "label": "그냥 그래요", "emoji": "😐", "petReply": "그런 날도 있지. 나랑 천천히 놀자." },
-    { "id": "worried", "label": "걱정돼요", "emoji": "😟", "petReply": "말해 줘서 고마워. 걱정은 누구에게나 생겨. 걱정 상자에 살짝 넣어 볼까?" }
+    {
+      "id": "good",
+      "label": "좋아요",
+      "emoji": "😊",
+      "petReply": "와, 기분 좋은 날이구나! 나도 덩달아 신나."
+    },
+    {
+      "id": "okay",
+      "label": "그냥 그래요",
+      "emoji": "😐",
+      "petReply": "그런 날도 있지. 나랑 천천히 놀자."
+    },
+    {
+      "id": "worried",
+      "label": "걱정돼요",
+      "emoji": "😟",
+      "petReply": "말해 줘서 고마워. 걱정은 누구에게나 생겨. 걱정 상자에 살짝 넣어 볼까?"
+    }
   ],
   "cards": [
     {
@@ -52,6 +67,30 @@
       "face": "proud",
       "when": "혼자서 우유갑을 열었을 때",
       "say": "내가 혼자 해냈어! 기분이 좋아."
+    },
+    {
+      "id": "emo-surprised",
+      "name": "놀람",
+      "emoji": "😮",
+      "face": "surprised",
+      "when": "갑자기 큰 종소리가 울렸을 때",
+      "say": "깜짝 놀랐어! 숨을 크게 쉬니까 괜찮아졌어."
+    },
+    {
+      "id": "emo-curious",
+      "name": "궁금함",
+      "emoji": "🤔",
+      "face": "curious",
+      "when": "처음 보는 교실 물건을 봤을 때",
+      "say": "이건 뭐예요? 어떻게 쓰는지 알려 주세요."
+    },
+    {
+      "id": "emo-thanks",
+      "name": "고마움",
+      "emoji": "🥰",
+      "face": "love",
+      "when": "친구가 떨어뜨린 연필을 주워 줬을 때",
+      "say": "주워 줘서 고마워! 나도 도와줄게."
     }
   ]
 }
