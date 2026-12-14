@@ -68,6 +68,12 @@ export const XP = {
   questRound: 15,
   checklist: 8,
   daily: 20,
+  /** 1학년의 하루 완주 */
+  dayComplete: 30,
+  /** 펫 라디오 한 편 처음 끝까지 */
+  radio: 10,
+  /** 그림책 한 권 처음 끝까지 */
+  book: 8,
 } as const;
 
 /* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */

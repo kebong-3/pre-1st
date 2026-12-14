@@ -1,0 +1,212 @@
+"use client";
+
+import { motion } from "motion/react";
+import { useLayoutEffect, useState } from "react";
+import GameShell from "@/components/game/GameShell";
+import Pet from "@/components/game/Pet";
+import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
+import AnalogClock from "@/components/minigame/AnalogClock";
+import ScenarioPlayer from "@/components/play/ScenarioPlayer";
+import { BigButton, Card, Speakable } from "@/components/ui";
+import { dayflows, minigameById, scenarioById } from "@/lib/content";
+import { PLACE_META, resumeIndex, scenesFor } from "@/lib/day";
+import { stageFromXp, XP } from "@/lib/pet";
+import { stopSpeaking } from "@/lib/tts";
+import { useAppStore, useHydrated } from "@/lib/store";
+import type { DayScene } from "@/lib/schema";
+
+type View = { screen: "intro" } | { screen: "scene"; index: number } | { screen: "done" };
+
+const FLOW = dayflows[0];
+
+export default function DayClient() {
+  const hydrated = useHydrated();
+  const profile = useAppStore((s) => s.profile);
+  const pet = useAppStore((s) => s.pet);
+  const xp = useAppStore((s) => s.xp);
+  const dayProgress = useAppStore((s) => s.dayProgress);
+  const dayStamps = useAppStore((s) => s.dayStamps);
+  const saveDayProgress = useAppStore((s) => s.saveDayProgress);
+  const completeDay = useAppStore((s) => s.completeDay);
+  const [view, setView] = useState<View>({ screen: "intro" });
+
+  useLayoutEffect(
+    () => () => {
+      stopSpeaking();
+      setView({ screen: "intro" });
+    },
+    [],
+  );
+
+  if (!hydrated) {
+    return (
+      <GameShell>
+        <div className="font-display flex flex-1 items-center justify-center p-6 text-2xl text-slate-600">준비하고 있어요…</div>
+      </GameShell>
+    );
+  }
+
+  const scenes = scenesFor(FLOW, profile);
+  const stage = stageFromXp(xp);
+
+  const goTo = (index: number) => {
+    stopSpeaking();
+    saveDayProgress({ dayId: FLOW.id, sceneId: scenes[index].id });
+    setView({ screen: "scene", index });
+    window.scrollTo({ top: 0 });
+  };
+
+  const next = (index: number) => {
+    if (index + 1 < scenes.length) {
+      goTo(index + 1);
+      return;
+    }
+    stopSpeaking();
+    completeDay(FLOW.id);
+    setView({ screen: "done" });
+    window.scrollTo({ top: 0 });
+  };
+
+  if (view.screen === "intro") {
+    const resumable = dayProgress?.dayId === FLOW.id ? resumeIndex(FLOW, profile, dayProgress.sceneId) : 0;
+    return (
+      <GameShell>
+        <div className="flex flex-1 flex-col items-center gap-5">
+          <Speakable as="h1" text={`🎒 ${FLOW.title}`} speakText={`${FLOW.title}. 아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까?`} className="font-display text-3xl text-slate-700" />
+          {pet && (
+            <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.6 }}>
+              <Pet color={pet.color} stage={stage} mood="happy" size={180} />
+            </motion.div>
+          )}
+          <Card className="w-full">
+            <Speakable text="아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까? 장소마다 작은 일이 기다리고 있어." className="text-xl leading-relaxed" />
+            <ol className="mt-3 flex flex-wrap gap-1" aria-label="오늘 갈 곳">
+              {scenes.map((s) => (
+                <li key={s.id} className="rounded-full bg-white px-2 py-1 text-xl" title={s.title} aria-label={s.title}>
+                  {PLACE_META[s.place].emoji}
+                </li>
+              ))}
+            </ol>
+          </Card>
+          <p className="font-display rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600" aria-label={`하루 완주 도장 ${dayStamps}개`}>
+            🏅 하루 완주 도장 {dayStamps}개
+          </p>
+          <div className="flex w-full flex-col gap-3">
+            {resumable > 0 ? (
+              <>
+                <BigButton color="bg-amber-300" className="justify-center" onClick={() => goTo(resumable)}>
+                  ▶ 이어 하기 ({resumable + 1}/{scenes.length})
+                </BigButton>
+                <BigButton className="justify-center" onClick={() => goTo(0)}>
+                  처음부터 하기
+                </BigButton>
+              </>
+            ) : (
+              <BigButton color="bg-amber-300" className="justify-center" onClick={() => goTo(0)}>
+                출발! ▶
+              </BigButton>
+            )}
+          </div>
+        </div>
+      </GameShell>
+    );
+  }
+
+  if (view.screen === "done") {
+    return (
+      <GameShell scene="sunset">
+        <div className="flex flex-1 flex-col items-center gap-5 text-center">
+          <motion.div
+            initial={{ scale: 2.4, rotate: -30, opacity: 0 }}
+            animate={{ scale: 1, rotate: -8, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 260, damping: 14 }}
+            className="font-display grid size-40 place-items-center rounded-full border-8 border-rose-400 bg-white/90 text-2xl text-rose-500 shadow-xl"
+            role="img"
+            aria-label="하루 완주 도장"
+          >
+            <span>
+              하루 완주!
+              <br />
+              <span className="text-5xl">🏅</span>
+            </span>
+          </motion.div>
+          <Speakable as="h1" text="1학년의 하루를 끝까지 해냈어!" className="font-display text-3xl text-slate-700" />
+          {pet && <Pet color={pet.color} stage={stage} mood="cheer" size={150} />}
+          <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 +{XP.dayComplete} 성장 · 도장 {dayStamps}개</p>
+          <Card className="w-full">
+            <Speakable text="오늘 배운 것 중에 집에서 해 볼 수 있는 걸 하나 골라서 어른이랑 연습해 볼까?" className="text-xl leading-relaxed" />
+          </Card>
+          <div className="flex w-full flex-col gap-3">
+            <BigButton href="/" color="bg-amber-300" className="justify-center">
+              🏠 홈으로
+            </BigButton>
+            <BigButton className="justify-center" onClick={() => goTo(0)}>
+              하루 다시 하기
+            </BigButton>
+          </div>
+        </div>
+      </GameShell>
+    );
+  }
+
+  const index = Math.min(view.index, scenes.length - 1);
+  const scene = scenes[index];
+  const last = index + 1 >= scenes.length;
+  return (
+    <GameShell scene={scene.place === "after" ? "sunset" : "day"}>
+      <div className="flex flex-1 flex-col gap-4">
+        <ol className="flex justify-center gap-1" aria-label={`${scenes.length}곳 중 ${index + 1}번째`}>
+          {scenes.map((s, i) => (
+            <li key={s.id} className={`h-2.5 rounded-full transition-all ${i < index ? "w-4 bg-amber-400" : i === index ? "w-8 bg-amber-500" : "w-4 bg-white/80"}`} />
+          ))}
+        </ol>
+        <PlaceBanner scene={scene} petColor={pet?.color} stage={stage} />
+        <Card className="bg-white/90">
+          <Speakable text={scene.narration} className="font-display text-xl leading-relaxed text-slate-700" />
+        </Card>
+        <Activity scene={scene} last={last} onNext={() => next(index)} />
+      </div>
+    </GameShell>
+  );
+}
+
+function PlaceBanner({ scene, petColor, stage }: { scene: DayScene; petColor?: Parameters<typeof Pet>[0]["color"]; stage: ReturnType<typeof stageFromXp> }) {
+  const meta = PLACE_META[scene.place];
+  return (
+    <motion.section
+      key={scene.id}
+      initial={{ opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      className={`relative flex h-36 items-end justify-between overflow-hidden rounded-[28px] bg-gradient-to-br ${meta.from} ${meta.to} p-3 shadow-[0_8px_24px_rgba(40,30,90,.15)]`}
+    >
+      <div className="flex flex-col gap-1">
+        <span className="font-display w-fit rounded-full bg-white/80 px-3 text-lg text-slate-700">
+          {meta.emoji} {scene.title}
+        </span>
+        <span className="text-3xl tracking-widest" aria-hidden>
+          {meta.deco}
+        </span>
+      </div>
+      {petColor && (
+        <motion.div className="absolute bottom-1 left-1/2 -translate-x-1/2" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+          <Pet color={petColor} stage={stage} mood="happy" size={84} animate={false} />
+        </motion.div>
+      )}
+      <div className="rounded-full bg-white/70 p-1" aria-label={`${scene.time.hour}시${scene.time.minute ? " 30분" : ""}`}>
+        <AnalogClock hour={scene.time.hour} minute={scene.time.minute} size={64} />
+      </div>
+    </motion.section>
+  );
+}
+
+function Activity({ scene, last, onNext }: { scene: DayScene; last: boolean; onNext: () => void }) {
+  const label = last ? "하루 끝! 🏅" : "다음 장소로 ▶";
+  if (scene.activity.type === "scenario") {
+    const s = scenarioById.get(scene.activity.id);
+    if (!s) return <BigButton onClick={onNext}>{label}</BigButton>;
+    return <ScenarioPlayer scenario={s} nextLabel={label} onNext={onNext} />;
+  }
+  const g = minigameById.get(scene.activity.id);
+  if (!g) return <BigButton onClick={onNext}>{label}</BigButton>;
+  return <MiniGamePlayer game={g} nextLabel={label} onNext={onNext} />;
+}

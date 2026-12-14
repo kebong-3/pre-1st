@@ -122,6 +122,7 @@ function PetHome() {
   const dailyClaimed = useAppStore((s) => s.dailyClaimed);
   const cuddle = useAppStore((s) => s.cuddle);
   const claimDaily = useAppStore((s) => s.claimDaily);
+  const dayProgress = useAppStore((s) => s.dayProgress);
   const stage = stageFromXp(xp);
 
   const [mood, setMood] = useState<PetMood>("idle");
@@ -178,7 +179,14 @@ function PetHome() {
       </section>
 
       {/* 큰 버튼 */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <Link
+        href="/day"
+        className="chunky btn-shine mt-4 flex min-h-20 items-center justify-center gap-3 rounded-[28px] bg-gradient-to-b from-amber-300 to-orange-400 text-white [--chunky:#d9771c]"
+      >
+        <span className="text-4xl drop-shadow" aria-hidden>🎒</span>
+        <span className="font-display text-2xl text-outline">{dayProgress ? "1학년의 하루 이어 하기" : "1학년의 하루"}</span>
+      </Link>
+      <div className="mt-3 grid grid-cols-2 gap-3">
         <Link href="/play" className="chunky btn-shine flex min-h-28 flex-col items-center justify-center gap-1 rounded-[28px] bg-gradient-to-b from-sky-300 to-blue-500 text-white [--chunky:#2563c9]">
           <span className="text-4xl drop-shadow" aria-hidden>🏫</span>
           <span className="font-display text-2xl text-outline">학교 탐험</span>

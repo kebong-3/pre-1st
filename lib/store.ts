@@ -15,7 +15,7 @@ import {
 } from "./schema";
 
 export const ActivitySchema = z.object({
-  kind: z.enum(["scenario", "quest", "checklist", "daily"]),
+  kind: z.enum(["scenario", "quest", "checklist", "daily", "day", "radio", "book"]),
   id: z.string(),
   at: z.string(),
   stars: z.number().int().min(0),
@@ -27,6 +27,20 @@ export const ActivitySchema = z.object({
 export type Activity = z.infer<typeof ActivitySchema>;
 
 export type Gain = { key: number; xp: number; label: string };
+
+export const MoodSchema = z.enum(["good", "okay", "worried"]);
+export type Mood = z.infer<typeof MoodSchema>;
+export const MoodEntrySchema = z.object({ date: z.string(), mood: MoodSchema });
+export type MoodEntry = z.infer<typeof MoodEntrySchema>;
+export const DayProgressSchema = z.object({ dayId: z.string(), sceneId: z.string() });
+export type DayProgress = z.infer<typeof DayProgressSchema>;
+export const OutfitSchema = z.object({
+  hat: z.string().nullable(),
+  bag: z.string().nullable(),
+  sticker: z.string().nullable(),
+});
+export type Outfit = z.infer<typeof OutfitSchema>;
+export const EMPTY_OUTFIT: Outfit = { hat: null, bag: null, sticker: null };
 export type LevelUp = { from: Stage; to: Stage };
 
 const MAX_LOG = 300;
@@ -81,6 +95,15 @@ type PersistedState = {
   checklistXpIds: string[];
   dailyClaimed: string[];
   levelUp: LevelUp | null;
+  /** 1학년의 하루: 이어 하기 위치 */
+  dayProgress: DayProgress | null;
+  /** 하루 완주 도장 수 */
+  dayStamps: number;
+  /** 하루 한 번 기분 체크인 */
+  moods: MoodEntry[];
+  radioDone: string[];
+  booksRead: string[];
+  outfit: Outfit;
 };
 
 type Actions = {
@@ -95,6 +118,16 @@ type Actions = {
   cuddle: () => boolean;
   claimDaily: () => boolean;
   dismissLevelUp: () => void;
+  saveDayProgress: (p: DayProgress | null) => void;
+  /** 하루 완주: 도장 +1, 큰 성장 */
+  completeDay: (dayId: string) => void;
+  /** 오늘 기분 기록(하루 1번, 다시 고르면 바꿈) */
+  checkinMood: (mood: Mood) => void;
+  /** 라디오 한 편 끝: 처음이면 성장 */
+  finishRadio: (id: string) => void;
+  /** 그림책 끝까지 읽기: 처음이면 성장 */
+  finishBook: (id: string) => void;
+  setOutfit: (part: keyof Outfit, value: string | null) => void;
   /** 화면에 띄울 경험치 획득 알림(저장 안 함) */
   lastGain: Gain | null;
   resetAll: () => void;
@@ -116,6 +149,12 @@ const INITIAL: PersistedState = {
   checklistXpIds: [],
   dailyClaimed: [],
   levelUp: null,
+  dayProgress: null,
+  dayStamps: 0,
+  moods: [],
+  radioDone: [],
+  booksRead: [],
+  outfit: EMPTY_OUTFIT,
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -146,6 +185,12 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const levelUp = z
     .object({ from: z.number().int().min(0).max(4), to: z.number().int().min(0).max(4) })
     .safeParse(obj.levelUp);
+  const dayProgress = DayProgressSchema.safeParse(obj.dayProgress);
+  const dayStamps = z.number().int().min(0).safeParse(obj.dayStamps);
+  const moods = z.array(z.unknown()).safeParse(obj.moods);
+  const radioDone = strArr.safeParse(obj.radioDone);
+  const booksRead = strArr.safeParse(obj.booksRead);
+  const outfit = OutfitSchema.safeParse(obj.outfit);
   return {
     progress: progress.success
       ? {
@@ -167,6 +212,19 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     checklistXpIds: checklistXpIds.success ? [...new Set(checklistXpIds.data)] : [],
     dailyClaimed: dailyClaimed.success ? dailyClaimed.data.slice(-60) : [],
     levelUp: levelUp.success && levelUp.data.to > levelUp.data.from ? (levelUp.data as LevelUp) : null,
+    dayProgress: dayProgress.success ? dayProgress.data : null,
+    dayStamps: dayStamps.success ? dayStamps.data : 0,
+    moods: moods.success
+      ? moods.data
+          .flatMap((m) => {
+            const r = MoodEntrySchema.safeParse(m);
+            return r.success ? [r.data] : [];
+          })
+          .slice(-60)
+      : [],
+    radioDone: radioDone.success ? [...new Set(radioDone.data)] : [],
+    booksRead: booksRead.success ? [...new Set(booksRead.data)] : [],
+    outfit: outfit.success ? outfit.data : EMPTY_OUTFIT,
   };
 }
 
@@ -286,6 +344,40 @@ export const useAppStore = create<AppState>()(
       },
 
       dismissLevelUp: () => set({ levelUp: null }),
+      saveDayProgress: (p) => set({ dayProgress: p }),
+      completeDay: (dayId) => {
+        const st = get();
+        set({
+          dayProgress: null,
+          dayStamps: st.dayStamps + 1,
+          activity: pushLog(st.activity, { kind: "day", id: dayId, at: nowIso(), stars: 0, xp: XP.dayComplete }),
+          ...withXp(st, XP.dayComplete, "하루 완주"),
+        });
+      },
+      checkinMood: (mood) => {
+        const date = localDateKey();
+        const moods = get().moods.filter((m) => m.date !== date);
+        set({ moods: [...moods, { date, mood }].slice(-60) });
+      },
+      finishRadio: (id) => {
+        const st = get();
+        if (st.radioDone.includes(id)) return;
+        set({
+          radioDone: [...st.radioDone, id],
+          activity: pushLog(st.activity, { kind: "radio", id, at: nowIso(), stars: 0, xp: XP.radio }),
+          ...withXp(st, XP.radio, "펫 라디오"),
+        });
+      },
+      finishBook: (id) => {
+        const st = get();
+        if (st.booksRead.includes(id)) return;
+        set({
+          booksRead: [...st.booksRead, id],
+          activity: pushLog(st.activity, { kind: "book", id, at: nowIso(), stars: 0, xp: XP.book }),
+          ...withXp(st, XP.book, "그림책"),
+        });
+      },
+      setOutfit: (part, value) => set({ outfit: { ...get().outfit, [part]: value } }),
 
       resetAll: () => set({ ...INITIAL, lastGain: null }),
     }),
@@ -303,6 +395,12 @@ export const useAppStore = create<AppState>()(
         checklistXpIds: s.checklistXpIds,
         dailyClaimed: s.dailyClaimed,
         levelUp: s.levelUp,
+        dayProgress: s.dayProgress,
+        dayStamps: s.dayStamps,
+        moods: s.moods,
+        radioDone: s.radioDone,
+        booksRead: s.booksRead,
+        outfit: s.outfit,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },
