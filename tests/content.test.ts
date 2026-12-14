@@ -55,3 +55,30 @@ describe("content/checklist.json", () => {
     }
   });
 });
+
+describe("3단계 시나리오 기준", () => {
+  it("20개, 카테고리 배분이 맞다", () => {
+    expect(scenarios).toHaveLength(20);
+    const count: Record<string, number> = {};
+    for (const s of scenarios) count[s.category] = (count[s.category] ?? 0) + 1;
+    expect(count).toEqual({
+      morning: 3, classroom: 4, lunch: 3, toilet: 2,
+      friends: 3, teacher: 2, safety: 2, "after-school": 1,
+    });
+  });
+  it("commute/afterSchool/lunch 조건 시나리오가 3개 이상", () => {
+    const n = scenarios.filter((s) =>
+      (s as { conditions?: { field: string }[] }).conditions?.some((c) =>
+        ["commute", "afterSchool", "lunch"].includes(c.field),
+      ),
+    ).length;
+    expect(n).toBeGreaterThanOrEqual(3);
+  });
+  it("situation은 2~3문장", () => {
+    for (const s of scenarios) {
+      const n = s.situation.split(/[.?!](?:\s|$)/).filter((x) => x.trim()).length;
+      expect(n, s.id).toBeGreaterThanOrEqual(2);
+      expect(n, s.id).toBeLessThanOrEqual(3);
+    }
+  });
+});
