@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { z } from "zod";
 import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
-import type { Species } from "./species";
+import { SpeciesSchema, type Species } from "./species";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -52,6 +52,17 @@ export function cleanOutfit(o: Partial<Outfit>): Outfit {
   return out;
 }
 export type LevelUp = { from: Stage; to: Stage };
+
+/** 성장 앨범: 자랄 때마다 그때 모습을 기념 사진으로 */
+export const AlbumEntrySchema = z.object({
+  stage: z.number().int().min(1).max(4),
+  at: z.string(),
+  species: SpeciesSchema.catch("mochi"),
+  color: PetSchema.shape.color,
+  outfit: OutfitSchema.catch(EMPTY_OUTFIT),
+});
+export type AlbumEntry = z.infer<typeof AlbumEntrySchema>;
+const MAX_ALBUM = 12;
 
 const MAX_LOG = 300;
 
@@ -116,6 +127,7 @@ type PersistedState = {
   outfit: Outfit;
   /** 꾸미기 화면에서 이미 본 새 꾸미기 id(새것 표시를 끄는 데만 쓴다) */
   seenDecor: string[];
+  album: AlbumEntry[];
 };
 
 type Actions = {
@@ -131,7 +143,8 @@ type Actions = {
   /** 펫 쓰다듬기: 하트 +1 (하루 최대 5) */
   cuddle: () => boolean;
   claimDaily: () => boolean;
-  dismissLevelUp: () => void;
+  /** 닫을 때 기념 사진에 남길 꾸미기(받은 것만 걸러서 넘긴다). 없으면 지금 꾸미기 */
+  dismissLevelUp: (shown?: Partial<Outfit>) => void;
   saveDayProgress: (p: DayProgress | null) => void;
   /** 하루 완주: 도장 +1, 큰 성장 */
   completeDay: (dayId: string) => void;
@@ -171,6 +184,7 @@ const INITIAL: PersistedState = {
   booksRead: [],
   outfit: EMPTY_OUTFIT,
   seenDecor: [],
+  album: [],
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -208,6 +222,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const booksRead = strArr.safeParse(obj.booksRead);
   const outfit = OutfitSchema.safeParse(obj.outfit);
   const seenDecor = strArr.safeParse(obj.seenDecor);
+  const album = z.array(z.unknown()).safeParse(obj.album);
   return {
     progress: progress.success
       ? {
@@ -243,6 +258,15 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     booksRead: booksRead.success ? [...new Set(booksRead.data)] : [],
     outfit: outfit.success ? cleanOutfit(outfit.data) : EMPTY_OUTFIT,
     seenDecor: seenDecor.success ? [...new Set(seenDecor.data)].slice(-200) : [],
+    album: album.success
+      ? album.data
+          .flatMap((a) => {
+            const r = AlbumEntrySchema.safeParse(a);
+            return r.success ? [{ ...r.data, outfit: cleanOutfit(r.data.outfit) }] : [];
+          })
+          .filter((a, i, all) => all.findIndex((b) => b.stage === a.stage) === i)
+          .slice(-MAX_ALBUM)
+      : [],
   };
 }
 
@@ -367,7 +391,16 @@ export const useAppStore = create<AppState>()(
         return true;
       },
 
-      dismissLevelUp: () => set({ levelUp: null }),
+      dismissLevelUp: (shown) => {
+        const { levelUp, pet, album } = get();
+        const outfit = cleanOutfit(shown ?? get().outfit);
+        // 기념 사진: 같은 단계 사진이 이미 있으면 처음 것을 둔다
+        const add =
+          levelUp && pet && levelUp.to >= 1 && !album.some((a) => a.stage === levelUp.to)
+            ? [{ stage: levelUp.to, at: nowIso(), species: pet.species, color: pet.color, outfit }]
+            : [];
+        set({ levelUp: null, album: [...album, ...add].slice(-MAX_ALBUM) });
+      },
       saveDayProgress: (p) => set({ dayProgress: p }),
       completeDay: (dayId) => {
         const st = get();
@@ -432,6 +465,7 @@ export const useAppStore = create<AppState>()(
         booksRead: s.booksRead,
         outfit: s.outfit,
         seenDecor: s.seenDecor,
+        album: s.album,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

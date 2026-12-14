@@ -7,7 +7,10 @@ import Pet from "./Pet";
 import { Speakable } from "@/components/ui";
 import { CATEGORY_META, CATEGORY_ORDER, scenarios, SUBJECT_META } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
-import { STAGES, stageFromXp } from "@/lib/pet";
+import { STAGES, stageFromXp, type Stage } from "@/lib/pet";
+import { lookOf } from "@/lib/decor";
+import { iGa } from "@/lib/josa";
+import { SPECIES } from "@/lib/species";
 import { ROUND_MIX } from "@/lib/quest";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { Subject } from "@/lib/schema";
@@ -32,6 +35,7 @@ export default function CollectionClient() {
   const questResults = useAppStore((s) => s.progress.questResults);
   const stage = stageFromXp(xp);
   const look = usePetLook();
+  const album = useAppStore((s) => s.album);
 
   if (!hydrated) return <GameShell>{null}</GameShell>;
 
@@ -60,6 +64,29 @@ export default function CollectionClient() {
             );
           })}
         </ol>
+      </section>
+
+      <section className="glass mt-4 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">
+        <h2 className="font-display text-xl text-slate-700">📸 성장 앨범</h2>
+        {album.length === 0 ? (
+          <Speakable as="p" text="펫이 자랄 때마다 기념 사진이 여기에 생겨요." className="mt-2 text-base text-slate-500" />
+        ) : (
+          <ul className="mt-3 grid grid-cols-2 gap-3">
+            {album.map((a) => {
+              const title = STAGES[a.stage].title;
+              const d = new Date(a.at);
+              const date = Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}월 ${d.getDate()}일`;
+              const said = `${date} ${iGa(SPECIES[a.species].label)} '${title}' 단계가 됐을 때`;
+              return (
+                <li key={a.stage} className="flex -rotate-1 flex-col items-center rounded-2xl bg-white p-2 pb-3 shadow-md odd:rotate-1" aria-label={said}>
+                  <Pet color={a.color} species={a.species} stage={a.stage as Stage} mood="cheer" size={120} animate={false} look={lookOf(a.outfit)} backdrop />
+                  <span className="font-display mt-1 text-base text-slate-700">{title}</span>
+                  {date && <span className="text-sm text-slate-500">{date}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       <section className="glass mt-4 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">

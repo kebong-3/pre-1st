@@ -69,7 +69,7 @@ export const DECOR: DecorItem[] = [
   { id: "st-pencil", part: "sticker", label: "연필 스티커", icon: "✏️", need: { schoolBadges: 3 }, sticker: "✏️" },
   // 배경
   { id: "bg-classroom", part: "bg", label: "교실 배경", icon: "🏫", need: { schoolBadges: 1 }, bg: "classroom" },
-  { id: "bg-playground", part: "bg", label: "운동장 배경", icon: "🛝", need: { days: 1 }, bg: "playground" },
+  { id: "bg-playground", part: "bg", label: "운동장 배경", icon: "⚽", need: { days: 1 }, bg: "playground" },
   { id: "bg-night", part: "bg", label: "밤하늘 배경", icon: "🌙", need: { radio: 1 }, bg: "night" },
   { id: "bg-beach", part: "bg", label: "바닷가 배경", icon: "🏖️", need: { stars: 20 }, bg: "beach" },
 ];
@@ -143,11 +143,12 @@ export type OutfitIds = Record<DecorPart, string | null>;
 /** 펫 그림에 넘길 모습. 모르는 id·아직 못 받은 것·다른 칸 id는 빼고 그린다 */
 export type PetLook = { hat?: HatLook; bag?: BagKind; sticker?: string; glasses?: GlassesKind; neck?: NeckKind; bg?: BgKind };
 
-export function lookOf(outfit: Partial<OutfitIds>, s: DecorSnapshot): PetLook {
+/** s를 주지 않으면 받았는지 확인하지 않는다(그때 이미 받았던 모습을 그리는 성장 앨범용) */
+export function lookOf(outfit: Partial<OutfitIds>, s?: DecorSnapshot): PetLook {
   const pick = (part: DecorPart) => {
     const id = outfit[part];
     const d = id ? DECOR_BY_ID.get(id) : undefined;
-    return d && d.part === part && isEarned(d, s) ? d : undefined;
+    return d && d.part === part && (!s || isEarned(d, s)) ? d : undefined;
   };
   return {
     hat: pick("hat")?.hat,
