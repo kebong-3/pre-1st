@@ -29,3 +29,11 @@ body {
 }
 
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+@media print {
+  @page { margin: 14mm; }
+  body { background: white; font-size: 11pt; }
+  .checklist-phase { break-inside: auto; }
+  .checklist-item { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; padding: 8px 10px; opacity: 1; }
+  .checklist-item input[type="checkbox"] { width: 14pt; height: 14pt; }
+}

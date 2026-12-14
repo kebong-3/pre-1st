@@ -116,3 +116,22 @@ describe("4단계 문항 기준", () => {
     }
   });
 });
+
+describe("6단계 체크리스트 기준", () => {
+  it("30개, 시기별로 4개 이상", () => {
+    expect(checklist).toHaveLength(30);
+    for (const phase of ["d-90", "d-60", "d-30", "d-7", "first-week"]) {
+      expect(checklist.filter((c) => c.phase === phase).length, phase).toBeGreaterThanOrEqual(4);
+    }
+  });
+  it("놓치기 쉬운 항목을 포함한다", () => {
+    const text = checklist.map((c) => c.title).join(" ");
+    for (const kw of ["화장실", "단추", "우유갑", "이름표", "알림장", "수면"]) {
+      expect(text, kw).toContain(kw);
+    }
+  });
+  it("conditions로 옵션과 연동된 항목이 있다", () => {
+    const n = checklist.filter((c) => ((c as { conditions?: unknown[] }).conditions ?? []).length > 0).length;
+    expect(n).toBeGreaterThanOrEqual(5);
+  });
+});
