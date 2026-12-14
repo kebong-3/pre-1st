@@ -174,7 +174,7 @@ function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
       <GameShell>
         <div className="flex flex-1 flex-col items-center gap-5 text-center">
           <Speakable as="h1" text={`「${ep.title}」 끝까지 들었어!`} className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} stage={stage} mood="cheer" size={160} />}
+          {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="cheer" size={160} />}
           <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 처음 들으면 +{XP.radio} 성장</p>
           <div className="mt-auto flex w-full flex-col gap-3">
             <BigButton color="bg-amber-300" className="justify-center" onClick={onClose}>
@@ -201,7 +201,7 @@ function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
           </span>
           {pet && (
             <motion.div animate={playing ? { y: [0, -6, 0] } : {}} transition={{ repeat: Infinity, duration: 0.8 }}>
-              <Pet color={pet.color} stage={stage} mood={playing ? "happy" : "idle"} size={110} animate={false} />
+              <Pet color={pet.color} species={pet.species} stage={stage} mood={playing ? "happy" : "idle"} size={110} animate={false} />
             </motion.div>
           )}
         </div>

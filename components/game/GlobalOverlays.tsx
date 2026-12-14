@@ -59,7 +59,7 @@ function XpToast() {
             className="glass flex items-center gap-3 rounded-full py-1.5 pr-5 pl-1.5 shadow-[0_10px_30px_rgba(60,40,120,0.25)]"
           >
             <span className="grid size-11 place-items-center rounded-full bg-gradient-to-b from-lime-200 to-emerald-300">
-              {pet ? <Pet color={pet.color} stage={stage} mood={stage === 0 ? "idle" : "happy"} size={40} animate={false} /> : "🌱"}
+              {pet ? <Pet color={pet.color} species={pet.species} stage={stage} mood={stage === 0 ? "idle" : "happy"} size={40} animate={false} /> : "🌱"}
             </span>
             <span className="font-display text-xl text-emerald-600">+{gain.xp} 성장</span>
             <span className="font-display text-base text-slate-600">{gain.label}</span>
@@ -157,11 +157,11 @@ function EvolutionOverlay() {
                 transition={{ duration: phase === "flash" ? 0.4 : 0.8, repeat: phase === "flash" ? 0 : Infinity }}
                 exit={{ opacity: 0, scale: 1.4, transition: { duration: 0.2 } }}
               >
-                <Pet color={pet.color} stage={levelUp.from as Stage} size={240} silhouette={phase === "flash"} animate={false} look={look} />
+                <Pet color={pet.color} species={pet.species} stage={levelUp.from as Stage} size={240} silhouette={phase === "flash"} animate={false} look={look} />
               </motion.div>
             ) : (
               <motion.div key="new" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}>
-                <Pet color={pet.color} stage={levelUp.to as Stage} mood="cheer" size={260} look={look} />
+                <Pet color={pet.color} species={pet.species} stage={levelUp.to as Stage} mood="cheer" size={260} look={look} />
               </motion.div>
             )}
           </AnimatePresence>

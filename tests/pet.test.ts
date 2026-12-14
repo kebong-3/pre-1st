@@ -73,7 +73,7 @@ describe("저장 데이터 복구(펫 필드)", () => {
   });
   it("멀쩡한 펫은 유지", () => {
     const pet = { name: "콩콩이", color: "peach", hatchedAt: "2026-12-14T00:00:00Z" };
-    expect(sanitizePersisted({ pet, xp: 90 }).pet).toEqual(pet);
+    expect(sanitizePersisted({ pet, xp: 90 }).pet).toEqual({ ...pet, species: "mochi" });
   });
 });
 

@@ -30,7 +30,7 @@ export function Hud() {
     <header className="sticky top-0 z-30 px-3 pt-3 print:hidden">
       <div className="glass mx-auto flex max-w-md items-center gap-2 rounded-[26px] p-2 pr-3 shadow-[0_8px_24px_rgba(40,30,90,0.12)]">
         <Link href="/" aria-label="홈으로" className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-white to-amber-50 shadow-inner">
-          {hydrated && pet ? <Pet color={pet.color} stage={prog.stage} size={52} animate={false} look={look} /> : <span className="text-2xl">🥚</span>}
+          {hydrated && pet ? <Pet color={pet.color} species={pet.species} stage={prog.stage} size={52} animate={false} look={look} /> : <span className="text-2xl">🥚</span>}
           <span className="font-display absolute -bottom-1.5 -left-1.5 grid size-7 place-items-center rounded-full border-2 border-white bg-gradient-to-b from-violet-400 to-violet-600 text-sm text-white shadow">
             {hydrated ? prog.stage + 1 : 1}
           </span>

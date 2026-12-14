@@ -53,7 +53,7 @@ export default function FeelingsClient() {
           <Speakable as="h1" text={`${c.emoji} ${c.name}`} speakText={c.name} className="font-display text-4xl text-slate-700" />
           {pet && (
             <motion.div key={c.id} initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
-              <Pet color={pet.color} stage={stageFromXp(xp)} mood={FACE_TO_MOOD[c.face]} size={170} />
+              <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood={FACE_TO_MOOD[c.face]} size={170} />
             </motion.div>
           )}
           <Card className="w-full">

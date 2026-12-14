@@ -68,6 +68,24 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .cloud-drift { animation: cloud-drift linear infinite; }
 .float-up { animation: float-up 1.2s ease-out forwards; }
 .rays-spin { animation: rays-spin 14s linear infinite; }
+/* 3차 확장: 표정·꼬리 움직임 */
+@keyframes pet-giggle { 0%,100% { transform: translateY(0) rotate(0); } 20% { transform: translateY(-4px) rotate(-3deg); } 40% { transform: translateY(0) rotate(3deg); } 60% { transform: translateY(-4px) rotate(-3deg); } 80% { transform: translateY(0) rotate(2deg); } }
+@keyframes pet-breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.03,.97); } }
+@keyframes pet-sway { 0%,100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes pet-squish { 0%,100% { transform: scale(1,1); } 30% { transform: scale(1.06,.94); } 60% { transform: scale(.97,1.04); } }
+@keyframes zz-float { 0% { transform: translate(0,0); opacity: .2; } 50% { opacity: 1; } 100% { transform: translate(8px,-10px); opacity: .2; } }
+@keyframes tail-swish { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes tail-wag { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+@keyframes ear-flop { 0%,86%,100% { transform: rotate(0); } 90% { transform: rotate(-2deg) translateY(-2px); } 95% { transform: rotate(2deg); } }
+.pet-giggle { animation: pet-giggle .5s ease-in-out infinite; transform-box: view-box; }
+.pet-breathe { animation: pet-breathe 3.4s ease-in-out infinite; transform-box: view-box; }
+.pet-sway { animation: pet-sway 1s ease-in-out infinite; transform-box: view-box; }
+.pet-squish { animation: pet-squish 1.1s ease-in-out infinite; transform-box: view-box; }
+.zz-float { animation: zz-float 2.4s ease-in-out infinite; }
+.tail-swish { animation: tail-swish 2.6s ease-in-out infinite; transform-box: view-box; }
+.tail-wag { animation: tail-wag .45s ease-in-out infinite; transform-box: view-box; }
+.ear-flop { animation: ear-flop 4.6s ease-in-out infinite; transform-box: view-box; }
+
 .btn-shine { position: relative; overflow: hidden; isolation: isolate; }
 .btn-shine::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: shine-sweep 3.2s ease-in-out infinite; z-index: -1; }
 

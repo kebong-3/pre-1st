@@ -13,8 +13,10 @@ export function useDecorSnapshot(): DecorSnapshot {
   const days = useAppStore((s) => s.dayStamps);
   const profile = useAppStore((s) => s.profile);
   const completed = useAppStore((s) => s.progress.completedScenarioIds);
+  const stars = useAppStore((s) => s.progress.stars);
+  const checkins = useAppStore((s) => s.moods.length);
   const schoolBadges = useMemo(() => schoolBadgeCount(profile, completed), [profile, completed]);
-  return useMemo(() => ({ stage: stageFromXp(xp), books, radio, days, schoolBadges }), [xp, books, radio, days, schoolBadges]);
+  return useMemo(() => ({ stage: stageFromXp(xp), books, radio, days, schoolBadges, stars, checkins }), [xp, books, radio, days, schoolBadges, stars, checkins]);
 }
 
 /** 저장된 꾸미기 중 실제로 그릴 모습 */

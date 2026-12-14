@@ -64,7 +64,7 @@ export default function ClassroomClient() {
 
           {pet && (
             <div className="pointer-events-none absolute bottom-[2%] left-1/2 -translate-x-1/2">
-              <Pet color={pet.color} stage={stageFromXp(xp)} mood="happy" size={120} look={look} />
+              <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood="happy" size={120} look={look} />
             </div>
           )}
 

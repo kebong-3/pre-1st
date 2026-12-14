@@ -19,7 +19,7 @@ export default function ParentPetCard() {
   }
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-violet-100 to-sky-100 p-4">
-      <Pet color={pet.color} stage={prog.stage} size={88} />
+      <Pet color={pet.color} species={pet.species} stage={prog.stage} size={88} />
       <div className="min-w-0 flex-1">
         <p className="text-lg font-bold">
           함께 키우는 {pet.name} · {STAGES[prog.stage].title}

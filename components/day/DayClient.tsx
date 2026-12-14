@@ -10,7 +10,7 @@ import ScenarioPlayer from "@/components/play/ScenarioPlayer";
 import { BigButton, Card, Speakable } from "@/components/ui";
 import { dayflows, minigameById, scenarioById } from "@/lib/content";
 import { PLACE_META, resumeIndex, scenesFor } from "@/lib/day";
-import { stageFromXp, XP } from "@/lib/pet";
+import { stageFromXp, XP, type Pet as PetData } from "@/lib/pet";
 import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { DayScene } from "@/lib/schema";
@@ -80,7 +80,7 @@ export default function DayClient() {
           <Speakable as="h1" text={`🎒 ${FLOW.title}`} speakText={`${FLOW.title}. 아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까?`} className="font-display text-3xl text-slate-700" />
           {pet && (
             <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.6 }}>
-              <Pet color={pet.color} stage={stage} mood="happy" size={180} />
+              <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={180} />
             </motion.div>
           )}
           <Card className="w-full">
@@ -136,7 +136,7 @@ export default function DayClient() {
             </span>
           </motion.div>
           <Speakable as="h1" text="1학년의 하루를 끝까지 해냈어!" className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} stage={stage} mood="cheer" size={150} />}
+          {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="cheer" size={150} />}
           <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 +{XP.dayComplete} 성장 · 도장 {dayStamps}개</p>
           <Card className="w-full">
             <Speakable text="오늘 배운 것 중에 집에서 해 볼 수 있는 걸 하나 골라서 어른이랑 연습해 볼까?" className="text-xl leading-relaxed" />
@@ -165,7 +165,7 @@ export default function DayClient() {
             <li key={s.id} className={`h-2.5 rounded-full transition-all ${i < index ? "w-4 bg-amber-400" : i === index ? "w-8 bg-amber-500" : "w-4 bg-white/80"}`} />
           ))}
         </ol>
-        <PlaceBanner scene={scene} petColor={pet?.color} stage={stage} />
+        <PlaceBanner scene={scene} pet={pet} stage={stage} />
         <Card className="bg-white/90">
           <Speakable text={scene.narration} className="font-display text-xl leading-relaxed text-slate-700" />
         </Card>
@@ -175,7 +175,7 @@ export default function DayClient() {
   );
 }
 
-function PlaceBanner({ scene, petColor, stage }: { scene: DayScene; petColor?: Parameters<typeof Pet>[0]["color"]; stage: ReturnType<typeof stageFromXp> }) {
+function PlaceBanner({ scene, pet, stage }: { scene: DayScene; pet: PetData | null; stage: ReturnType<typeof stageFromXp> }) {
   const meta = PLACE_META[scene.place];
   return (
     <motion.section
@@ -192,9 +192,9 @@ function PlaceBanner({ scene, petColor, stage }: { scene: DayScene; petColor?: P
           {meta.deco}
         </span>
       </div>
-      {petColor && (
+      {pet && (
         <motion.div className="absolute bottom-1 left-1/2 -translate-x-1/2" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-          <Pet color={petColor} stage={stage} mood="happy" size={84} animate={false} />
+          <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={84} animate={false} />
         </motion.div>
       )}
       <div className="rounded-full bg-white/70 p-1" aria-label={`${scene.time.hour}시${scene.time.minute ? " 30분" : ""}`}>

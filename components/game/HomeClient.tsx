@@ -11,7 +11,9 @@ import GameShell from "./GameShell";
 import GameScene from "./GameScene";
 import Pet, { type PetMood } from "./Pet";
 import { SpeakButton } from "@/components/ui";
-import { DAILY_MISSIONS, localDateKey, PALETTES, PET_NAMES, PET_TIPS, STAGE_LINES, STAGES, stageFromXp, type PetColor } from "@/lib/pet";
+import { DAILY_MISSIONS, localDateKey, PALETTES, PET_TIPS, STAGE_LINES, STAGES, STARTER_COLORS, stageFromXp, type PetColor } from "@/lib/pet";
+import { SPECIES, SPECIES_ORDER, type Species } from "@/lib/species";
+import { playSfx } from "@/lib/sfx";
 import { iGa } from "@/lib/josa";
 import { dailyStatus, useAppStore, useHydrated } from "@/lib/store";
 
@@ -29,13 +31,18 @@ export default function HomeClient() {
   return pet ? <PetHome /> : <Onboarding />;
 }
 
-/* ---------------- 첫 만남 ---------------- */
+/* ---------------- 첫 만남: 동물 → 알 색 → 이름 ---------------- */
 
-const EGGS: PetColor[] = ["peach", "mint", "lavender"];
+const PAGE = 3;
 
 function Onboarding() {
   const createPet = useAppStore((s) => s.createPet);
+  const [species, setSpecies] = useState<Species | null>(null);
   const [color, setColor] = useState<PetColor | null>(null);
+  const [page, setPage] = useState(0);
+  const pages = Math.ceil(SPECIES_ORDER.length / PAGE);
+  const shown = SPECIES_ORDER.slice(page * PAGE, page * PAGE + PAGE);
+  const step = !species ? "species" : !color ? "color" : "name";
 
   return (
     <div className="relative flex min-h-dvh flex-1 flex-col">
@@ -53,55 +60,80 @@ function Onboarding() {
         </motion.h1>
 
         <AnimatePresence mode="wait">
-          {!color ? (
-            <motion.section key="pick" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="flex w-full flex-col items-center gap-4">
-              <div className="glass flex w-full items-start gap-3 rounded-3xl p-4">
-                <p className="font-display flex-1 text-xl leading-relaxed text-slate-700">
-                  학교 갈 준비를 함께할 친구 알이 3개 있어. 마음에 드는 알을 골라 봐!
-                </p>
-                <SpeakButton text="학교 갈 준비를 함께할 친구 알이 3개 있어. 마음에 드는 알을 골라 봐!" />
-              </div>
+          {step === "species" && (
+            <motion.section key={`species-${page}`} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex w-full flex-col items-center gap-4">
+              <Bubble text="학교 갈 준비를 함께할 동물 친구를 골라 봐! 옆으로 넘기면 다른 친구도 있어." />
               <div className="grid w-full grid-cols-3 gap-3">
-                {EGGS.map((c, i) => (
+                {shown.map((sp, i) => (
+                  <motion.button
+                    key={sp}
+                    type="button"
+                    onClick={() => {
+                      setSpecies(sp);
+                      playSfx("pop");
+                    }}
+                    initial={{ y: 24, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.08 * i }}
+                    whileTap={{ scale: 0.92 }}
+                    className="glass flex min-h-36 flex-col items-center justify-end rounded-3xl pt-1 pb-3 shadow-[0_8px_20px_rgba(40,30,90,.15)]"
+                    aria-label={`${SPECIES[sp].label} 고르기`}
+                  >
+                    <Pet color={STARTER_COLORS[i % 3]} species={sp} stage={1} mood="happy" size={96} />
+                    <span className="font-display text-lg text-slate-700">{SPECIES[sp].label}</span>
+                  </motion.button>
+                ))}
+              </div>
+              <Pager page={page} pages={pages} setPage={setPage} />
+            </motion.section>
+          )}
+
+          {step === "color" && species && (
+            <motion.section key="color" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex w-full flex-col items-center gap-4">
+              <Pet color="peach" species={species} stage={1} mood="cheer" size={150} />
+              <Bubble text={`${SPECIES[species].intro} 어떤 색 알에서 태어날까?`} />
+              <div className="grid w-full grid-cols-3 gap-3">
+                {STARTER_COLORS.map((c, i) => (
                   <motion.button
                     key={c}
                     type="button"
-                    onClick={() => setColor(c)}
-                    initial={{ y: 30, opacity: 0 }}
+                    onClick={() => {
+                      setColor(c);
+                      playSfx("pop");
+                    }}
+                    initial={{ y: 24, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.15 * i }}
+                    transition={{ delay: 0.08 * i }}
                     whileTap={{ scale: 0.92 }}
                     className="glass flex flex-col items-center rounded-3xl pt-2 pb-3 shadow-[0_8px_20px_rgba(40,30,90,.15)]"
                     aria-label={`${PALETTES[c].label}색 알 고르기`}
                   >
-                    <Pet color={c} stage={0} size={104} />
+                    <Pet color={c} species={species} stage={0} size={96} />
                     <span className="font-display text-lg text-slate-600">{PALETTES[c].label}</span>
                   </motion.button>
                 ))}
               </div>
+              <BackLink onClick={() => setSpecies(null)}>← 다른 동물 고르기</BackLink>
             </motion.section>
-          ) : (
-            <motion.section key="name" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex w-full flex-col items-center gap-4">
-              <Pet color={color} stage={0} size={180} />
-              <div className="glass flex w-full items-start gap-3 rounded-3xl p-4">
-                <p className="font-display flex-1 text-xl text-slate-700">이 친구 이름은 뭐로 할까?</p>
-                <SpeakButton text={`이 친구 이름은 뭐로 할까? ${PET_NAMES.join(", ")}`} />
-              </div>
+          )}
+
+          {step === "name" && species && color && (
+            <motion.section key="name" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex w-full flex-col items-center gap-4">
+              <Pet color={color} species={species} stage={0} size={170} />
+              <Bubble text={`이 친구 이름은 뭐로 할까? ${SPECIES[species].names.join(", ")}`} display="이 친구 이름은 뭐로 할까?" />
               <div className="flex w-full flex-col gap-3">
-                {PET_NAMES.map((n) => (
+                {SPECIES[species].names.map((n) => (
                   <button
                     key={n}
                     type="button"
-                    onClick={() => createPet(n, color)}
+                    onClick={() => createPet(n, color, species)}
                     className="chunky font-display min-h-16 rounded-3xl bg-gradient-to-b from-white to-amber-50 text-2xl text-slate-700 [--chunky:#e9c98f]"
                   >
                     {n}
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => setColor(null)} className="font-display min-h-14 px-4 text-lg text-slate-600 underline underline-offset-4">
-                ← 다른 알 고르기
-              </button>
+              <BackLink onClick={() => setColor(null)}>← 다른 알 고르기</BackLink>
             </motion.section>
           )}
         </AnimatePresence>
@@ -114,6 +146,40 @@ function Onboarding() {
         </Link>
       </main>
     </div>
+  );
+}
+
+function Bubble({ text, display }: { text: string; display?: string }) {
+  return (
+    <div className="glass flex w-full items-start gap-3 rounded-3xl p-4">
+      <p className="font-display flex-1 text-xl leading-relaxed text-slate-700">{display ?? text}</p>
+      <SpeakButton text={text} />
+    </div>
+  );
+}
+
+function BackLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="font-display min-h-14 px-4 text-lg text-slate-600 underline underline-offset-4">
+      {children}
+    </button>
+  );
+}
+
+export function Pager({ page, pages, setPage }: { page: number; pages: number; setPage: (fn: (p: number) => number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <nav className="flex w-full items-center justify-between gap-3" aria-label="넘기기">
+      <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="min-h-14 min-w-24 rounded-full bg-white px-4 text-xl font-bold text-slate-700 shadow-sm disabled:opacity-30">
+        ◀ 앞
+      </button>
+      <span className="font-display text-lg text-slate-600">
+        {page + 1} / {pages}
+      </span>
+      <button type="button" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1} className="min-h-14 min-w-24 rounded-full bg-white px-4 text-xl font-bold text-slate-700 shadow-sm disabled:opacity-30">
+        다음 ▶
+      </button>
+    </nav>
   );
 }
 
@@ -170,7 +236,7 @@ function PetHome() {
         <div className="relative mt-1">
           <div className="absolute inset-x-6 bottom-3 h-10 rounded-[50%] bg-white/50 blur-md" aria-hidden />
           <motion.button type="button" onClick={onPetTap} whileTap={{ scale: 0.94 }} className="relative block rounded-full" aria-label={`${pet.name} 쓰다듬기`}>
-            <Pet color={pet.color} stage={stage} mood={mood} size={250} look={look} />
+            <Pet color={pet.color} species={pet.species} stage={stage} mood={mood} size={250} look={look} />
           </motion.button>
           {stage > 0 && (
             <Link

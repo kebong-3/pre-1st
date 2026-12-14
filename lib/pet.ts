@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { DEFAULT_SPECIES, SpeciesSchema } from "./species";
 
 /* ---------- 펫 색 ---------- */
 
-export const PetColorSchema = z.enum(["peach", "mint", "lavender"]);
+export const PetColorSchema = z.enum(["peach", "mint", "lavender", "sky", "lemon", "cocoa"]);
 export type PetColor = z.infer<typeof PetColorSchema>;
 
 export type Palette = {
@@ -20,13 +21,19 @@ export const PALETTES: Record<PetColor, Palette> = {
   peach: { light: "#FFE3D6", base: "#FFB59A", dark: "#F0896B", belly: "#FFF3EC", cheek: "#FF8FA3", ear: "#FFC9DA", eggSpot: "#FF9E80", label: "복숭아" },
   mint: { light: "#E0FBF1", base: "#8EE3C8", dark: "#4FBF9E", belly: "#F2FFF9", cheek: "#FF9EB5", ear: "#FFD3E0", eggSpot: "#5FD0AE", label: "민트" },
   lavender: { light: "#EFE8FF", base: "#C4B2F6", dark: "#957BE0", belly: "#F8F4FF", cheek: "#FF9EC4", ear: "#FFD6EA", eggSpot: "#A78BFA", label: "라벤더" },
+  sky: { light: "#E3F3FF", base: "#9CCFFF", dark: "#5BA7F0", belly: "#F3FAFF", cheek: "#FF9EB5", ear: "#FFD3E0", eggSpot: "#6FB6F5", label: "하늘" },
+  lemon: { light: "#FFF9D6", base: "#FFE27A", dark: "#EDB92E", belly: "#FFFDF0", cheek: "#FF9E8F", ear: "#FFD0C4", eggSpot: "#F5C842", label: "레몬" },
+  cocoa: { light: "#F3E2D3", base: "#D2A78A", dark: "#A57658", belly: "#FBF3EC", cheek: "#FF9E9E", ear: "#F5C8B8", eggSpot: "#B88566", label: "코코아" },
 };
 
-export const PET_NAMES = ["말랑이", "콩콩이", "몽실이"] as const;
+/** 처음 고를 수 있는 알 색(나머지는 꾸미기에서 얻는다) */
+export const STARTER_COLORS: PetColor[] = ["peach", "mint", "lavender"];
 
 export const PetSchema = z.object({
   name: z.string().min(1).max(12),
   color: PetColorSchema,
+  /** 이전 버전 저장값에는 없다 → 말랑이 */
+  species: SpeciesSchema.catch(DEFAULT_SPECIES),
   hatchedAt: z.string(),
 });
 export type Pet = z.infer<typeof PetSchema>;

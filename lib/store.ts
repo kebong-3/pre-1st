@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { z } from "zod";
 import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
+import type { Species } from "./species";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -120,7 +121,9 @@ type Actions = {
   recordQuest: (subject: Subject, correct: number, total: number) => number;
   toggleChecklist: (id: string) => void;
   setProfile: (profile: OptionProfile) => void;
-  createPet: (name: string, color: PetColor) => void;
+  createPet: (name: string, color: PetColor, species?: Species) => void;
+  /** 동물·색 바꾸기(성장·꾸미기는 그대로) */
+  setPetForm: (species: Species, color: PetColor) => void;
   /** 펫 쓰다듬기: 하트 +1 (하루 최대 5) */
   cuddle: () => boolean;
   claimDaily: () => boolean;
@@ -319,9 +322,15 @@ export const useAppStore = create<AppState>()(
 
       setProfile: (profile) => set({ profile }),
 
-      createPet: (name, color) => {
+      createPet: (name, color, species = "mochi") => {
         if (get().pet) return;
-        set({ pet: { name, color, hatchedAt: nowIso() } });
+        set({ pet: { name, color, species, hatchedAt: nowIso() } });
+      },
+      setPetForm: (species, color) => {
+        const pet = get().pet;
+        if (!pet) return;
+        const ok = PetSchema.safeParse({ ...pet, species, color });
+        if (ok.success) set({ pet: ok.data });
       },
 
       cuddle: () => {

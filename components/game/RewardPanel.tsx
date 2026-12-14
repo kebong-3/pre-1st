@@ -17,7 +17,7 @@ export default function RewardPanel({ stars, xp }: { stars: number; xp: number }
       className="relative flex items-center gap-3 rounded-[28px] bg-gradient-to-b from-amber-100 to-orange-100 p-3 shadow-[0_8px_24px_rgba(200,120,30,.2)]"
       role="status"
     >
-      <div className="shrink-0">{pet ? <Pet color={pet.color} stage={stage} mood={stage === 0 ? "idle" : "cheer"} size={104} /> : <span className="text-6xl">⭐</span>}</div>
+      <div className="shrink-0">{pet ? <Pet color={pet.color} species={pet.species} stage={stage} mood={stage === 0 ? "idle" : "cheer"} size={104} /> : <span className="text-6xl">⭐</span>}</div>
       <div className="flex flex-col gap-1">
         <p className="font-display text-2xl text-orange-600">{stars > 0 ? `별 ${stars}개 획득!` : "또 해냈어!"}</p>
         <div className="flex flex-wrap gap-2">

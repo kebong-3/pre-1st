@@ -54,7 +54,7 @@ export default function CollectionClient() {
             const open = stage >= s.stage;
             return (
               <li key={s.stage} className={`flex flex-col items-center rounded-2xl p-1 ${stage === s.stage ? "bg-amber-100 ring-2 ring-amber-300" : ""}`}>
-                {pet ? <Pet color={pet.color} stage={s.stage} size={58} animate={false} silhouette={!open} look={stage === s.stage ? look : undefined} /> : null}
+                {pet ? <Pet color={pet.color} species={pet.species} stage={s.stage} size={58} animate={false} silhouette={!open} look={stage === s.stage ? look : undefined} /> : null}
                 <span className="font-display text-center text-[12px] leading-tight text-slate-600">{open ? s.title : "???"}</span>
               </li>
             );

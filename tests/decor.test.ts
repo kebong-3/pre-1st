@@ -4,7 +4,7 @@ import { DECOR, isEarned, lookOf, needHint, newlyEarnedAtStage, type DecorSnapsh
 import { sanitizePersisted, useAppStore } from "@/lib/store";
 import { FORBIDDEN_WORDS } from "@/lib/schema";
 
-const zero: DecorSnapshot = { stage: 0, books: 0, radio: 0, days: 0, schoolBadges: 0 };
+const zero: DecorSnapshot = { stage: 0, books: 0, radio: 0, days: 0, schoolBadges: 0, stars: 0, checkins: 0 };
 const st = () => useAppStore.getState();
 beforeEach(() => st().resetAll());
 
@@ -15,7 +15,7 @@ describe("꾸미기 구성", () => {
   });
   it("알일 때는 아무것도 없고, 조건을 채우면 얻는다", () => {
     expect(DECOR.filter((d) => isEarned(d, zero))).toHaveLength(0);
-    const all: DecorSnapshot = { stage: 4, books: 1, radio: 1, days: 1, schoolBadges: 1 };
+    const all: DecorSnapshot = { stage: 4, books: 9, radio: 9, days: 9, schoolBadges: 9, stars: 999, checkins: 99 };
     expect(DECOR.every((d) => isEarned(d, all))).toBe(true);
   });
   it("안내 문구에 조사가 맞게 붙는다", () => {

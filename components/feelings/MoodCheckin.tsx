@@ -59,7 +59,7 @@ export default function MoodCheckin() {
         </>
       ) : (
         <div className="flex flex-col items-center gap-3 text-center">
-          <Pet color={pet.color} stage={stageFromXp(xp)} mood={picked === "worried" && !boxed ? "worried" : "happy"} size={110} />
+          <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood={picked === "worried" && !boxed ? "worried" : "happy"} size={110} />
           <Speakable
             text={boxed ? "걱정은 상자에 넣어 뒀어. 언제든 어른에게 이야기해도 돼." : option.petReply}
             className="font-display text-xl leading-relaxed text-slate-700"

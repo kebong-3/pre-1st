@@ -1,7 +1,7 @@
 import { CATEGORY_ORDER, scenarios } from "./content";
 import { matchesConditions } from "./conditions";
 import { euro, iGa } from "./josa";
-import { STAGES, type Stage } from "./pet";
+import { STAGES, type PetColor, type Stage } from "./pet";
 import type { OptionProfile } from "./schema";
 
 /**
@@ -10,7 +10,14 @@ import type { OptionProfile } from "./schema";
  */
 export type DecorPart = "hat" | "bag" | "sticker";
 
-export type Need = { stage?: Stage; books?: number; radio?: number; days?: number; schoolBadges?: number };
+export type Need = { stage?: Stage; books?: number; radio?: number; days?: number; schoolBadges?: number; stars?: number; checkins?: number };
+
+export type HatShape = "cap" | "beanie" | "flower" | "ribbon" | "straw" | "crown";
+export type HatLook = { shape?: HatShape; top?: string; rim?: string };
+export type BagKind = "dots" | "stripes" | "stars" | "hearts" | "rainbow";
+export type GlassesKind = "round" | "star" | "heart";
+export type NeckKind = "scarf" | "bowtie" | "kerchief";
+export type BgKind = "meadow" | "classroom" | "playground" | "night" | "beach";
 
 export type DecorItem = {
   id: string;
@@ -19,12 +26,10 @@ export type DecorItem = {
   /** 고르기 버튼에 보일 그림 */
   icon: string;
   need: Need;
-  hat?: { top: string; rim: string };
-  bag?: BagPattern;
+  hat?: HatLook;
+  bag?: BagKind;
   sticker?: string;
 };
-
-export type BagPattern = "dots" | "stripes" | "stars";
 
 export const DECOR: DecorItem[] = [
   { id: "hat-sky", part: "hat", label: "하늘색 모자", icon: "🧢", need: { stage: 1 }, hat: { top: "#7CC8FF", rim: "#3D9BE9" } },
@@ -42,33 +47,55 @@ export const DECOR: DecorItem[] = [
 ];
 
 export const DECOR_BY_ID = new Map(DECOR.map((d) => [d.id, d]));
+
+/** 몸 색: 처음 3색은 바로, 나머지는 활동으로 얻는다 */
+export const COLOR_NEED: Record<PetColor, Need> = {
+  peach: {},
+  mint: {},
+  lavender: {},
+  sky: { stars: 5 },
+  lemon: { checkins: 3 },
+  cocoa: { stage: 3 },
+};
+export const COLOR_ORDER: PetColor[] = ["peach", "mint", "lavender", "sky", "lemon", "cocoa"];
 export const PARTS: { part: DecorPart; label: string; emoji: string }[] = [
   { part: "hat", label: "모자", emoji: "🎩" },
   { part: "bag", label: "가방", emoji: "🎒" },
   { part: "sticker", label: "이름표", emoji: "🏷️" },
 ];
 
-export type DecorSnapshot = { stage: Stage; books: number; radio: number; days: number; schoolBadges: number };
+export type DecorSnapshot = { stage: Stage; books: number; radio: number; days: number; schoolBadges: number; stars: number; checkins: number };
 
-export function isEarned(item: DecorItem, s: DecorSnapshot): boolean {
-  const n = item.need;
+export function meetsNeed(n: Need, s: DecorSnapshot): boolean {
   return (
     (n.stage === undefined || s.stage >= n.stage) &&
     (n.books === undefined || s.books >= n.books) &&
     (n.radio === undefined || s.radio >= n.radio) &&
     (n.days === undefined || s.days >= n.days) &&
-    (n.schoolBadges === undefined || s.schoolBadges >= n.schoolBadges)
+    (n.schoolBadges === undefined || s.schoolBadges >= n.schoolBadges) &&
+    (n.stars === undefined || s.stars >= n.stars) &&
+    (n.checkins === undefined || s.checkins >= n.checkins)
   );
+}
+
+export function isEarned(item: DecorItem, s: DecorSnapshot): boolean {
+  return meetsNeed(item.need, s);
 }
 
 /** 아직 못 받은 꾸미기의 안내(겁주지 않고 할 일만) */
 export function needHint(item: DecorItem, petName: string): string {
-  const n = item.need;
+  return needText(item.need, petName);
+}
+
+/** 조건 안내 문구 */
+export function needText(n: Need, petName: string): string {
   if (n.stage !== undefined) return `${iGa(petName)} '${STAGES[n.stage].title}'${euro(STAGES[n.stage].title).slice(STAGES[n.stage].title.length)} 자라면 받을 수 있어.`;
   if (n.books) return "그림책을 한 권 끝까지 읽으면 받을 수 있어.";
   if (n.radio) return "펫 라디오를 한 편 끝까지 들으면 받을 수 있어.";
   if (n.days) return "1학년의 하루를 한 번 끝까지 하면 받을 수 있어.";
-  if (n.schoolBadges) return "학교 탐험에서 장소 배지를 하나 받으면 받을 수 있어.";
+  if (n.schoolBadges) return n.schoolBadges > 1 ? `학교 탐험에서 장소 배지를 ${n.schoolBadges}개 받으면 받을 수 있어.` : "학교 탐험에서 장소 배지를 하나 받으면 받을 수 있어.";
+  if (n.stars) return `별을 ${n.stars}개 모으면 받을 수 있어.`;
+  if (n.checkins) return `홈에서 오늘 기분을 ${n.checkins}번 골라 주면 받을 수 있어.`;
   return "곧 받을 수 있어.";
 }
 
@@ -83,7 +110,7 @@ export function schoolBadgeCount(profile: OptionProfile | null, completed: strin
 export type OutfitIds = { hat: string | null; bag: string | null; sticker: string | null };
 
 /** 펫 그림에 넘길 모습. 모르는 id·아직 못 받은 것·다른 칸 id는 빼고 그린다 */
-export type PetLook = { hat?: { top: string; rim: string }; bag?: BagPattern; sticker?: string };
+export type PetLook = { hat?: HatLook; bag?: BagKind; sticker?: string; glasses?: GlassesKind; neck?: NeckKind; bg?: BgKind };
 
 export function lookOf(outfit: OutfitIds, s: DecorSnapshot): PetLook {
   const pick = (part: DecorPart, id: string | null) => {

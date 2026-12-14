@@ -96,7 +96,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
       <GameShell>
         <div className="flex flex-1 flex-col items-center gap-5 text-center">
           <Speakable as="h1" text={`「${book.title}」 끝까지 읽었어!`} className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} stage={stageFromXp(xp)} mood="cheer" size={160} />}
+          {pet && <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood="cheer" size={160} />}
           <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 처음 읽으면 +{XP.book} 성장</p>
           <div className="mt-auto flex w-full flex-col gap-3">
             <BigButton
@@ -160,7 +160,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
                   {meta.deco}
                 </span>
                 <span className="font-display absolute top-3 right-4 rounded-full bg-white/80 px-3 text-base text-slate-600">{meta.label}</span>
-                {pet && <Pet color={pet.color} stage={stageFromXp(xp)} mood={FACE_TO_MOOD[p.face]} size={150} animate={false} />}
+                {pet && <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood={FACE_TO_MOOD[p.face]} size={150} animate={false} />}
               </div>
               <div className="glass rounded-[28px] p-4">
                 <Speakable text={p.text} className="font-display text-2xl leading-relaxed text-slate-700" />
