@@ -1,5 +1,8 @@
 "use client";
 
+import { usePetLook } from "@/components/game/usePetLook";
+import { newlyEarnedAtStage } from "@/lib/decor";
+
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import Pet from "./Pet";
@@ -89,6 +92,7 @@ function EvolutionOverlay() {
   const levelUp = useAppStore((s) => s.levelUp);
   const pet = useAppStore((s) => s.pet);
   const dismiss = useAppStore((s) => s.dismissLevelUp);
+  const look = usePetLook();
   const [phase, setPhase] = useState<"charge" | "flash" | "reveal">("charge");
 
   useEffect(() => {
@@ -107,7 +111,9 @@ function EvolutionOverlay() {
   const hatched = levelUp.from === 0;
   const message = hatched
     ? `알에서 ${iGa(pet.name)} 태어났어! 앞으로 같이 학교 갈 준비 하자!`
-    : `와! ${iGa(pet.name)} '${euro(to.title)}' 자랐어! ${to.desc}.`;
+    : `와! ${iGa(pet.name)} '${to.title}'${euro(to.title).slice(to.title.length)} 자랐어! ${to.desc}.`;
+  const fresh = newlyEarnedAtStage(levelUp.to as Stage);
+  const playground = fresh.length > 0 ? `새 놀이터가 열렸어! 꾸미기에 ${iGa(fresh.map((d) => d.label).join(", "))} 생겼어.` : "";
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#5b4bb7_0%,#2a1f63_70%)] px-6" role="dialog" aria-modal="true" aria-label="펫이 자랐어요">
@@ -140,11 +146,11 @@ function EvolutionOverlay() {
                 transition={{ duration: phase === "flash" ? 0.4 : 0.8, repeat: phase === "flash" ? 0 : Infinity }}
                 exit={{ opacity: 0, scale: 1.4, transition: { duration: 0.2 } }}
               >
-                <Pet color={pet.color} stage={levelUp.from as Stage} size={240} silhouette={phase === "flash"} animate={false} />
+                <Pet color={pet.color} stage={levelUp.from as Stage} size={240} silhouette={phase === "flash"} animate={false} look={look} />
               </motion.div>
             ) : (
               <motion.div key="new" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }}>
-                <Pet color={pet.color} stage={levelUp.to as Stage} mood="cheer" size={260} />
+                <Pet color={pet.color} stage={levelUp.to as Stage} mood="cheer" size={260} look={look} />
               </motion.div>
             )}
           </AnimatePresence>
@@ -155,8 +161,18 @@ function EvolutionOverlay() {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="flex flex-col items-center gap-4">
             <div className="glass flex items-start gap-3 rounded-3xl p-4 text-left text-slate-700">
               <p className="font-display flex-1 text-xl leading-relaxed">{message}</p>
-              <SpeakButton text={message} />
+              <SpeakButton text={playground ? `${message} ${playground}` : message} />
             </div>
+            {playground && (
+              <motion.p
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.7, type: "spring" }}
+                className="font-display relative z-10 rounded-3xl bg-white px-5 py-3 text-lg text-violet-700 shadow-lg ring-4 ring-pink-300"
+              >
+                🎉 {playground}
+              </motion.p>
+            )}
             <button
               type="button"
               onClick={dismiss}
@@ -171,3 +187,4 @@ function EvolutionOverlay() {
     </div>
   );
 }
+

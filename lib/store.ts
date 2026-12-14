@@ -1,5 +1,6 @@
 "use client";
 
+import { DECOR_BY_ID } from "./decor";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
@@ -41,6 +42,12 @@ export const OutfitSchema = z.object({
 });
 export type Outfit = z.infer<typeof OutfitSchema>;
 export const EMPTY_OUTFIT: Outfit = { hat: null, bag: null, sticker: null };
+
+/** 모르는 id나 다른 칸의 id는 빈 칸으로 */
+export function cleanOutfit(o: Outfit): Outfit {
+  const ok = (part: keyof Outfit, id: string | null) => (id && DECOR_BY_ID.get(id)?.part === part ? id : null);
+  return { hat: ok("hat", o.hat), bag: ok("bag", o.bag), sticker: ok("sticker", o.sticker) };
+}
 export type LevelUp = { from: Stage; to: Stage };
 
 const MAX_LOG = 300;
@@ -224,7 +231,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
       : [],
     radioDone: radioDone.success ? [...new Set(radioDone.data)] : [],
     booksRead: booksRead.success ? [...new Set(booksRead.data)] : [],
-    outfit: outfit.success ? outfit.data : EMPTY_OUTFIT,
+    outfit: outfit.success ? cleanOutfit(outfit.data) : EMPTY_OUTFIT,
   };
 }
 
@@ -378,7 +385,7 @@ export const useAppStore = create<AppState>()(
           ...withXp(st, XP.book, "그림책"),
         });
       },
-      setOutfit: (part, value) => set({ outfit: { ...get().outfit, [part]: value } }),
+      setOutfit: (part, value) => set({ outfit: cleanOutfit({ ...get().outfit, [part]: value }) }),
 
       resetAll: () => set({ ...INITIAL, lastGain: null }),
     }),

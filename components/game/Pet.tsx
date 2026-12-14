@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import type { PetLook } from "@/lib/decor";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 
 export type PetMood = "idle" | "happy" | "cheer" | "sleepy" | "worried" | "sad" | "shy" | "proud";
@@ -14,6 +15,8 @@ type Props = {
   silhouette?: boolean;
   className?: string;
   title?: string;
+  /** 꾸미기(모자 색·가방 무늬·이름표 스티커) */
+  look?: PetLook;
 };
 
 const INK = "#2B2140";
@@ -22,7 +25,7 @@ const INK = "#2B2140";
  * 「내일은 1학년」 오리지널 펫. 말랑한 찹쌀떡 같은 몸에 귀가 자라고,
  * 단계마다 새싹 → 노란 모자·책가방 → 이름표·반짝이 오라가 더해진다.
  */
-export default function Pet({ color, stage, mood = "idle", size = 220, animate = true, silhouette = false, className = "", title }: Props) {
+export default function Pet({ color, stage, mood = "idle", size = 220, animate = true, silhouette = false, className = "", title, look }: Props) {
   const uid = useId().replace(/:/g, "");
   const p = PALETTES[color];
   const id = (n: string) => `${n}-${uid}`;
@@ -31,6 +34,10 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
 
   // 단계별 몸 크기
   const scale = stage === 1 ? 0.8 : stage === 2 ? 0.9 : 1;
+  const hasHat = stage >= 3 || Boolean(look?.hat);
+  const hasBag = stage >= 3 || Boolean(look?.bag);
+  const hatTop = look?.hat?.top;
+  const hatRim = look?.hat?.rim ?? "#FFB000";
 
   return (
     <svg
@@ -102,10 +109,11 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
         <g className={animate ? (mood === "cheer" ? "pet-jump" : "pet-bob") : ""} style={{ transformOrigin: "120px 214px" }}>
           <g transform={`translate(120 214) scale(${scale}) translate(-120 -214)`}>
             {/* 책가방(몸 뒤) */}
-            {stage >= 3 && (
+            {hasBag && (
               <g>
                 <rect x="150" y="118" width="58" height="72" rx="18" fill={fill("bag")} />
                 <rect x="160" y="150" width="40" height="22" rx="8" fill={flat("#2F74D6")} opacity="0.6" />
+                {!silhouette && look?.bag && <BagPattern kind={look.bag} />}
               </g>
             )}
 
@@ -152,7 +160,7 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
             <ellipse cx="146" cy="212" rx="17" ry="9" fill={flat(p.dark)} />
 
             {/* 책가방 끈 */}
-            {stage >= 3 && (
+            {hasBag && (
               <g>
                 <path d="M58 124 C54 150 58 176 70 196" stroke={flat("#3D8BF2")} strokeWidth="8" fill="none" strokeLinecap="round" />
                 <path d="M182 124 C186 150 182 176 170 196" stroke={flat("#3D8BF2")} strokeWidth="8" fill="none" strokeLinecap="round" />
@@ -163,7 +171,14 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
             {!silhouette && <Face mood={mood} cheek={p.cheek} animate={animate} />}
 
             {/* 1학년 이름표 */}
-            {stage === 4 && !silhouette && (
+            {look?.sticker && !silhouette ? (
+              <g transform="translate(130 164) rotate(-6)">
+                <rect x="0" y="0" width="40" height="32" rx="9" fill="#fff" stroke="#FFC233" strokeWidth="3" />
+                <text x="20" y="23" fontSize="20" textAnchor="middle">
+                  {look.sticker}
+                </text>
+              </g>
+            ) : stage === 4 && !silhouette && (
               <g transform="translate(132 168) rotate(-6)">
                 <rect x="0" y="0" width="38" height="26" rx="7" fill="#fff" stroke="#FFC233" strokeWidth="3" />
                 <path d="M19 5 L21.6 10.4 L27.5 11 L23 15 L24.3 20.8 L19 17.8 L13.7 20.8 L15 15 L10.5 11 L16.4 10.4Z" fill="#FFC233" />
@@ -171,10 +186,10 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
             )}
 
             {/* 노란 모자 */}
-            {stage >= 3 && (
+            {hasHat && (
               <g>
-                <path d="M70 92 C70 52 170 52 170 92 C150 84 90 84 70 92Z" fill={fill("hat")} />
-                <path d="M62 94 C90 82 150 82 178 94 C178 100 172 104 166 102 C140 94 100 94 74 102 C68 104 62 100 62 94Z" fill={flat("#FFB000")} />
+                <path d="M70 92 C70 52 170 52 170 92 C150 84 90 84 70 92Z" fill={hatTop ? flat(hatTop) : fill("hat")} />
+                <path d="M62 94 C90 82 150 82 178 94 C178 100 172 104 166 102 C140 94 100 94 74 102 C68 104 62 100 62 94Z" fill={flat(hatRim)} />
                 {!silhouette && <ellipse cx="100" cy="66" rx="14" ry="6" fill="#fff" opacity="0.55" transform="rotate(-15 100 66)" />}
                 {stage === 4 && <circle cx="120" cy="70" r="9" fill={flat("#FF7A59")} />}
               </g>
@@ -182,10 +197,10 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
 
             {/* 새싹 */}
             {stage >= 2 && (
-              <g className={animate ? "sprout-sway" : ""} style={{ transformOrigin: `120px ${stage >= 3 ? 58 : 76}px` }}>
-                <path d={`M120 ${stage >= 3 ? 58 : 76} C120 ${stage >= 3 ? 46 : 64} 121 ${stage >= 3 ? 40 : 58} 122 ${stage >= 3 ? 36 : 54}`} stroke={flat("#4CB85C")} strokeWidth="4" fill="none" strokeLinecap="round" />
-                <path d={`M122 ${stage >= 3 ? 40 : 58} C110 ${stage >= 3 ? 26 : 44} 96 ${stage >= 3 ? 32 : 50} 100 ${stage >= 3 ? 42 : 60} C108 ${stage >= 3 ? 46 : 64} 118 ${stage >= 3 ? 44 : 62} 122 ${stage >= 3 ? 40 : 58}Z`} fill={fill("leaf")} />
-                <path d={`M122 ${stage >= 3 ? 38 : 56} C134 ${stage >= 3 ? 22 : 40} 150 ${stage >= 3 ? 26 : 44} 146 ${stage >= 3 ? 38 : 56} C138 ${stage >= 3 ? 44 : 62} 128 ${stage >= 3 ? 42 : 60} 122 ${stage >= 3 ? 38 : 56}Z`} fill={fill("leaf")} />
+              <g className={animate ? "sprout-sway" : ""} style={{ transformOrigin: `120px ${hasHat ? 58 : 76}px` }}>
+                <path d={`M120 ${hasHat ? 58 : 76} C120 ${hasHat ? 46 : 64} 121 ${hasHat ? 40 : 58} 122 ${hasHat ? 36 : 54}`} stroke={flat("#4CB85C")} strokeWidth="4" fill="none" strokeLinecap="round" />
+                <path d={`M122 ${hasHat ? 40 : 58} C110 ${hasHat ? 26 : 44} 96 ${hasHat ? 32 : 50} 100 ${hasHat ? 42 : 60} C108 ${hasHat ? 46 : 64} 118 ${hasHat ? 44 : 62} 122 ${hasHat ? 40 : 58}Z`} fill={fill("leaf")} />
+                <path d={`M122 ${hasHat ? 38 : 56} C134 ${hasHat ? 22 : 40} 150 ${hasHat ? 26 : 44} 146 ${hasHat ? 38 : 56} C138 ${hasHat ? 44 : 62} 128 ${hasHat ? 42 : 60} 122 ${hasHat ? 38 : 56}Z`} fill={fill("leaf")} />
               </g>
             )}
           </g>
@@ -250,6 +265,32 @@ function Face({ mood, cheek, animate }: { mood: PetMood; cheek: string; animate:
       ) : (
         <path d="M110 154 Q115 160 120 155 Q125 160 130 154" stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       )}
+    </g>
+  );
+}
+
+function BagPattern({ kind }: { kind: "dots" | "stripes" | "stars" }) {
+  if (kind === "dots")
+    return (
+      <g fill="#fff" opacity="0.85">
+        {[[162, 130], [184, 128], [198, 142], [170, 184], [192, 180]].map(([x, y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="4.5" />
+        ))}
+      </g>
+    );
+  if (kind === "stripes")
+    return (
+      <g stroke="#fff" strokeWidth="5" opacity="0.75" strokeLinecap="round">
+        <path d="M156 132 H202" />
+        <path d="M156 142 H202" />
+        <path d="M156 180 H202" />
+      </g>
+    );
+  return (
+    <g fill="#FFE066">
+      {[[168, 134], [194, 132], [182, 184]].map(([x, y]) => (
+        <path key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(0.5)`} d="M0 -12 L3.5 -4 L12 -3.5 L5.5 2.5 L7.5 11 L0 6.5 L-7.5 11 L-5.5 2.5 L-12 -3.5 L-3.5 -4Z" />
+      ))}
     </g>
   );
 }

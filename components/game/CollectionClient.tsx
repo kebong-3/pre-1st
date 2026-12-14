@@ -1,5 +1,7 @@
 "use client";
 
+import { usePetLook } from "@/components/game/usePetLook";
+
 import GameShell from "./GameShell";
 import Pet from "./Pet";
 import { Speakable } from "@/components/ui";
@@ -29,6 +31,7 @@ export default function CollectionClient() {
   const completed = useAppStore((s) => s.progress.completedScenarioIds);
   const questResults = useAppStore((s) => s.progress.questResults);
   const stage = stageFromXp(xp);
+  const look = usePetLook();
 
   if (!hydrated) return <GameShell>{null}</GameShell>;
 
@@ -51,7 +54,7 @@ export default function CollectionClient() {
             const open = stage >= s.stage;
             return (
               <li key={s.stage} className={`flex flex-col items-center rounded-2xl p-1 ${stage === s.stage ? "bg-amber-100 ring-2 ring-amber-300" : ""}`}>
-                {pet ? <Pet color={pet.color} stage={s.stage} size={58} animate={false} silhouette={!open} /> : null}
+                {pet ? <Pet color={pet.color} stage={s.stage} size={58} animate={false} silhouette={!open} look={stage === s.stage ? look : undefined} /> : null}
                 <span className="font-display text-center text-[12px] leading-tight text-slate-600">{open ? s.title : "???"}</span>
               </li>
             );

@@ -1,5 +1,7 @@
 "use client";
 
+import { usePetLook } from "@/components/game/usePetLook";
+
 import Link from "next/link";
 import MoodCheckin from "@/components/feelings/MoodCheckin";
 import { AnimatePresence, motion } from "motion/react";
@@ -125,6 +127,7 @@ function PetHome() {
   const claimDaily = useAppStore((s) => s.claimDaily);
   const dayProgress = useAppStore((s) => s.dayProgress);
   const stage = stageFromXp(xp);
+  const look = usePetLook();
 
   const [mood, setMood] = useState<PetMood>("idle");
   const [line, setLine] = useState(() => STAGE_LINES[stage][0]);
@@ -166,8 +169,20 @@ function PetHome() {
         <div className="relative mt-1">
           <div className="absolute inset-x-6 bottom-3 h-10 rounded-[50%] bg-white/50 blur-md" aria-hidden />
           <motion.button type="button" onClick={onPetTap} whileTap={{ scale: 0.94 }} className="relative block rounded-full" aria-label={`${pet.name} 쓰다듬기`}>
-            <Pet color={pet.color} stage={stage} mood={mood} size={250} />
+            <Pet color={pet.color} stage={stage} mood={mood} size={250} look={look} />
           </motion.button>
+          {stage > 0 && (
+            <Link
+              href="/closet"
+              aria-label="꾸미기"
+              className="chunky font-display absolute top-4 -right-1 flex size-16 min-[380px]:-right-10 flex-col items-center justify-center rounded-full bg-white text-violet-600 [--chunky:#c4b5fd]"
+            >
+              <span className="text-2xl leading-none" aria-hidden>
+                🎨
+              </span>
+              <span className="text-xs">꾸미기</span>
+            </Link>
+          )}
           {hearts.map((k, i) => (
             <span key={k} className="float-up pointer-events-none absolute top-16 text-3xl" style={{ left: `${40 + ((i * 17) % 30)}%` }} onAnimationEnd={() => setHearts((h) => h.filter((x) => x !== k))} aria-hidden>
               💗
@@ -198,9 +213,13 @@ function PetHome() {
           <span className="text-4xl drop-shadow" aria-hidden>✏️</span>
           <span className="font-display text-2xl text-outline">공부 놀이</span>
         </Link>
-        <Link href="/heart" className="chunky btn-shine col-span-2 flex min-h-20 items-center justify-center gap-3 rounded-[28px] bg-gradient-to-b from-violet-300 to-purple-500 text-white [--chunky:#6d3fc4]">
+        <Link href="/heart" className="chunky btn-shine flex min-h-24 flex-col items-center justify-center gap-1 rounded-[28px] bg-gradient-to-b from-violet-300 to-purple-500 text-white [--chunky:#6d3fc4]">
           <span className="text-4xl drop-shadow" aria-hidden>🌈</span>
           <span className="font-display text-2xl text-outline">마음 놀이터</span>
+        </Link>
+        <Link href="/classroom" className="chunky btn-shine flex min-h-24 flex-col items-center justify-center gap-1 rounded-[28px] bg-gradient-to-b from-lime-300 to-emerald-500 text-white [--chunky:#1f8a5a]">
+          <span className="text-4xl drop-shadow" aria-hidden>🧸</span>
+          <span className="font-display text-2xl text-outline">자유 교실</span>
         </Link>
       </div>
 
