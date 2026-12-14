@@ -1,13 +1,13 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import GameShell from "@/components/game/GameShell";
 import { Pager } from "@/components/game/HomeClient";
 import Pet from "@/components/game/Pet";
 import { useDecorSnapshot, usePetLook } from "@/components/game/usePetLook";
 import { SpeakButton, Speakable } from "@/components/ui";
-import { COLOR_NEED, COLOR_ORDER, DECOR, isEarned, meetsNeed, needHint, needText, PARTS, type DecorItem, type DecorPart } from "@/lib/decor";
+import { COLOR_NEED, COLOR_ORDER, DECOR, earnedIds, isEarned, meetsNeed, needHint, needText, PARTS, type DecorItem, type DecorPart, type PetLook } from "@/lib/decor";
 import { eul, euro, iGa } from "@/lib/josa";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
@@ -20,7 +20,7 @@ const PAGE = 3;
 type Tab = { key: "species" | "color" | DecorPart; label: string; emoji: string };
 const TABS: Tab[] = [{ key: "species", label: "동물", emoji: "🐾" }, { key: "color", label: "색", emoji: "🎨" }, ...PARTS.map((p) => ({ key: p.part, label: p.label, emoji: p.emoji }))];
 
-type Choice = { id: string; node: ReactNode; label: string; on: boolean; earned: boolean; pick: () => void };
+type Choice = { id: string; node: ReactNode; label: string; on: boolean; earned: boolean; fresh: boolean; pick: () => void };
 
 /** 펫 꾸미기: 칸(탭)도 3개씩, 고를 것도 3개씩 */
 export default function ClosetClient() {
@@ -36,8 +36,17 @@ export default function ClosetClient() {
   const [page, setPage] = useState(0);
   const [line, setLine] = useState("무엇을 꾸며 볼까? 한 번 더 누르면 벗을 수 있어.");
   const [bump, setBump] = useState(0);
+  const seenDecor = useAppStore((s) => s.seenDecor);
+  const markDecorSeen = useAppStore((s) => s.markDecorSeen);
+  // "새것"은 화면에 있는 동안 계속 보이고, 꾸미기 화면을 나갈 때 본 것으로 기록
+  const fresh = (id: string) => !seenDecor.includes(id);
+  const earnedRef = useRef<string[]>([]);
+  useEffect(() => {
+    earnedRef.current = earnedIds(snap);
+  }, [snap]);
 
   useLayoutEffect(() => () => stopSpeaking(), []);
+  useEffect(() => () => markDecorSeen(earnedRef.current), [markDecorSeen]);
 
   if (!hydrated || !pet) {
     return (
@@ -89,6 +98,7 @@ export default function ClosetClient() {
           label: SPECIES[sp].label,
           on: pet.species === sp,
           earned: true,
+          fresh: false,
           pick: () => pickSpecies(sp),
         }))
       : tab === "color"
@@ -98,14 +108,16 @@ export default function ClosetClient() {
             label: `${PALETTES[c].label}색`,
             on: pet.color === c,
             earned: meetsNeed(COLOR_NEED[c], snap),
+            fresh: fresh(`color-${c}`),
             pick: () => pickColor(c),
           }))
         : DECOR.filter((d) => d.part === tab).map((d) => ({
             id: d.id,
-            node: <ItemIcon d={d} />,
+            node: <ItemIcon d={d} pet={pet} stage={Math.min(3, shownStage) as Stage} />,
             label: d.label,
             on: outfit[d.part] === d.id,
             earned: isEarned(d, snap),
+            fresh: fresh(d.id),
             pick: () => pickItem(d),
           }));
   const pages = Math.ceil(list.length / PAGE);
@@ -168,9 +180,14 @@ export default function ClosetClient() {
               type="button"
               onClick={it.pick}
               aria-pressed={it.on}
-              aria-label={`${it.label}${it.earned ? (it.on ? ", 하고 있어요" : "") : ", 아직이에요"}`}
-              className={`chunky flex min-h-28 flex-col items-center justify-center gap-1 rounded-3xl px-1 [--chunky:#e2e8f0] ${it.on ? "bg-amber-100 ring-4 ring-amber-300" : "bg-white"} ${it.earned ? "" : "opacity-50 grayscale"}`}
+              aria-label={`${it.label}${it.earned ? (it.on ? ", 하고 있어요" : it.fresh ? ", 새로 받았어요" : "") : ", 아직이에요"}`}
+              className={`chunky relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-3xl px-1 [--chunky:#e2e8f0] ${it.on ? "bg-amber-100 ring-4 ring-amber-300" : "bg-white"} ${it.earned ? "" : "opacity-50 grayscale"}`}
             >
+              {it.fresh && it.earned && (
+                <span className="font-display absolute -top-2 -right-1 rounded-full bg-pink-500 px-2 text-xs text-white shadow" aria-hidden>
+                  새것!
+                </span>
+              )}
               <span className="grid h-[72px] place-items-center" aria-hidden>
                 {it.node}
               </span>
@@ -184,16 +201,8 @@ export default function ClosetClient() {
   );
 }
 
-function ItemIcon({ d }: { d: DecorItem }) {
-  if (d.hat && (d.hat.shape ?? "cap") === "cap" && d.hat.top) return <HatSwatch top={d.hat.top} rim={d.hat.rim ?? "#FFB000"} />;
-  return <span className="text-4xl">{d.icon}</span>;
-}
-
-function HatSwatch({ top, rim }: { top: string; rim: string }) {
-  return (
-    <svg viewBox="0 0 60 40" width="56" height="38" aria-hidden>
-      <path d="M10 28 C10 4 50 4 50 28 C42 24 18 24 10 28Z" fill={top} />
-      <path d="M4 30 C20 22 40 22 56 30 C56 34 52 36 48 35 C36 30 24 30 12 35 C8 36 4 34 4 30Z" fill={rim} />
-    </svg>
-  );
+function ItemIcon({ d, pet, stage }: { d: DecorItem; pet: { color: PetColor; species: Species }; stage: Stage }) {
+  if (d.sticker) return <span className="text-4xl">{d.icon}</span>;
+  const look: PetLook = { hat: d.hat, bag: d.bag, glasses: d.glasses, neck: d.neck, bg: d.bg };
+  return <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={72} animate={false} look={look} backdrop={Boolean(d.bg)} />;
 }

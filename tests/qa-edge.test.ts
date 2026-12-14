@@ -11,7 +11,7 @@ describe("손상된 저장 데이터", () => {
     const s = sanitizePersisted(raw);
     expect(s.dayProgress).toBeNull();
     expect(s.moods).toEqual([]);
-    expect(s.outfit).toEqual({ hat: null, bag: null, sticker: null });
+    expect(s.outfit).toEqual({ hat: null, bag: null, sticker: null, glasses: null, neck: null, bg: null });
     expect(s.xp).toBe(0);
   });
   it("필드 하나가 깨져도 나머지는 살린다", () => {

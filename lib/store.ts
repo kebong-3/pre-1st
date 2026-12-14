@@ -36,18 +36,20 @@ export const MoodEntrySchema = z.object({ date: z.string(), mood: MoodSchema });
 export type MoodEntry = z.infer<typeof MoodEntrySchema>;
 export const DayProgressSchema = z.object({ dayId: z.string(), sceneId: z.string() });
 export type DayProgress = z.infer<typeof DayProgressSchema>;
-export const OutfitSchema = z.object({
-  hat: z.string().nullable(),
-  bag: z.string().nullable(),
-  sticker: z.string().nullable(),
-});
+const slot = z.string().nullable().catch(null);
+/** 칸마다 따로 검증: 이전 버전(안경·목·배경 없음)도 빈 칸으로 채운다 */
+export const OutfitSchema = z.object({ hat: slot, bag: slot, sticker: slot, glasses: slot, neck: slot, bg: slot });
 export type Outfit = z.infer<typeof OutfitSchema>;
-export const EMPTY_OUTFIT: Outfit = { hat: null, bag: null, sticker: null };
+export const EMPTY_OUTFIT: Outfit = { hat: null, bag: null, sticker: null, glasses: null, neck: null, bg: null };
 
 /** 모르는 id나 다른 칸의 id는 빈 칸으로 */
-export function cleanOutfit(o: Outfit): Outfit {
-  const ok = (part: keyof Outfit, id: string | null) => (id && DECOR_BY_ID.get(id)?.part === part ? id : null);
-  return { hat: ok("hat", o.hat), bag: ok("bag", o.bag), sticker: ok("sticker", o.sticker) };
+export function cleanOutfit(o: Partial<Outfit>): Outfit {
+  const out = { ...EMPTY_OUTFIT };
+  for (const part of Object.keys(EMPTY_OUTFIT) as (keyof Outfit)[]) {
+    const id = o[part];
+    out[part] = id && DECOR_BY_ID.get(id)?.part === part ? id : null;
+  }
+  return out;
 }
 export type LevelUp = { from: Stage; to: Stage };
 
@@ -112,6 +114,8 @@ type PersistedState = {
   radioDone: string[];
   booksRead: string[];
   outfit: Outfit;
+  /** 꾸미기 화면에서 이미 본 새 꾸미기 id(새것 표시를 끄는 데만 쓴다) */
+  seenDecor: string[];
 };
 
 type Actions = {
@@ -138,6 +142,7 @@ type Actions = {
   /** 그림책 끝까지 읽기: 처음이면 성장 */
   finishBook: (id: string) => void;
   setOutfit: (part: keyof Outfit, value: string | null) => void;
+  markDecorSeen: (ids: string[]) => void;
   /** 화면에 띄울 경험치 획득 알림(저장 안 함) */
   lastGain: Gain | null;
   resetAll: () => void;
@@ -165,6 +170,7 @@ const INITIAL: PersistedState = {
   radioDone: [],
   booksRead: [],
   outfit: EMPTY_OUTFIT,
+  seenDecor: [],
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -201,6 +207,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
   const outfit = OutfitSchema.safeParse(obj.outfit);
+  const seenDecor = strArr.safeParse(obj.seenDecor);
   return {
     progress: progress.success
       ? {
@@ -235,6 +242,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     radioDone: radioDone.success ? [...new Set(radioDone.data)] : [],
     booksRead: booksRead.success ? [...new Set(booksRead.data)] : [],
     outfit: outfit.success ? cleanOutfit(outfit.data) : EMPTY_OUTFIT,
+    seenDecor: seenDecor.success ? [...new Set(seenDecor.data)].slice(-200) : [],
   };
 }
 
@@ -395,6 +403,11 @@ export const useAppStore = create<AppState>()(
         });
       },
       setOutfit: (part, value) => set({ outfit: cleanOutfit({ ...get().outfit, [part]: value }) }),
+      markDecorSeen: (ids) => {
+        const seen = get().seenDecor;
+        const add = ids.filter((id) => !seen.includes(id));
+        if (add.length) set({ seenDecor: [...seen, ...add].slice(-200) });
+      },
 
       resetAll: () => set({ ...INITIAL, lastGain: null }),
     }),
@@ -418,6 +431,7 @@ export const useAppStore = create<AppState>()(
         radioDone: s.radioDone,
         booksRead: s.booksRead,
         outfit: s.outfit,
+        seenDecor: s.seenDecor,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

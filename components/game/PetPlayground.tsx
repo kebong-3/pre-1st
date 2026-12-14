@@ -22,7 +22,8 @@ import { playSfx } from "@/lib/sfx";
 import { SPECIES } from "@/lib/species";
 import { useAppStore } from "@/lib/store";
 import Pet, { type PetMood } from "./Pet";
-import { usePetLook } from "./usePetLook";
+import { useDecorSnapshot, usePetLook } from "./usePetLook";
+import { earnedIds } from "@/lib/decor";
 
 type Fx = { id: number; kind: "heart" | "note" | "sparkle" | "snack" | "ball"; emoji: string; left: number; delay?: number };
 
@@ -39,6 +40,9 @@ export default function PetPlayground() {
   const stage = stageFromXp(useAppStore((s) => s.xp));
   const cuddle = useAppStore((s) => s.cuddle);
   const look = usePetLook();
+  const snap = useDecorSnapshot();
+  const seenDecor = useAppStore((s) => s.seenDecor);
+  const unseen = earnedIds(snap).filter((id) => !seenDecor.includes(id)).length;
   const reduce = useReducedMotion();
 
   const [mood, setMood] = useState<PetMood>("idle");
@@ -306,13 +310,18 @@ export default function PetPlayground() {
         {stage > 0 && (
           <Link
             href="/closet"
-            aria-label="꾸미기"
+            aria-label={unseen > 0 ? `꾸미기, 새것 ${unseen}개` : "꾸미기"}
             className="chunky font-display absolute top-2 -right-1 flex size-16 flex-col items-center justify-center rounded-full bg-white text-violet-600 [--chunky:#c4b5fd] min-[380px]:-right-10"
           >
             <span className="text-2xl leading-none" aria-hidden>
               🎨
             </span>
             <span className="text-xs">꾸미기</span>
+            {unseen > 0 && (
+              <span className="absolute -top-1 -right-1 grid min-w-6 place-items-center rounded-full bg-pink-500 px-1 text-xs text-white shadow ring-2 ring-white" aria-hidden>
+                {unseen}
+              </span>
+            )}
           </Link>
         )}
 

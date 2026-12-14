@@ -49,6 +49,6 @@ describe("새 저장 필드 복구", () => {
     expect(s.dayStamps).toBe(0);
     expect(s.moods).toEqual([{ date: "2026-12-14", mood: "good" }]);
     expect(s.radioDone).toEqual([]);
-    expect(s.outfit).toEqual({ hat: null, bag: null, sticker: null });
+    expect(s.outfit).toEqual({ hat: null, bag: null, sticker: null, glasses: null, neck: null, bg: null });
   });
 });

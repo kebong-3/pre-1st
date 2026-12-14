@@ -8,7 +8,7 @@ import type { OptionProfile } from "./schema";
  * 펫 꾸미기: 모자 색 3, 가방 무늬 3, 이름표 스티커 6.
  * 성장 단계·배지·완주 기록으로 얻는다(결제·무작위 뽑기 없음).
  */
-export type DecorPart = "hat" | "bag" | "sticker";
+export type DecorPart = "hat" | "glasses" | "neck" | "bag" | "sticker" | "bg";
 
 export type Need = { stage?: Stage; books?: number; radio?: number; days?: number; schoolBadges?: number; stars?: number; checkins?: number };
 
@@ -29,21 +29,49 @@ export type DecorItem = {
   hat?: HatLook;
   bag?: BagKind;
   sticker?: string;
+  glasses?: GlassesKind;
+  neck?: NeckKind;
+  bg?: BgKind;
 };
 
 export const DECOR: DecorItem[] = [
+  // 모자
   { id: "hat-sky", part: "hat", label: "하늘색 모자", icon: "🧢", need: { stage: 1 }, hat: { top: "#7CC8FF", rim: "#3D9BE9" } },
   { id: "hat-pink", part: "hat", label: "분홍 모자", icon: "🎀", need: { stage: 2 }, hat: { top: "#FFA8C8", rim: "#F0679A" } },
   { id: "hat-mint", part: "hat", label: "민트 모자", icon: "🌿", need: { stage: 3 }, hat: { top: "#8BE8C8", rim: "#2FB58A" } },
+  { id: "hat-ribbon", part: "hat", label: "리본 핀", icon: "🎀", need: { checkins: 1 }, hat: { shape: "ribbon", top: "#FF6B8B", rim: "#E84A6E" } },
+  { id: "hat-beanie", part: "hat", label: "털모자", icon: "🧶", need: { stars: 10 }, hat: { shape: "beanie", top: "#FF8FA3", rim: "#FFD3DC" } },
+  { id: "hat-flower", part: "hat", label: "꽃 화관", icon: "🌼", need: { books: 2 }, hat: { shape: "flower" } },
+  { id: "hat-straw", part: "hat", label: "밀짚모자", icon: "👒", need: { days: 2 }, hat: { shape: "straw", rim: "#FF6B6B" } },
+  { id: "hat-crown", part: "hat", label: "반짝 왕관", icon: "👑", need: { stage: 4 }, hat: { shape: "crown" } },
+  // 안경
+  { id: "gl-round", part: "glasses", label: "동그란 안경", icon: "👓", need: { stars: 3 }, glasses: "round" },
+  { id: "gl-star", part: "glasses", label: "별 안경", icon: "🌟", need: { radio: 2 }, glasses: "star" },
+  { id: "gl-heart", part: "glasses", label: "하트 안경", icon: "💕", need: { checkins: 5 }, glasses: "heart" },
+  // 목
+  { id: "nk-scarf", part: "neck", label: "빨간 목도리", icon: "🧣", need: { stage: 2 }, neck: "scarf" },
+  { id: "nk-bowtie", part: "neck", label: "나비넥타이", icon: "🎗️", need: { schoolBadges: 2 }, neck: "bowtie" },
+  { id: "nk-kerchief", part: "neck", label: "노란 손수건", icon: "💛", need: { days: 3 }, neck: "kerchief" },
+  // 가방
   { id: "bag-dots", part: "bag", label: "땡땡이 가방", icon: "🔵", need: { stage: 1 }, bag: "dots" },
   { id: "bag-stripes", part: "bag", label: "줄무늬 가방", icon: "〰️", need: { schoolBadges: 1 }, bag: "stripes" },
   { id: "bag-stars", part: "bag", label: "별 가방", icon: "⭐", need: { days: 1 }, bag: "stars" },
+  { id: "bag-hearts", part: "bag", label: "하트 가방", icon: "💗", need: { radio: 3 }, bag: "hearts" },
+  { id: "bag-rainbow", part: "bag", label: "무지개 가방", icon: "🌈", need: { stage: 4 }, bag: "rainbow" },
+  // 이름표
   { id: "st-flower", part: "sticker", label: "꽃 스티커", icon: "🌸", need: { stage: 1 }, sticker: "🌸" },
   { id: "st-clover", part: "sticker", label: "네잎클로버 스티커", icon: "🍀", need: { stage: 2 }, sticker: "🍀" },
   { id: "st-book", part: "sticker", label: "그림책 스티커", icon: "📖", need: { books: 1 }, sticker: "📖" },
   { id: "st-radio", part: "sticker", label: "라디오 스티커", icon: "📻", need: { radio: 1 }, sticker: "📻" },
   { id: "st-bag", part: "sticker", label: "책가방 스티커", icon: "🎒", need: { days: 1 }, sticker: "🎒" },
   { id: "st-rainbow", part: "sticker", label: "무지개 스티커", icon: "🌈", need: { stage: 4 }, sticker: "🌈" },
+  { id: "st-paw", part: "sticker", label: "발자국 스티커", icon: "🐾", need: { stars: 15 }, sticker: "🐾" },
+  { id: "st-pencil", part: "sticker", label: "연필 스티커", icon: "✏️", need: { schoolBadges: 3 }, sticker: "✏️" },
+  // 배경
+  { id: "bg-classroom", part: "bg", label: "교실 배경", icon: "🏫", need: { schoolBadges: 1 }, bg: "classroom" },
+  { id: "bg-playground", part: "bg", label: "운동장 배경", icon: "🛝", need: { days: 1 }, bg: "playground" },
+  { id: "bg-night", part: "bg", label: "밤하늘 배경", icon: "🌙", need: { radio: 1 }, bg: "night" },
+  { id: "bg-beach", part: "bg", label: "바닷가 배경", icon: "🏖️", need: { stars: 20 }, bg: "beach" },
 ];
 
 export const DECOR_BY_ID = new Map(DECOR.map((d) => [d.id, d]));
@@ -59,9 +87,12 @@ export const COLOR_NEED: Record<PetColor, Need> = {
 };
 export const COLOR_ORDER: PetColor[] = ["peach", "mint", "lavender", "sky", "lemon", "cocoa"];
 export const PARTS: { part: DecorPart; label: string; emoji: string }[] = [
-  { part: "hat", label: "모자", emoji: "🎩" },
+  { part: "hat", label: "모자", emoji: "🧢" },
+  { part: "glasses", label: "안경", emoji: "👓" },
+  { part: "neck", label: "목", emoji: "🧣" },
   { part: "bag", label: "가방", emoji: "🎒" },
   { part: "sticker", label: "이름표", emoji: "🏷️" },
+  { part: "bg", label: "배경", emoji: "🖼️" },
 ];
 
 export type DecorSnapshot = { stage: Stage; books: number; radio: number; days: number; schoolBadges: number; stars: number; checkins: number };
@@ -90,12 +121,12 @@ export function needHint(item: DecorItem, petName: string): string {
 /** 조건 안내 문구 */
 export function needText(n: Need, petName: string): string {
   if (n.stage !== undefined) return `${iGa(petName)} '${STAGES[n.stage].title}'${euro(STAGES[n.stage].title).slice(STAGES[n.stage].title.length)} 자라면 받을 수 있어.`;
-  if (n.books) return "그림책을 한 권 끝까지 읽으면 받을 수 있어.";
-  if (n.radio) return "펫 라디오를 한 편 끝까지 들으면 받을 수 있어.";
-  if (n.days) return "1학년의 하루를 한 번 끝까지 하면 받을 수 있어.";
+  if (n.books) return n.books > 1 ? `그림책을 ${n.books}권 끝까지 읽으면 받을 수 있어.` : "그림책을 한 권 끝까지 읽으면 받을 수 있어.";
+  if (n.radio) return n.radio > 1 ? `펫 라디오를 ${n.radio}편 끝까지 들으면 받을 수 있어.` : "펫 라디오를 한 편 끝까지 들으면 받을 수 있어.";
+  if (n.days) return n.days > 1 ? `1학년의 하루를 ${n.days}번 끝까지 하면 받을 수 있어.` : "1학년의 하루를 한 번 끝까지 하면 받을 수 있어.";
   if (n.schoolBadges) return n.schoolBadges > 1 ? `학교 탐험에서 장소 배지를 ${n.schoolBadges}개 받으면 받을 수 있어.` : "학교 탐험에서 장소 배지를 하나 받으면 받을 수 있어.";
   if (n.stars) return `별을 ${n.stars}개 모으면 받을 수 있어.`;
-  if (n.checkins) return `홈에서 오늘 기분을 ${n.checkins}번 골라 주면 받을 수 있어.`;
+  if (n.checkins) return n.checkins > 1 ? `홈에서 오늘 기분을 ${n.checkins}번 골라 주면 받을 수 있어.` : "홈에서 오늘 기분을 한 번 골라 주면 받을 수 있어.";
   return "곧 받을 수 있어.";
 }
 
@@ -107,21 +138,30 @@ export function schoolBadgeCount(profile: OptionProfile | null, completed: strin
   }).length;
 }
 
-export type OutfitIds = { hat: string | null; bag: string | null; sticker: string | null };
+export type OutfitIds = Record<DecorPart, string | null>;
 
 /** 펫 그림에 넘길 모습. 모르는 id·아직 못 받은 것·다른 칸 id는 빼고 그린다 */
 export type PetLook = { hat?: HatLook; bag?: BagKind; sticker?: string; glasses?: GlassesKind; neck?: NeckKind; bg?: BgKind };
 
-export function lookOf(outfit: OutfitIds, s: DecorSnapshot): PetLook {
-  const pick = (part: DecorPart, id: string | null) => {
+export function lookOf(outfit: Partial<OutfitIds>, s: DecorSnapshot): PetLook {
+  const pick = (part: DecorPart) => {
+    const id = outfit[part];
     const d = id ? DECOR_BY_ID.get(id) : undefined;
     return d && d.part === part && isEarned(d, s) ? d : undefined;
   };
   return {
-    hat: pick("hat", outfit.hat)?.hat,
-    bag: pick("bag", outfit.bag)?.bag,
-    sticker: pick("sticker", outfit.sticker)?.sticker,
+    hat: pick("hat")?.hat,
+    bag: pick("bag")?.bag,
+    sticker: pick("sticker")?.sticker,
+    glasses: pick("glasses")?.glasses,
+    neck: pick("neck")?.neck,
+    bg: pick("bg")?.bg,
   };
+}
+
+/** 지금 받을 수 있는 꾸미기·색 id(새것 표시용). 색은 "color-하늘"처럼 */
+export function earnedIds(s: DecorSnapshot): string[] {
+  return [...DECOR.filter((d) => isEarned(d, s)).map((d) => d.id), ...COLOR_ORDER.filter((c) => Object.keys(COLOR_NEED[c]).length > 0 && meetsNeed(COLOR_NEED[c], s)).map((c) => `color-${c}`)];
 }
 
 /** 이번 단계에 새로 생긴 꾸미기(진화 연출용) */
