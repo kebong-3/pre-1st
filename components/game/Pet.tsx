@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 
-export type PetMood = "idle" | "happy" | "cheer" | "sleepy";
+export type PetMood = "idle" | "happy" | "cheer" | "sleepy" | "worried" | "sad" | "shy" | "proud";
 
 type Props = {
   color: PetColor;
@@ -196,9 +196,17 @@ export default function Pet({ color, stage, mood = "idle", size = 220, animate =
 }
 
 function Face({ mood, cheek, animate }: { mood: PetMood; cheek: string; animate: boolean }) {
-  const happy = mood === "happy" || mood === "cheer";
+  const happy = mood === "happy" || mood === "cheer" || mood === "shy" || mood === "proud";
+  const brows = mood === "worried" || mood === "sad";
   return (
     <g>
+      {/* 눈썹: 걱정·속상 */}
+      {brows && (
+        <g stroke={INK} strokeWidth="3.6" strokeLinecap="round" fill="none">
+          <path d="M82 118 Q92 110 104 114" transform="rotate(-10 93 114)" />
+          <path d="M136 114 Q148 110 158 118" transform="rotate(10 147 114)" />
+        </g>
+      )}
       {/* 눈 */}
       {mood === "sleepy" ? (
         <g stroke={INK} strokeWidth="4" strokeLinecap="round" fill="none">
@@ -221,10 +229,20 @@ function Face({ mood, cheek, animate }: { mood: PetMood; cheek: string; animate:
         </g>
       )}
       {/* 볼 */}
-      <ellipse cx="76" cy="158" rx="12" ry="7" fill={cheek} opacity="0.55" />
-      <ellipse cx="164" cy="158" rx="12" ry="7" fill={cheek} opacity="0.55" />
+      <ellipse cx="76" cy="158" rx={mood === "shy" ? 16 : 12} ry={mood === "shy" ? 9 : 7} fill={cheek} opacity={mood === "shy" ? 0.9 : 0.55} />
+      <ellipse cx="164" cy="158" rx={mood === "shy" ? 16 : 12} ry={mood === "shy" ? 9 : 7} fill={cheek} opacity={mood === "shy" ? 0.9 : 0.55} />
+      {/* 눈물: 속상 */}
+      {mood === "sad" && <path d="M154 150 Q160 162 154 166 Q148 162 154 150Z" fill="#7cc4ff" opacity="0.9" />}
       {/* 입 */}
-      {happy ? (
+      {mood === "worried" ? (
+        <path d="M108 160 Q114 154 120 160 Q126 166 132 160" stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
+      ) : mood === "sad" ? (
+        <path d="M110 164 Q120 152 130 164" stroke={INK} strokeWidth="3.6" fill="none" strokeLinecap="round" />
+      ) : mood === "shy" ? (
+        <path d="M114 158 Q120 162 126 158" stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
+      ) : mood === "proud" ? (
+        <path d="M104 154 Q120 170 136 154" stroke={INK} strokeWidth="4" fill="none" strokeLinecap="round" />
+      ) : happy ? (
         <g>
           <path d="M108 154 Q120 172 132 154Z" fill={INK} />
           <path d="M113 162 Q120 168 127 162 Q120 158 113 162Z" fill="#FF7A8A" />

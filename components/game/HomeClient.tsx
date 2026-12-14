@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import MoodCheckin from "@/components/feelings/MoodCheckin";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import GameShell from "./GameShell";
@@ -178,6 +179,8 @@ function PetHome() {
         </p>
       </section>
 
+      <MoodCheckin />
+
       {/* 큰 버튼 */}
       <Link
         href="/day"
@@ -194,6 +197,10 @@ function PetHome() {
         <Link href="/quest" className="chunky btn-shine flex min-h-28 flex-col items-center justify-center gap-1 rounded-[28px] bg-gradient-to-b from-pink-300 to-rose-500 text-white [--chunky:#c2304f]">
           <span className="text-4xl drop-shadow" aria-hidden>✏️</span>
           <span className="font-display text-2xl text-outline">공부 놀이</span>
+        </Link>
+        <Link href="/heart" className="chunky btn-shine col-span-2 flex min-h-20 items-center justify-center gap-3 rounded-[28px] bg-gradient-to-b from-violet-300 to-purple-500 text-white [--chunky:#6d3fc4]">
+          <span className="text-4xl drop-shadow" aria-hidden>🌈</span>
+          <span className="font-display text-2xl text-outline">마음 놀이터</span>
         </Link>
       </div>
 

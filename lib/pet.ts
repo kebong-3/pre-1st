@@ -117,3 +117,12 @@ export function localDateKey(d: Date = new Date()): string {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
+
+/** 오늘부터 거슬러 n일의 날짜 키(오래된 날 → 오늘) */
+export function lastDays(n: number, now: Date = new Date()): string[] {
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (n - 1 - i));
+    return localDateKey(d);
+  });
+}
