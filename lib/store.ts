@@ -219,6 +219,8 @@ export const useAppStore = create<AppState>()(
                 correct: (prev?.correct ?? 0) + correct,
                 total: (prev?.total ?? 0) + total,
                 lastPlayedAt: at,
+                lastCorrect: correct,
+                lastTotal: total,
               },
             },
             stars: progress.stars + stars,

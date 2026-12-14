@@ -6,6 +6,7 @@ import { Speakable } from "@/components/ui";
 import { CATEGORY_META, CATEGORY_ORDER, scenarios, SUBJECT_META } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
 import { STAGES, stageFromXp } from "@/lib/pet";
+import { ROUND_MIX } from "@/lib/quest";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { Subject } from "@/lib/schema";
 
@@ -37,7 +38,7 @@ export default function CollectionClient() {
     return { key: c, ...CATEGORY_META[c], done, total: list.length, unlocked: list.length > 0 && done === list.length, medal: MEDAL[i] };
   }).filter((b) => b.total > 0);
 
-  const subjects: Subject[] = ["korean", "math", "english"];
+  const subjects: Subject[] = ["korean", "math", "english", "life"];
 
   return (
     <GameShell>
@@ -81,10 +82,11 @@ export default function CollectionClient() {
 
       <section className="glass mt-4 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">
         <h2 className="font-display text-xl text-slate-700">📚 공부 놀이 배지</h2>
-        <ul className="mt-3 grid grid-cols-3 gap-3">
+        <ul className="mt-3 grid grid-cols-4 gap-2">
           {subjects.map((s) => {
             const r = questResults[s];
-            const rounds = r ? Math.round(r.total / 10) : 0;
+            const per = ROUND_MIX[s].quiz + ROUND_MIX[s].games;
+            const rounds = r ? Math.round(r.total / per) : 0;
             return (
               <li key={s} className="flex flex-col items-center gap-1">
                 <span className={`font-display grid size-16 place-items-center rounded-full border-4 border-white text-2xl shadow-md ${rounds > 0 ? "bg-gradient-to-b from-rose-200 to-rose-400" : "bg-slate-200 text-slate-400"}`}>

@@ -49,4 +49,5 @@ export const SUBJECT_META: Record<Subject, { label: string; emoji: string; color
   korean: { label: "한글", emoji: "가", color: "bg-rose-100" },
   math: { label: "수", emoji: "🔢", color: "bg-sky-100" },
   english: { label: "영어 소리", emoji: "🔤", color: "bg-amber-100" },
+  life: { label: "생활", emoji: "🧺", color: "bg-lime-100" },
 };

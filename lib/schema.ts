@@ -95,7 +95,8 @@ export type Scenario = z.infer<typeof ScenarioSchema>;
 
 /* ---------- QuestItem ---------- */
 
-export const SubjectSchema = z.enum(["korean", "math", "english"]);
+/** life는 미니게임만 있는 "생활 놀이" */
+export const SubjectSchema = z.enum(["korean", "math", "english", "life"]);
 export type Subject = z.infer<typeof SubjectSchema>;
 
 export const QuestItemSchema = z
@@ -147,6 +148,9 @@ export const QuestResultSchema = z.object({
   correct: z.number().int().min(0),
   total: z.number().int().min(0),
   lastPlayedAt: z.string(),
+  /** 바로 지난 판의 첫 시도 정답 수(난이도 조절용) */
+  lastCorrect: z.number().int().min(0).optional(),
+  lastTotal: z.number().int().min(0).optional(),
 });
 export type QuestResult = z.infer<typeof QuestResultSchema>;
 

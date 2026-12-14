@@ -1,6 +1,19 @@
-import type { OptionProfile, QuestItem, Subject } from "./schema";
+import type { MiniGame, OptionProfile, QuestItem, QuestResult, Subject } from "./schema";
+import { pickMiniGames, skillOf } from "./minigame";
 
 export const QUEST_LENGTH = 10;
+
+/** 한 판 구성: 문항 수 + 미니게임 수 */
+export const ROUND_MIX: Record<Subject, { quiz: number; games: number }> = {
+  korean: { quiz: 5, games: 5 },
+  math: { quiz: 5, games: 5 },
+  english: { quiz: 7, games: 3 },
+  life: { quiz: 0, games: 6 },
+};
+
+export type RoundItem = { type: "quiz"; item: QuestItem } | { type: "game"; game: MiniGame };
+export const roundItemId = (r: RoundItem) => (r.type === "quiz" ? r.item.id : r.game.id);
+export const roundItemSkill = (r: RoundItem) => (r.type === "quiz" ? r.item.skill : skillOf(r.game));
 
 export type Attempt = { itemId: string; skill: string; firstTry: boolean; tries: number };
 
@@ -22,15 +35,30 @@ export function maxLevelFor(subject: Subject, profile: OptionProfile | null): 1 
 }
 
 /**
- * 과목에서 10문항을 고른다: 스킬별로 고르게(4/3/3), 쉬운 것부터.
+ * 지난 판 첫 시도 정답률로 이번 판의 최고 레벨을 정한다.
+ * 50% 미만 → 1, 80% 미만 → 2까지, 그 이상 → 아이 설정이 허락하는 만큼.
+ */
+export function adaptiveMaxLevel(subject: Subject, profile: OptionProfile | null, last?: QuestResult): 1 | 2 | 3 {
+  const base = maxLevelFor(subject, profile);
+  if (!last?.lastTotal) return base;
+  const ratio = (last.lastCorrect ?? 0) / last.lastTotal;
+  if (ratio < 0.5) return 1;
+  if (ratio < 0.8) return Math.min(base, 2) as 1 | 2;
+  return base;
+}
+
+/**
+ * 과목에서 문항을 고른다(기본 10개): 스킬별로 고르게, 쉬운 것부터.
  */
 export function pickQuestItems(
   all: QuestItem[],
   subject: Subject,
   profile: OptionProfile | null,
   rand: () => number = Math.random,
+  opts: { length?: number; maxLevel?: number } = {},
 ): QuestItem[] {
-  const maxLevel = maxLevelFor(subject, profile);
+  const QUEST_LENGTH = opts.length ?? 10;
+  const maxLevel = opts.maxLevel ?? maxLevelFor(subject, profile);
   const pool = all.filter((q) => q.subject === subject);
   const skills = [...new Set(pool.map((q) => q.skill))];
   const bySkill = skills.map((skill) => {
@@ -53,6 +81,27 @@ export function pickQuestItems(
   return picked.sort((a, b) => a.level - b.level);
 }
 
+/** 문항과 미니게임을 번갈아 섞은 한 판 */
+export function buildRound(
+  quizzes: QuestItem[],
+  games: MiniGame[],
+  subject: Subject,
+  profile: OptionProfile | null,
+  last?: QuestResult,
+  rand: () => number = Math.random,
+): RoundItem[] {
+  const mix = ROUND_MIX[subject];
+  const maxLevel = adaptiveMaxLevel(subject, profile, last);
+  const q = mix.quiz ? pickQuestItems(quizzes, subject, profile, rand, { length: mix.quiz, maxLevel }) : [];
+  const g = pickMiniGames(games, subject, mix.games, maxLevel, rand);
+  const out: RoundItem[] = [];
+  for (let i = 0; i < Math.max(q.length, g.length); i++) {
+    if (q[i]) out.push({ type: "quiz", item: q[i] });
+    if (g[i]) out.push({ type: "game", game: g[i] });
+  }
+  return out;
+}
+
 export type QuestSummary = {
   goodSkills: string[];
   practiceSkill: string | null;
@@ -72,6 +121,10 @@ const PARENT_PRAISE: Record<Subject, string[]> = {
   english: [
     "\"영어 소리를 끝까지 듣고 골랐구나. 귀 기울이는 모습이 멋졌어.\"",
     "\"처음 듣는 소리도 따라 해 보더라. 용기 있게 해 본 게 최고야.\"",
+  ],
+  life: [
+    "\"순서랑 짝을 하나하나 생각해서 고르더라. 학교에서도 혼자 척척 하겠다.\"",
+    "\"헷갈려도 다시 살펴보더라. 차근차근 해 보는 게 제일 멋져.\"",
   ],
 };
 

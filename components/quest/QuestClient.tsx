@@ -4,40 +4,46 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
 import GameShell from "@/components/game/GameShell";
 import RewardPanel from "@/components/game/RewardPanel";
-import { quests, SUBJECT_META } from "@/lib/content";
-import { pickQuestItems, summarize, type Attempt, type QuestSummary } from "@/lib/quest";
+import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
+import { minigames, quests, SUBJECT_META } from "@/lib/content";
+import { buildRound, roundItemId, roundItemSkill, summarize, type Attempt, type QuestSummary, type RoundItem } from "@/lib/quest";
 import { stopSpeaking } from "@/lib/tts";
 import { XP } from "@/lib/pet";
 import { eul, eun } from "@/lib/josa";
 import { useAppStore, useHydrated } from "@/lib/store";
-import type { QuestItem, Subject } from "@/lib/schema";
+import type { Subject } from "@/lib/schema";
 
 type View =
-  | { screen: "subjects" }
+  | { screen: "subjects"; page: number }
   | {
       screen: "question";
       subject: Subject;
-      items: QuestItem[];
+      items: RoundItem[];
       index: number;
       tried: number[];
       solved: boolean;
       attempts: Attempt[];
     }
-  | { screen: "result"; subject: Subject; summary: QuestSummary; earned: number };
+  | { screen: "result"; subject: Subject; summary: QuestSummary; earned: number; count: number };
 
-const SUBJECTS: Subject[] = ["korean", "math", "english"];
+/** 한 화면에 3개까지 */
+const SUBJECT_PAGES: Subject[][] = [
+  ["korean", "math", "life"],
+  ["english"],
+];
 
 export default function QuestClient() {
   const hydrated = useHydrated();
   const profile = useAppStore((s) => s.profile);
+  const questResults = useAppStore((s) => s.progress.questResults);
   const recordQuest = useAppStore((s) => s.recordQuest);
-  const [view, setView] = useState<View>({ screen: "subjects" });
+  const [view, setView] = useState<View>({ screen: "subjects", page: 0 });
   const finishing = useRef(false);
 
   useLayoutEffect(
     () => () => {
       stopSpeaking();
-      setView({ screen: "subjects" });
+      setView({ screen: "subjects", page: 0 });
     },
     [],
   );
@@ -48,22 +54,32 @@ export default function QuestClient() {
     setView({
       screen: "question",
       subject,
-      items: pickQuestItems(quests, subject, profile),
+      items: buildRound(quests, minigames, subject, profile, questResults[subject]),
       index: 0,
       tried: [],
       solved: false,
       attempts: [],
     });
+    window.scrollTo({ top: 0 });
+  };
+
+  const record = (attempt: Attempt) => {
+    setView((v) => (v.screen === "question" && !v.solved ? { ...v, solved: true, attempts: [...v.attempts, attempt] } : v));
   };
 
   const answer = (choiceIndex: number) => {
     if (view.screen !== "question" || view.solved || view.tried.includes(choiceIndex)) return;
+    const cur = view.items[view.index];
+    if (cur.type !== "quiz") return;
     stopSpeaking();
-    const item = view.items[view.index];
     const tried = [...view.tried, choiceIndex];
-    if (choiceIndex === item.answerIndex) {
-      const attempt: Attempt = { itemId: item.id, skill: item.skill, firstTry: tried.length === 1, tries: tried.length };
-      setView({ ...view, tried, solved: true, attempts: [...view.attempts, attempt] });
+    if (choiceIndex === cur.item.answerIndex) {
+      setView({
+        ...view,
+        tried,
+        solved: true,
+        attempts: [...view.attempts, { itemId: cur.item.id, skill: cur.item.skill, firstTry: tried.length === 1, tries: tried.length }],
+      });
     } else {
       setView({ ...view, tried });
     }
@@ -81,24 +97,26 @@ export default function QuestClient() {
     finishing.current = true;
     const summary = summarize(view.subject, view.attempts);
     const earned = recordQuest(view.subject, summary.firstTryCount, view.items.length);
-    setView({ screen: "result", subject: view.subject, summary, earned });
+    setView({ screen: "result", subject: view.subject, summary, earned, count: view.items.length });
+    window.scrollTo({ top: 0 });
   };
 
   if (!hydrated) {
     return (
       <GameShell>
-                <div className="font-display flex flex-1 items-center justify-center p-6 text-2xl text-slate-600">준비하고 있어요…</div>
+        <div className="font-display flex flex-1 items-center justify-center p-6 text-2xl text-slate-600">준비하고 있어요…</div>
       </GameShell>
     );
   }
 
   if (view.screen === "subjects") {
+    const page = SUBJECT_PAGES[view.page];
     return (
       <GameShell>
-                <div className="flex flex-1 flex-col gap-5">
-          <Speakable as="h1" text="어떤 놀이를 해 볼까?" className="text-3xl font-extrabold" />
+        <div className="flex flex-1 flex-col gap-5">
+          <Speakable as="h1" text="어떤 놀이를 해 볼까?" className="font-display text-3xl text-slate-700" />
           <div className="flex flex-col gap-4">
-            {SUBJECTS.map((s) => (
+            {page.map((s) => (
               <BigButton key={s} color={SUBJECT_META[s].color} onClick={() => start(s)} className="min-h-24 justify-start">
                 <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-3xl" aria-hidden>
                   {SUBJECT_META[s].emoji}
@@ -107,6 +125,13 @@ export default function QuestClient() {
               </BigButton>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setView({ screen: "subjects", page: (view.page + 1) % SUBJECT_PAGES.length })}
+            className="font-display mx-auto inline-flex min-h-14 items-center rounded-full bg-white/80 px-6 text-lg text-slate-600"
+          >
+            {view.page === 0 ? "다른 놀이 보기 ▶" : "◀ 처음 놀이 보기"}
+          </button>
         </div>
       </GameShell>
     );
@@ -115,13 +140,13 @@ export default function QuestClient() {
   if (view.screen === "result") {
     const { summary } = view;
     const label = SUBJECT_META[view.subject].label;
-    const goodText = `열 문제를 끝까지 해냈어!${summary.goodSkills.length > 0 ? ` 특히 ${eul(summary.goodSkills.join(", "))} 잘했어.` : " 틀려도 다시 골라 본 게 정말 멋져."}`;
+    const goodText = `${view.count}개 놀이를 끝까지 해냈어!${summary.goodSkills.length > 0 ? ` 특히 ${eul(summary.goodSkills.join(", "))} 잘했어.` : " 다시 골라 본 게 정말 멋져."}`;
     const practiceText = summary.practiceSkill
       ? `${eun(summary.practiceSkill)} 한 번 더 해 보면 더 쉬워질 거야.`
       : "다음엔 조금 더 어려운 것도 해 볼 수 있겠다!";
     return (
       <GameShell>
-                <div className="flex flex-1 flex-col gap-5">
+        <div className="flex flex-1 flex-col gap-5">
           <RewardPanel stars={view.earned} xp={XP.questRound} />
           <Card className="bg-amber-50">
             <h2 className="mb-2 text-xl font-bold text-gray-600">🌟 잘한 것</h2>
@@ -139,79 +164,115 @@ export default function QuestClient() {
             <BigButton color="bg-amber-300" onClick={() => start(view.subject)}>
               🔄 {label} 놀이 한 번 더
             </BigButton>
-            <BigButton onClick={() => setView({ screen: "subjects" })}>다른 놀이 고르기</BigButton>
+            <BigButton onClick={() => setView({ screen: "subjects", page: 0 })}>다른 놀이 고르기</BigButton>
           </div>
         </div>
       </GameShell>
     );
   }
 
-  const item = view.items[view.index];
+  const cur = view.items[view.index];
   const meta = SUBJECT_META[view.subject];
-  const wrongOnce = !view.solved && view.tried.length > 0;
+  const last = view.index + 1 >= view.items.length;
+  const nextLabel = last ? "다 했어! 결과 보기 ▶" : "다음 ▶";
 
   return (
     <GameShell>
-            <div className="flex flex-1 flex-col gap-5">
+      <div className="flex flex-1 flex-col gap-5">
         <div className="font-display flex flex-wrap items-center justify-between gap-2 rounded-full bg-white/80 px-4 py-1.5 text-lg text-slate-600">
           <span>
             <span aria-hidden>{meta.emoji}</span> {meta.label} 놀이
           </span>
           <span aria-label={`${view.items.length}개 중 ${view.index + 1}번째`} className="flex gap-1">
             {view.items.map((it, i) => (
-              <span key={it.id} className={`size-3 rounded-full ${i < view.index || (i === view.index && view.solved) ? "bg-amber-400" : i === view.index ? "bg-amber-200" : "bg-gray-200"}`} />
+              <span
+                key={roundItemId(it)}
+                className={`size-3 rounded-full ${i < view.index || (i === view.index && view.solved) ? "bg-amber-400" : i === view.index ? "bg-amber-200" : "bg-gray-200"}`}
+              />
             ))}
           </span>
         </div>
 
-        <Card className={meta.color}>
-          <div className="flex items-start gap-3">
-            <p className="flex-1 text-3xl font-bold leading-relaxed">{item.prompt}</p>
-            <div className="flex flex-col gap-2">
-              <SpeakButton text={item.prompt} />
-              {item.promptAudio && <SpeakButton text={item.promptAudio} lang="en-US" label="영어로 듣기" />}
-            </div>
-          </div>
-          {item.promptAudio && <p className="mt-2 text-base text-gray-600">아래쪽 🔊 버튼은 영어로 읽어 줘요</p>}
-        </Card>
-
-        <div className="flex flex-col gap-4" role="group" aria-label="답 고르기">
-          {item.choices.map((c, i) => {
-            const isTried = view.tried.includes(i);
-            const isAnswer = view.solved && i === item.answerIndex;
-            return (
-              <BigButton
-                key={`${item.id}-${i}`}
-                onClick={() => answer(i)}
-                disabled={view.solved ? !isAnswer : isTried}
-                color={isAnswer ? "bg-amber-200 ring-4 ring-amber-400" : "bg-white"}
-                className="min-h-20 justify-center text-3xl"
-                ariaLabel={c}
-              >
-                {c}
-              </BigButton>
-            );
-          })}
-        </div>
-
-        {wrongOnce && (
-          <Card className="bg-sky-50">
-            <Speakable text="음, 다른 것도 한번 볼까? 다시 해볼까?" className="text-2xl font-semibold" />
-          </Card>
-        )}
-
-        {view.solved && (
-          <>
-            <Card className="bg-amber-50">
-              <p className="mb-2 text-2xl font-bold">😊 {item.praise}</p>
-              <Speakable text={item.explanation} speakText={`${item.praise} ${item.explanation}`} className="text-xl leading-relaxed" />
-            </Card>
-            <BigButton color="bg-amber-300" onClick={next}>
-              {view.index + 1 < view.items.length ? "다음 문제 ▶" : "다 했어! 결과 보기 ▶"}
-            </BigButton>
-          </>
+        {cur.type === "game" ? (
+          <MiniGamePlayer
+            game={cur.game}
+            onSolved={(r) => record({ itemId: cur.game.id, skill: roundItemSkill(cur), ...r })}
+            nextLabel={nextLabel}
+            onNext={next}
+          />
+        ) : (
+          <QuizView view={view} item={cur.item} color={meta.color} answer={answer} next={next} nextLabel={nextLabel} />
         )}
       </div>
     </GameShell>
+  );
+}
+
+function QuizView({
+  view,
+  item,
+  color,
+  answer,
+  next,
+  nextLabel,
+}: {
+  view: Extract<View, { screen: "question" }>;
+  item: Extract<RoundItem, { type: "quiz" }>["item"];
+  color: string;
+  answer: (i: number) => void;
+  next: () => void;
+  nextLabel: string;
+}) {
+  const wrongOnce = !view.solved && view.tried.length > 0;
+  return (
+    <>
+      <Card className={color}>
+        <div className="flex items-start gap-3">
+          <p className="flex-1 text-3xl font-bold leading-relaxed">{item.prompt}</p>
+          <div className="flex flex-col gap-2">
+            <SpeakButton text={item.prompt} />
+            {item.promptAudio && <SpeakButton text={item.promptAudio} lang="en-US" label="영어로 듣기" />}
+          </div>
+        </div>
+        {item.promptAudio && <p className="mt-2 text-base text-gray-600">아래쪽 🔊 버튼은 영어로 읽어 줘요</p>}
+      </Card>
+
+      <div className="flex flex-col gap-4" role="group" aria-label="답 고르기">
+        {item.choices.map((c, i) => {
+          const isTried = view.tried.includes(i);
+          const isAnswer = view.solved && i === item.answerIndex;
+          return (
+            <BigButton
+              key={`${item.id}-${i}`}
+              onClick={() => answer(i)}
+              disabled={view.solved ? !isAnswer : isTried}
+              color={isAnswer ? "bg-amber-200 ring-4 ring-amber-400" : "bg-white"}
+              className="min-h-20 justify-center text-3xl"
+              ariaLabel={c}
+            >
+              {c}
+            </BigButton>
+          );
+        })}
+      </div>
+
+      {wrongOnce && (
+        <Card className="bg-sky-50">
+          <Speakable text="음, 다른 것도 한번 볼까? 다시 해볼까?" className="text-2xl font-semibold" />
+        </Card>
+      )}
+
+      {view.solved && (
+        <>
+          <Card className="bg-amber-50">
+            <p className="mb-2 text-2xl font-bold">😊 {item.praise}</p>
+            <Speakable text={item.explanation} speakText={`${item.praise} ${item.explanation}`} className="text-xl leading-relaxed" />
+          </Card>
+          <BigButton color="bg-amber-300" onClick={next}>
+            {nextLabel}
+          </BigButton>
+        </>
+      )}
+    </>
   );
 }
