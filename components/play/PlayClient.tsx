@@ -184,7 +184,7 @@ export default function PlayClient() {
     .slice(0, 3);
 
   const header = (
-    <div className="flex items-center gap-2 text-xl font-semibold text-gray-600">
+    <div className="flex flex-wrap items-center gap-2 text-xl font-semibold text-gray-600">
       <span aria-hidden>{meta.emoji}</span>
       {meta.label} · {scenario.title}
     </div>

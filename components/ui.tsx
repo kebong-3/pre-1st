@@ -2,14 +2,27 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { isTtsSupported, speak, stopSpeaking, toSpeakable, type TtsLang } from "@/lib/tts";
+import { hasVoiceFor, isTtsSupported, speak, stopSpeaking, toSpeakable, type TtsLang } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
 
-const noopSubscribe = () => () => {};
+function subscribeVoices(cb: () => void) {
+  if (!isTtsSupported()) return () => {};
+  const synth = window.speechSynthesis;
+  synth.addEventListener?.("voiceschanged", cb);
+  return () => synth.removeEventListener?.("voiceschanged", cb);
+}
 
-/** 클라이언트에서만 true (서버 렌더와 첫 하이드레이션을 맞추기 위함) */
-function useTtsSupported() {
-  return useSyncExternalStore(noopSubscribe, isTtsSupported, () => true);
+/**
+ * 읽어주기를 쓸 수 있는지. 서버 렌더·첫 하이드레이션에서는 true로 맞추고,
+ * 브라우저에 Web Speech가 없거나 해당 언어 음성이 없다고 확인되면 false.
+ * (음성 목록이 아직 비어 있으면 일단 시도할 수 있게 true)
+ */
+function useTtsAvailable(lang: TtsLang) {
+  return useSyncExternalStore(
+    subscribeVoices,
+    () => isTtsSupported() && hasVoiceFor(lang) !== false,
+    () => true,
+  );
 }
 
 type BigButtonProps = {
@@ -46,7 +59,8 @@ export function BigButton({ children, onClick, href, color = "bg-white", disable
 
 /** 읽어주기 버튼. TTS가 없으면 눌러도 아무 일 없이 비활성 표시 */
 export function SpeakButton({ text, lang = "ko-KR", label = "읽어주기" }: { text: string; lang?: TtsLang; label?: string }) {
-  const supported = useTtsSupported();
+  const supported = useTtsAvailable(lang);
+  const unavailable = lang === "en-US" ? "이 기기에서는 영어 읽어주기를 쓸 수 없어요" : "이 기기에서는 읽어주기를 쓸 수 없어요";
   const [speaking, setSpeaking] = useState(false);
 
   // 화면이 숨겨지거나(Activity) 사라질 때 읽기를 멈춘다
@@ -67,8 +81,8 @@ export function SpeakButton({ text, lang = "ko-KR", label = "읽어주기" }: { 
       type="button"
       onClick={onClick}
       disabled={!supported}
-      aria-label={supported ? (speaking ? "읽기 멈추기" : label) : "이 기기에서는 읽어주기를 쓸 수 없어요"}
-      title={supported ? label : "이 기기에서는 읽어주기를 쓸 수 없어요"}
+      aria-label={supported ? (speaking ? "읽기 멈추기" : label) : unavailable}
+      title={supported ? label : unavailable}
       className={
         "inline-flex size-14 shrink-0 items-center justify-center rounded-full border-2 text-2xl transition " +
         (speaking ? "border-amber-500 bg-amber-200" : "border-amber-300 bg-white") +

@@ -154,7 +154,7 @@ export default function QuestClient() {
     <>
       <TopBar />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 p-4">
-        <div className="flex items-center justify-between text-xl font-semibold text-gray-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xl font-semibold text-gray-600">
           <span>
             <span aria-hidden>{meta.emoji}</span> {meta.label} 놀이
           </span>
@@ -173,7 +173,7 @@ export default function QuestClient() {
               {item.promptAudio && <SpeakButton text={item.promptAudio} lang="en-US" label="영어로 듣기" />}
             </div>
           </div>
-          {item.promptAudio && <p className="mt-2 text-base text-gray-600">🇬🇧 버튼을 누르면 영어로 들을 수 있어요</p>}
+          {item.promptAudio && <p className="mt-2 text-base text-gray-600">아래쪽 🔊 버튼은 영어로 읽어 줘요</p>}
         </Card>
 
         <div className="flex flex-col gap-4" role="group" aria-label="답 고르기">
