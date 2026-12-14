@@ -10,6 +10,7 @@ import GameShell from "./GameShell";
 import GameScene from "./GameScene";
 import Pet from "./Pet";
 import PetPlayground from "./PetPlayground";
+import VillageScreen from "@/components/village/VillageScreen";
 import { SpeakButton } from "@/components/ui";
 import { DAILY_MISSIONS, localDateKey, PALETTES, STAGES, STARTER_COLORS, stageFromXp, type PetColor } from "@/lib/pet";
 import { SPECIES, SPECIES_ORDER, type Species } from "@/lib/species";
@@ -27,7 +28,7 @@ export default function HomeClient() {
       </div>
     );
   }
-  return pet ? <PetHome /> : <Onboarding />;
+  return pet ? <VillageScreen /> : <Onboarding />;
 }
 
 /* ---------------- 첫 만남: 동물 → 알 색 → 이름 ---------------- */
@@ -184,7 +185,8 @@ export function Pager({ page, pages, setPage }: { page: number; pages: number; s
 
 /* ---------------- 펫 홈 ---------------- */
 
-function PetHome() {
+/** 펫 방(마을의 "우리 집" 안): 쓰다듬기·기분 체크인·오늘 추천 */
+export function PetHome() {
   const pet = useAppStore((s) => s.pet)!;
   const xp = useAppStore((s) => s.xp);
   const activity = useAppStore((s) => s.activity);
@@ -199,6 +201,15 @@ function PetHome() {
 
   return (
     <GameShell>
+      <Link
+        href="/"
+        className="chunky font-display mb-3 flex min-h-14 items-center justify-center gap-2 rounded-3xl bg-gradient-to-b from-lime-300 to-emerald-500 text-xl text-white text-outline [--chunky:#1f8a5a]"
+      >
+        <span className="text-2xl" aria-hidden>
+          🌳
+        </span>
+        마을로 나가기
+      </Link>
       <PetPlayground />
 
       <MoodCheckin />

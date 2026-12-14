@@ -1,0 +1,391 @@
+/** 3D 새싹 마을: 지도·충돌·걷기 계산(그리기와 분리, 테스트 가능) */
+
+/** [x, z] — x는 동쪽(오른쪽), z는 남쪽(화면 아래쪽) */
+export type Vec2 = [number, number];
+
+export const ISLAND_R = 31;
+/** 바닷가 모래가 시작되는 z */
+export const BEACH_Z = 21;
+/** 시냇물(z 범위)과 다리(x 범위) */
+export const RIVER: { z0: number; z1: number; bridge: [number, number] } = { z0: 16.5, z1: 19.5, bridge: [-1.8, 1.8] };
+export const FOUNTAIN = { pos: [0, -6] as Vec2, r: 2.4 };
+export const WALK_SPEED = 4.2;
+export const SPAWN: Vec2 = [0, 13.4];
+
+export type BuildingAction = { label: string; emoji: string; href: string };
+export type Building = {
+  id: string;
+  label: string;
+  emoji: string;
+  pos: Vec2;
+  /** 너비(x)·깊이(z)·높이 */
+  size: [number, number, number];
+  wall: string;
+  roof: string;
+  /** 문 앞에 섰을 때 말 */
+  say: string;
+  /** 들어가기 버튼(최대 2개 + "그만" = 3개) */
+  actions: BuildingAction[];
+  kind?: "house" | "shelter" | "garden";
+};
+
+export const BUILDINGS: Building[] = [
+  {
+    id: "school",
+    label: "새싹 초등학교",
+    emoji: "🏫",
+    pos: [0, -22],
+    size: [12, 7, 6],
+    wall: "#FFF4E0",
+    roof: "#FF8C7A",
+    say: "새싹 초등학교야! 안에 들어가서 학교를 탐험해 볼까?",
+    actions: [
+      { label: "학교 탐험", emoji: "🏫", href: "/play" },
+      { label: "자유 교실", emoji: "🪑", href: "/classroom" },
+    ],
+  },
+  {
+    id: "library",
+    label: "도서관",
+    emoji: "📚",
+    pos: [-17, -14],
+    size: [7, 5, 4.5],
+    wall: "#E7F1FF",
+    roof: "#5B8DEF",
+    say: "조용조용 도서관이야. 그림책을 읽어 볼래?",
+    actions: [{ label: "그림책 읽기", emoji: "📖", href: "/book" }],
+  },
+  {
+    id: "radio",
+    label: "방송국",
+    emoji: "📻",
+    pos: [17, -14],
+    size: [6, 5, 4.5],
+    wall: "#FFF0F6",
+    roof: "#B197FC",
+    say: "펫 라디오를 만드는 방송국이야. 들어 볼까?",
+    actions: [{ label: "펫 라디오", emoji: "📻", href: "/radio" }],
+  },
+  {
+    id: "quest",
+    label: "공부 놀이터",
+    emoji: "✏️",
+    pos: [21, 0],
+    size: [6, 5, 4],
+    wall: "#FFF9DB",
+    roof: "#FF6B8B",
+    say: "한글, 숫자, 영어로 노는 공부 놀이터야!",
+    actions: [{ label: "공부 놀이", emoji: "✏️", href: "/quest" }],
+  },
+  {
+    id: "bus",
+    label: "버스 정류장",
+    emoji: "🚌",
+    pos: [-21, 0],
+    size: [5, 3, 3],
+    wall: "#E6FCF5",
+    roof: "#20C997",
+    say: "학교 가는 버스 정류장이야. 1학년의 하루를 시작해 볼까?",
+    actions: [{ label: "1학년의 하루", emoji: "🎒", href: "/day" }],
+    kind: "shelter",
+  },
+  {
+    id: "heart",
+    label: "마음 정원",
+    emoji: "🌈",
+    pos: [-15, 9],
+    size: [5, 4, 3.5],
+    wall: "#F3E8FF",
+    roof: "#F783AC",
+    say: "마음 정원이야. 마음 카드랑 그림책이 있어.",
+    actions: [{ label: "마음 놀이터", emoji: "🌈", href: "/heart" }],
+    kind: "garden",
+  },
+  {
+    id: "home",
+    label: "우리 집",
+    emoji: "🏠",
+    pos: [0, 6.5],
+    size: [6, 5, 4.5],
+    wall: "#FFE8CC",
+    roof: "#4DABF7",
+    say: "우리 집이야! 들어가서 쉬거나 꾸며 볼까?",
+    actions: [
+      { label: "펫 방", emoji: "🛋️", href: "/room" },
+      { label: "꾸미기", emoji: "🎨", href: "/closet" },
+    ],
+  },
+];
+
+export const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
+
+/** 문 앞 서는 자리(모든 건물은 남쪽, 화면 쪽을 본다) */
+export function doorOf(b: Building): Vec2 {
+  return [b.pos[0], b.pos[1] + b.size[1] / 2 + 1.3];
+}
+
+/** 이만큼 가까우면 "문 앞" */
+export const DOOR_NEAR = 1.6;
+
+/* ---------- 나무 ---------- */
+
+export type TreeKind = "round" | "pine" | "fruit";
+export type Tree = { id: string; pos: Vec2; kind: TreeKind; scale: number; fruit?: "apple" | "peach" | "orange" };
+
+/** 결정적 난수(같은 자리에 같은 나무) */
+export function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const ORCHARD: Tree[] = [
+  { id: "t-apple-1", pos: [12, 7], kind: "fruit", scale: 1, fruit: "apple" },
+  { id: "t-apple-2", pos: [16.5, 6], kind: "fruit", scale: 1.05, fruit: "apple" },
+  { id: "t-peach-1", pos: [20, 9], kind: "fruit", scale: 0.95, fruit: "peach" },
+  { id: "t-orange-1", pos: [13.5, 12], kind: "fruit", scale: 1, fruit: "orange" },
+  { id: "t-orange-2", pos: [18, 12.8], kind: "fruit", scale: 0.95, fruit: "orange" },
+];
+
+/** 건물 둘레(margin)나 문 앞에 가까운지 */
+function nearBuilding(p: Vec2, margin: number) {
+  return BUILDINGS.some(
+    (b) => (Math.abs(p[0] - b.pos[0]) < b.size[0] / 2 + margin && Math.abs(p[1] - b.pos[1]) < b.size[1] / 2 + margin) || dist(p, doorOf(b)) < 3,
+  );
+}
+
+function borderTrees(): Tree[] {
+  const rnd = seeded(7);
+  const out: Tree[] = [];
+  for (let i = 0; i < 46; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 23 + rnd() * 5.5;
+    const p: Vec2 = [Math.cos(a) * r, Math.sin(a) * r];
+    if (p[1] > RIVER.z0 - 1.5) continue; // 시냇물·바닷가 쪽은 비운다
+    if (nearBuilding(p, 2.2)) continue;
+    if (out.some((t) => dist(t.pos, p) < 3)) continue;
+    out.push({ id: `t-b-${i}`, pos: p, kind: rnd() < 0.45 ? "pine" : "round", scale: 0.85 + rnd() * 0.5 });
+  }
+  // 마을 안쪽 그늘 나무
+  const inner: Vec2[] = [
+    [-7, -12],
+    [7, -12],
+    [-9, 2],
+    [9, 2.5],
+    [-6, 13],
+    [7, 14],
+    [-23, -9],
+    [24, -7],
+  ];
+  inner.forEach((p, i) => out.push({ id: `t-i-${i}`, pos: p, kind: i % 3 === 0 ? "pine" : "round", scale: 0.9 }));
+  return out;
+}
+
+export const TREES: Tree[] = [...ORCHARD, ...borderTrees()];
+export const TREE_R = 0.75;
+
+/* ---------- 충돌 ---------- */
+
+export function dist(a: Vec2, b: Vec2) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+const PLAYER_R = 0.6;
+
+/** 걸을 수 없는 곳인지: 바다·시냇물(다리 빼고)·건물·분수·나무 */
+export function blocked(x: number, z: number): boolean {
+  if (Math.hypot(x, z) > ISLAND_R - 1.2) return true;
+  if (z > RIVER.z0 - PLAYER_R && z < RIVER.z1 + PLAYER_R && (x < RIVER.bridge[0] + PLAYER_R || x > RIVER.bridge[1] - PLAYER_R)) return true;
+  if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < FOUNTAIN.r + PLAYER_R) return true;
+  for (const b of BUILDINGS) {
+    const hw = b.size[0] / 2 + PLAYER_R;
+    const hd = b.size[1] / 2 + PLAYER_R;
+    if (Math.abs(x - b.pos[0]) < hw && Math.abs(z - b.pos[1]) < hd) return true;
+  }
+  for (const t of TREES) if (Math.hypot(x - t.pos[0], z - t.pos[1]) < TREE_R * t.scale + PLAYER_R) return true;
+  return false;
+}
+
+/** 걸을 수 없는 곳을 톡 하면: 그 점에서 펫 쪽으로 다가오며 처음 걸을 수 있는 곳 */
+export function reachablePoint(from: Vec2, to: Vec2): Vec2 {
+  if (!blocked(to[0], to[1])) return to;
+  const d = dist(from, to);
+  const n = Math.max(1, Math.ceil(d / 0.2));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const p: Vec2 = [to[0] + (from[0] - to[0]) * t, to[1] + (from[1] - to[1]) * t];
+    if (!blocked(p[0], p[1])) return p;
+  }
+  return from;
+}
+
+/** 한 프레임 걷기: 막히면 벽을 따라 미끄러진다. 못 가면 멈춤 */
+export function stepToward(pos: Vec2, target: Vec2, maxStep: number): { pos: Vec2; arrived: boolean; stuck: boolean } {
+  const dx = target[0] - pos[0];
+  const dz = target[1] - pos[1];
+  const d = Math.hypot(dx, dz);
+  if (d <= maxStep || d < 0.05) {
+    if (!blocked(target[0], target[1])) return { pos: target, arrived: true, stuck: false };
+  }
+  const k = Math.min(1, maxStep / (d || 1));
+  const tries: Vec2[] = [
+    [pos[0] + dx * k, pos[1] + dz * k],
+    [pos[0] + Math.sign(dx) * Math.min(Math.abs(dx), maxStep), pos[1]],
+    [pos[0], pos[1] + Math.sign(dz) * Math.min(Math.abs(dz), maxStep)],
+  ];
+  for (const p of tries) {
+    if ((p[0] !== pos[0] || p[1] !== pos[1]) && !blocked(p[0], p[1])) return { pos: p, arrived: false, stuck: false };
+  }
+  return { pos, arrived: true, stuck: true };
+}
+
+/** 방향키 걷기(dx, dz는 -1~1) */
+export function stepDirection(pos: Vec2, dx: number, dz: number, maxStep: number): Vec2 {
+  const len = Math.hypot(dx, dz);
+  if (len === 0) return pos;
+  return stepToward(pos, [pos[0] + (dx / len) * 5, pos[1] + (dz / len) * 5], maxStep).pos;
+}
+
+/** 이 점 가까이에 문이 있는 건물 */
+export function buildingAtDoor(p: Vec2): Building | null {
+  for (const b of BUILDINGS) if (dist(p, doorOf(b)) < DOOR_NEAR) return b;
+  return null;
+}
+
+/** 길(광장에서 각 건물 문까지) */
+export const PATHS: [Vec2, Vec2][] = BUILDINGS.map((b) => [FOUNTAIN.pos, doorOf(b)]);
+
+/* ---------- 길찾기(A*): 건물·나무를 돌아서, 시냇물은 다리로 ---------- */
+
+const CELL = 0.5;
+const MIN = -ISLAND_R - 1;
+const N = Math.ceil((2 * (ISLAND_R + 1)) / CELL);
+let grid: Uint8Array | null = null;
+
+function blockedGrid(): Uint8Array {
+  if (grid) return grid;
+  grid = new Uint8Array(N * N);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) grid[j * N + i] = blocked(MIN + (i + 0.5) * CELL, MIN + (j + 0.5) * CELL) ? 1 : 0;
+  return grid;
+}
+const toCell = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v - MIN) / CELL)));
+const toWorld = (c: number) => MIN + (c + 0.5) * CELL;
+
+/** 두 점 사이를 곧장 걸어갈 수 있는지 */
+export function lineClear(a: Vec2, b: Vec2): boolean {
+  const n = Math.max(1, Math.ceil(dist(a, b) / 0.2));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    if (blocked(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false;
+  }
+  return true;
+}
+
+/** from → to 걸어갈 지점들(to 포함). 갈 수 없으면 가장 가까이 갈 수 있는 곳까지 */
+export function findPath(from: Vec2, to: Vec2): Vec2[] {
+  const goal = reachablePoint(from, to);
+  if (lineClear(from, goal)) return [goal];
+  const g = blockedGrid();
+  const s = toCell(from[0]) + toCell(from[1]) * N;
+  let t = toCell(goal[0]) + toCell(goal[1]) * N;
+  if (g[t]) {
+    // 목표 칸이 벽에 붙어 있으면 이웃 빈칸으로
+    const ti = t % N;
+    const tj = Math.floor(t / N);
+    outer: for (let r = 1; r < 4; r++)
+      for (let dj = -r; dj <= r; dj++)
+        for (let di = -r; di <= r; di++) {
+          const c = ti + di + (tj + dj) * N;
+          if (c >= 0 && c < N * N && !g[c]) {
+            t = c;
+            break outer;
+          }
+        }
+  }
+  const gScore = new Float32Array(N * N).fill(Infinity);
+  const came = new Int32Array(N * N).fill(-1);
+  const closed = new Uint8Array(N * N);
+  const tx = t % N;
+  const ty = Math.floor(t / N);
+  const h = (c: number) => Math.hypot((c % N) - tx, Math.floor(c / N) - ty);
+  // 작은 이진 힙
+  const heap: [number, number][] = [];
+  const push = (f: number, c: number) => {
+    heap.push([f, c]);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= heap[i][0]) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  gScore[s] = 0;
+  push(h(s), s);
+  let best = s;
+  while (heap.length) {
+    const [, c] = pop();
+    if (closed[c]) continue;
+    closed[c] = 1;
+    if (c === t) {
+      best = t;
+      break;
+    }
+    if (h(c) < h(best)) best = c;
+    const ci = c % N;
+    const cj = Math.floor(c / N);
+    for (let dj = -1; dj <= 1; dj++)
+      for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        const ni = ci + di;
+        const nj = cj + dj;
+        if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+        const n = ni + nj * N;
+        if (g[n] || closed[n]) continue;
+        if (di && dj && (g[ci + di + cj * N] || g[ci + (cj + dj) * N])) continue; // 모서리 끼기 금지
+        const ng = gScore[c] + (di && dj ? Math.SQRT2 : 1);
+        if (ng < gScore[n]) {
+          gScore[n] = ng;
+          came[n] = c;
+          push(ng + h(n), n);
+        }
+      }
+  }
+  const cells: Vec2[] = [];
+  for (let c = best; c !== -1 && c !== s; c = came[c]) cells.push([toWorld(c % N), toWorld(Math.floor(c / N))]);
+  cells.reverse();
+  if (best === t) cells.push(goal);
+  // 줄 당기기: 곧장 갈 수 있는 지점은 건너뛴다
+  const out: Vec2[] = [];
+  let cur = from;
+  let i = 0;
+  while (i < cells.length) {
+    let j = cells.length - 1;
+    while (j > i && !lineClear(cur, cells[j])) j--;
+    out.push(cells[j]);
+    cur = cells[j];
+    i = j + 1;
+  }
+  return out.length ? out : [from];
+}

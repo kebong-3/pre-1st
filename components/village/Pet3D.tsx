@@ -1,0 +1,549 @@
+"use client";
+
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { PetLook } from "@/lib/decor";
+import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
+import type { Species } from "@/lib/species";
+import { Toon } from "./toon";
+
+const INK = "#3B2F5C";
+const GOLD = "#FFC93C";
+const BAG: Record<string, string> = { dots: "#4DABF7", stripes: "#FF922B", stars: "#845EF7", hearts: "#F06595", rainbow: "#FF6B6B" };
+
+export type Pet3DProps = {
+  /** 여러 마리가 같은 박자로 움직이지 않게 */
+  phase?: number;
+  species: Species;
+  color: PetColor;
+  stage: Stage;
+  look?: PetLook;
+  /** 걷는 중인지(매 프레임 읽음) */
+  isMoving?: () => boolean;
+  /** 기뻐서 폴짝(매 프레임 읽음, 0~1) */
+  joy?: () => number;
+};
+
+/** 3D 펫: 2D 펫과 같은 동물·색·꾸미기를 둥근 기본 도형으로 조립 */
+export default function Pet3D({ species, color, stage, look, isMoving, joy, phase = 0 }: Pet3DProps) {
+  const p = PALETTES[color];
+  const root = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
+  const footL = useRef<THREE.Mesh>(null);
+  const footR = useRef<THREE.Mesh>(null);
+  const eyes = useRef<THREE.Group>(null);
+  const tail = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime + phase;
+    const moving = isMoving?.() ?? false;
+    const j = joy?.() ?? 0;
+    if (body.current) {
+      const hop = moving ? Math.abs(Math.sin(t * 9)) * 0.16 : Math.sin(t * 2) * 0.02;
+      body.current.position.y = hop + j * Math.abs(Math.sin(t * 12)) * 0.35;
+      const squash = moving ? 1 - Math.abs(Math.cos(t * 9)) * 0.06 : 1 + Math.sin(t * 2) * 0.015;
+      body.current.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+      body.current.rotation.z = moving ? Math.sin(t * 9) * 0.06 : 0;
+    }
+    if (footL.current && footR.current) {
+      const s = moving ? Math.sin(t * 9) * 0.12 : 0;
+      footL.current.position.z = 0.12 + s;
+      footR.current.position.z = 0.12 - s;
+    }
+    if (eyes.current) {
+      // 3.5초마다 깜빡
+      const blink = (t % 3.5) < 0.12;
+      eyes.current.scale.y = blink ? 0.15 : 1;
+    }
+    if (tail.current) tail.current.rotation.y = Math.sin(t * (species === "puppy" ? 14 : 3)) * (species === "puppy" ? 0.5 : 0.25);
+  });
+
+  const scale = stage <= 1 ? 0.8 : stage === 2 ? 0.9 : 1;
+
+  if (stage === 0) {
+    return (
+      <group ref={root}>
+        <group ref={body}>
+          <mesh castShadow position={[0, 0.62, 0]} scale={[0.8, 1, 0.8]}>
+            <sphereGeometry args={[0.6, 32, 24]} />
+            <Toon color={p.light} />
+          </mesh>
+          {[
+            [0.25, 0.75, 0.38],
+            [-0.2, 0.5, 0.42],
+            [0.05, 1.02, 0.3],
+          ].map(([x, y, z], i) => (
+            <mesh key={i} position={[x, y, z]} scale={[1, 1, 0.4]}>
+              <sphereGeometry args={[0.09, 12, 8]} />
+              <Toon color={p.eggSpot} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+    );
+  }
+
+  const hasHat = Boolean(look?.hat) || stage >= 3;
+  const hat = look?.hat ?? { shape: "cap" as const, top: "#FFD43B", rim: "#FFB000" };
+  const covers = hasHat && ["cap", "beanie", "straw", "crown", undefined].includes(hat.shape);
+  const hasBag = Boolean(look?.bag) || stage >= 3;
+  const headTop = 1.14;
+
+  return (
+    <group ref={root} scale={scale}>
+      <group ref={body}>
+        {/* 몸 */}
+        <mesh castShadow position={[0, 0.62, 0]} scale={[1, 0.95, 0.92]}>
+          <sphereGeometry args={[0.55, 32, 24]} />
+          <Toon color={p.base} />
+        </mesh>
+        <mesh position={[0, 0.5, 0.3]} scale={[1, 1, 0.55]}>
+          <sphereGeometry args={[0.36, 24, 16]} />
+          <Toon color={p.belly} />
+        </mesh>
+
+        {/* 얼굴 */}
+        <group ref={eyes} position={[0, 0.74, 0.47]}>
+          {[-0.19, 0.19].map((x) => (
+            <group key={x} position={[x, 0, 0]}>
+              <mesh>
+                <sphereGeometry args={[0.075, 16, 12]} />
+                <meshBasicMaterial color={INK} />
+              </mesh>
+              <mesh position={[0.025, 0.03, 0.06]}>
+                <sphereGeometry args={[0.026, 8, 6]} />
+                <meshBasicMaterial color="#ffffff" />
+              </mesh>
+            </group>
+          ))}
+        </group>
+        {[-0.33, 0.33].map((x) => (
+          <mesh key={x} position={[x, 0.6, 0.39]} scale={[1, 0.6, 0.35]}>
+            <sphereGeometry args={[0.09, 12, 8]} />
+            <meshBasicMaterial color={p.cheek} transparent opacity={0.85} />
+          </mesh>
+        ))}
+        {species === "chick" ? (
+          <mesh position={[0, 0.62, 0.56]} rotation={[Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[0.08, 0.16, 12]} />
+            <Toon color="#FFA94D" />
+          </mesh>
+        ) : (
+          <mesh position={[0, 0.62, 0.515]} rotation={[0, 0, Math.PI]}>
+            <torusGeometry args={[0.05, 0.016, 6, 16, Math.PI]} />
+            <meshBasicMaterial color={INK} />
+          </mesh>
+        )}
+        {species === "cat" &&
+          [-1, 1].map((s) =>
+            [0.64, 0.6].map((y, i) => (
+              <mesh key={`${s}${i}`} position={[s * 0.33, y, 0.42]} rotation={[0, 0, s * (i ? -0.15 : 0.15)]}>
+                <boxGeometry args={[0.18, 0.012, 0.012]} />
+                <meshBasicMaterial color={INK} />
+              </mesh>
+            )),
+          )}
+        {species === "puppy" && stage >= 2 && (
+          <mesh position={[0.19, 0.76, 0.43]} scale={[1, 1, 0.3]}>
+            <sphereGeometry args={[0.15, 12, 10]} />
+            <Toon color={p.dark} />
+          </mesh>
+        )}
+        {species === "bear" && (
+          <mesh position={[0, 0.6, 0.47]} scale={[1, 0.75, 0.5]}>
+            <sphereGeometry args={[0.15, 14, 10]} />
+            <Toon color={p.belly} />
+          </mesh>
+        )}
+
+        <Ears species={species} stage={stage} p={p} covered={covers} />
+
+        {/* 팔 */}
+        {[-1, 1].map((s) =>
+          species === "chick" && stage >= 2 ? (
+            <mesh key={s} position={[s * 0.52, 0.6, 0]} rotation={[0, 0, s * -0.6]} scale={[0.5, 1, 0.9]}>
+              <sphereGeometry args={[0.2, 12, 10]} />
+              <Toon color={p.dark} />
+            </mesh>
+          ) : (
+            <mesh key={s} castShadow position={[s * 0.5, 0.48, 0.12]}>
+              <sphereGeometry args={[0.13, 12, 10]} />
+              <Toon color={p.base} />
+            </mesh>
+          ),
+        )}
+
+        {/* 꼬리 */}
+        <group ref={tail} position={[0, 0.42, -0.48]}>
+          <Tail species={species} stage={stage} p={p} />
+        </group>
+
+        {/* 등 뿔(공룡) */}
+        {species === "dino" &&
+          (stage >= 2 ? [0.95, 0.65, 0.35, 0.05] : [0.9, 0.6]).map((a, i) => (
+            <mesh key={i} position={[0, 0.62 + Math.cos(a) * 0.53, -Math.sin(a) * 0.5]} rotation={[-a, 0, 0]}>
+              <coneGeometry args={[stage >= 2 ? 0.13 : 0.09, stage >= 2 ? 0.28 : 0.18, 4]} />
+              <Toon color={p.dark} />
+            </mesh>
+          ))}
+        {species === "chick" && !covers && (
+          <group position={[0, headTop, 0]}>
+            {[-0.35, 0, 0.35].map((r, i) => (
+              <mesh key={i} rotation={[0, 0, r]} position={[r * -0.12, 0.08, 0]}>
+                <coneGeometry args={[0.05, 0.2, 8]} />
+                <Toon color={p.dark} />
+              </mesh>
+            ))}
+          </group>
+        )}
+
+        {/* 가방 */}
+        {hasBag && (
+          <group position={[0, 0.6, -0.5]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.55, 0.5, 0.25]} />
+              <Toon color={look?.bag ? BAG[look.bag] : "#FF6B6B"} />
+            </mesh>
+            <mesh position={[0, 0.12, 0.02]}>
+              <boxGeometry args={[0.57, 0.22, 0.27]} />
+              <Toon color={look?.bag === "rainbow" ? "#FFD43B" : "#ffffff"} />
+            </mesh>
+            {[-0.2, 0.2].map((x) => (
+              <mesh key={x} position={[x, 0.05, 0.45]} rotation={[0, 0, 0]}>
+                <torusGeometry args={[0.32, 0.025, 6, 20, Math.PI]} />
+                <Toon color="#4DABF7" />
+              </mesh>
+            ))}
+          </group>
+        )}
+
+        {/* 목 */}
+        {look?.neck === "scarf" && (
+          <group position={[0, 0.36, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.44, 0.07, 10, 28]} />
+              <Toon color="#FF6B6B" />
+            </mesh>
+            <mesh position={[0.22, -0.15, 0.36]} rotation={[0.2, 0, 0.2]}>
+              <boxGeometry args={[0.12, 0.3, 0.05]} />
+              <Toon color="#FF6B6B" />
+            </mesh>
+          </group>
+        )}
+        {look?.neck === "bowtie" && (
+          <group position={[0, 0.4, 0.5]}>
+            {[-1, 1].map((s) => (
+              <mesh key={s} position={[s * 0.09, 0, 0]} rotation={[0, 0, (s * Math.PI) / 2]}>
+                <coneGeometry args={[0.07, 0.16, 4]} />
+                <Toon color="#FF5C7A" />
+              </mesh>
+            ))}
+            <mesh>
+              <sphereGeometry args={[0.04, 8, 6]} />
+              <Toon color="#D93D5D" />
+            </mesh>
+          </group>
+        )}
+        {look?.neck === "kerchief" && (
+          <mesh position={[0, 0.36, 0.44]} rotation={[0.3, 0, Math.PI]}>
+            <coneGeometry args={[0.22, 0.3, 3]} />
+            <Toon color="#FFD43B" />
+          </mesh>
+        )}
+
+        {/* 안경 */}
+        {look?.glasses && (
+          <group position={[0, 0.74, 0.53]}>
+            {[-0.19, 0.19].map((x) => (
+              <mesh key={x} position={[x, 0, 0]}>
+                <torusGeometry args={[0.12, 0.022, 8, look.glasses === "round" ? 24 : look.glasses === "star" ? 5 : 3]} />
+                <Toon color={look.glasses === "round" ? INK : look.glasses === "star" ? "#F5A700" : "#F0679A"} />
+              </mesh>
+            ))}
+            <mesh>
+              <boxGeometry args={[0.14, 0.02, 0.02]} />
+              <Toon color={INK} />
+            </mesh>
+          </group>
+        )}
+
+        {/* 모자 */}
+        {hasHat && <Hat3D hat={hat} stage={stage} y={headTop - 0.14} />}
+
+        {/* 새싹 */}
+        {stage >= 2 && (
+          <group position={[0, covers ? headTop + (hat.shape === "straw" ? 0.3 : 0.32) : headTop - 0.02, 0]}>
+            <mesh position={[0, 0.1, 0]}>
+              <cylinderGeometry args={[0.02, 0.025, 0.2, 6]} />
+              <Toon color="#4CB85C" />
+            </mesh>
+            {[-1, 1].map((s) => (
+              <mesh key={s} position={[s * 0.1, 0.22, 0]} rotation={[0, 0, s * -0.5]} scale={[1, 0.45, 0.6]}>
+                <sphereGeometry args={[0.1, 10, 8]} />
+                <Toon color="#69DB7C" />
+              </mesh>
+            ))}
+          </group>
+        )}
+      </group>
+
+      {/* 발 */}
+      {[
+        [-0.22, footL],
+        [0.22, footR],
+      ].map(([x, ref]) => (
+        <mesh key={String(x)} ref={ref as React.RefObject<THREE.Mesh>} castShadow position={[x as number, 0.08, 0.12]} scale={[1, 0.55, 1.25]}>
+          <sphereGeometry args={[0.15, 12, 10]} />
+          <Toon color={species === "chick" ? "#FFA94D" : p.dark} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+type Pal = (typeof PALETTES)[PetColor];
+
+function Ears({ species, stage, p, covered }: { species: Species; stage: Stage; p: Pal; covered: boolean }) {
+  const big = stage >= 2;
+  switch (species) {
+    case "bunny":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * 0.2, 1.22, -0.04]} rotation={[-0.1, 0, s * -0.18]}>
+              <mesh castShadow>
+                <capsuleGeometry args={[0.1, big ? 0.5 : 0.32, 6, 12]} />
+                <Toon color={p.base} />
+              </mesh>
+              <mesh position={[0, 0, 0.06]} scale={[0.55, 0.85, 0.4]}>
+                <capsuleGeometry args={[0.1, big ? 0.5 : 0.32, 6, 12]} />
+                <Toon color={p.ear} />
+              </mesh>
+            </group>
+          ))}
+        </>
+      );
+    case "cat":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <mesh key={s} castShadow position={[s * (covered ? 0.4 : 0.3), covered ? 1.02 : 1.08, 0]} rotation={[0, 0, s * (covered ? -0.9 : -0.35)]}>
+              <coneGeometry args={[0.16, 0.32, 12]} />
+              <Toon color={p.base} />
+            </mesh>
+          ))}
+        </>
+      );
+    case "puppy":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <mesh key={s} castShadow position={[s * 0.5, 0.82, 0]} rotation={[0, 0, s * 0.35]} scale={[0.55, 1.2, 0.45]}>
+              <sphereGeometry args={[0.22, 14, 10]} />
+              <Toon color={p.dark} />
+            </mesh>
+          ))}
+        </>
+      );
+    case "bear":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * (covered ? 0.44 : 0.34), covered ? 0.98 : 1.06, -0.02]}>
+              <mesh castShadow>
+                <sphereGeometry args={[0.15, 14, 10]} />
+                <Toon color={p.base} />
+              </mesh>
+              <mesh position={[0, 0, 0.08]} scale={[1, 1, 0.4]}>
+                <sphereGeometry args={[0.09, 10, 8]} />
+                <Toon color={p.ear} />
+              </mesh>
+            </group>
+          ))}
+        </>
+      );
+    case "mochi":
+      return (
+        <>
+          {[-1, 1].map((s) =>
+            big ? (
+              <mesh key={s} castShadow position={[s * 0.48, 0.9, -0.02]} rotation={[0, 0, s * 1.0]}>
+                <capsuleGeometry args={[0.09, 0.32, 6, 10]} />
+                <Toon color={p.base} />
+              </mesh>
+            ) : (
+              <mesh key={s} position={[s * 0.26, 1.08, 0]}>
+                <sphereGeometry args={[0.09, 10, 8]} />
+                <Toon color={p.base} />
+              </mesh>
+            ),
+          )}
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+function Tail({ species, stage, p }: { species: Species; stage: Stage; p: Pal }) {
+  const big = stage >= 2;
+  const curve = useMemo(() => new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.15, -0.3), new THREE.Vector3(0, 0.5, -0.4), new THREE.Vector3(0, big ? 0.8 : 0.6, -0.3)]), [big]);
+  switch (species) {
+    case "cat":
+      return (
+        <mesh castShadow>
+          <tubeGeometry args={[curve, 20, 0.06, 8]} />
+          <Toon color={p.dark} />
+        </mesh>
+      );
+    case "puppy":
+      return (
+        <mesh position={[0, 0.12, -0.1]} rotation={[-0.8, 0, 0]}>
+          <capsuleGeometry args={[0.07, 0.2, 4, 8]} />
+          <Toon color={p.dark} />
+        </mesh>
+      );
+    case "bunny":
+      return (
+        <mesh>
+          <sphereGeometry args={[0.13, 12, 10]} />
+          <Toon color="#ffffff" />
+        </mesh>
+      );
+    case "bear":
+      return (
+        <mesh>
+          <sphereGeometry args={[0.09, 10, 8]} />
+          <Toon color={p.base} />
+        </mesh>
+      );
+    case "dino":
+      return (
+        <mesh castShadow position={[0, -0.1, -0.25]} rotation={[-Math.PI / 2 - 0.3, 0, 0]}>
+          <coneGeometry args={[0.2, big ? 0.7 : 0.5, 12]} />
+          <Toon color={p.base} />
+        </mesh>
+      );
+    case "chick":
+      return (
+        <mesh position={[0, 0.1, -0.05]} rotation={[-1, 0, 0]}>
+          <coneGeometry args={[0.1, 0.22, 6]} />
+          <Toon color={p.dark} />
+        </mesh>
+      );
+    default:
+      return null;
+  }
+}
+
+function Hat3D({ hat, stage, y }: { hat: NonNullable<PetLook["hat"]>; stage: Stage; y: number }) {
+  const top = hat.top;
+  switch (hat.shape) {
+    case "beanie":
+      return (
+        <group position={[0, y, 0]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.44, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <Toon color={top ?? "#FF8FA3"} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.43, 0.06, 8, 28]} />
+            <Toon color={hat.rim ?? "#FFD3DC"} />
+          </mesh>
+          <mesh position={[0, 0.46, 0]}>
+            <sphereGeometry args={[0.11, 12, 10]} />
+            <Toon color="#ffffff" />
+          </mesh>
+        </group>
+      );
+    case "straw":
+      return (
+        <group position={[0, y + 0.02, 0]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.78, 0.78, 0.04, 32]} />
+            <Toon color="#F5D78E" />
+          </mesh>
+          <mesh position={[0, 0.02, 0]}>
+            <sphereGeometry args={[0.38, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <Toon color={top ?? "#F2C76B"} />
+          </mesh>
+          <mesh position={[0, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.37, 0.04, 8, 28]} />
+            <Toon color={hat.rim ?? "#FF6B6B"} />
+          </mesh>
+        </group>
+      );
+    case "crown":
+      return (
+        <group position={[0, y + 0.08, 0]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.3, 0.32, 0.2, 20, 1, true]} />
+            <meshToonMaterial color={GOLD} side={THREE.DoubleSide} emissive="#7a5200" emissiveIntensity={0.15} />
+          </mesh>
+          {Array.from({ length: 5 }, (_, i) => {
+            const a = (i / 5) * Math.PI * 2;
+            return (
+              <mesh key={i} position={[Math.sin(a) * 0.3, 0.17, Math.cos(a) * 0.3]}>
+                <coneGeometry args={[0.07, 0.16, 6]} />
+                <Toon color={GOLD} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 0, 0.32]}>
+            <sphereGeometry args={[0.05, 10, 8]} />
+            <Toon color="#FF6B8B" />
+          </mesh>
+        </group>
+      );
+    case "ribbon":
+      return (
+        <group position={[0.28, y + 0.1, 0.1]} rotation={[0, 0, -0.4]}>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[s * 0.12, 0, 0]} rotation={[0, 0, (s * Math.PI) / 2]}>
+              <coneGeometry args={[0.1, 0.22, 4]} />
+              <Toon color={top ?? "#FF6B8B"} />
+            </mesh>
+          ))}
+          <mesh>
+            <sphereGeometry args={[0.06, 8, 6]} />
+            <Toon color={hat.rim ?? "#E84A6E"} />
+          </mesh>
+        </group>
+      );
+    case "flower":
+      return (
+        <group position={[0, y + 0.05, 0]}>
+          {["#FF8FB1", "#FFD43B", top ?? "#FF6B8B", "#B197FC", "#FF8FB1", "#69DB7C", "#FFD43B", "#B197FC"].map((c, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <mesh key={i} position={[Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4]}>
+                <sphereGeometry args={[0.08, 10, 8]} />
+                <Toon color={c} />
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    default:
+      // 캡 모자(기본 노란 모자 포함)
+      return (
+        <group position={[0, y, 0]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.42, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <Toon color={top ?? "#FFD43B"} />
+          </mesh>
+          <mesh position={[0, 0.01, 0.36]} scale={[1, 1, 0.75]}>
+            <cylinderGeometry args={[0.3, 0.3, 0.035, 24]} />
+            <Toon color={hat.rim ?? "#FFB000"} />
+          </mesh>
+          {stage === 4 && (
+            <mesh position={[0, 0.43, 0]}>
+              <sphereGeometry args={[0.08, 10, 8]} />
+              <Toon color="#FF7A59" />
+            </mesh>
+          )}
+        </group>
+      );
+  }
+}

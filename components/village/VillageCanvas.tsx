@@ -1,0 +1,23 @@
+"use client";
+
+import { Canvas } from "@react-three/fiber";
+import type { DayPart } from "@/lib/daypart";
+import World from "./World";
+
+export default function VillageCanvas({ part, reduce }: { part: DayPart; reduce: boolean }) {
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 1.5]}
+      camera={{ fov: 42, near: 0.5, far: 240, position: [0, 14, 26] }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+      style={{ touchAction: "none" }}
+      aria-label="새싹 마을. 가고 싶은 곳을 누르면 펫이 걸어가요"
+      onCreated={(st) => {
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __r3f: typeof st }).__r3f = st;
+      }}
+    >
+      <World part={part} reduce={reduce} />
+    </Canvas>
+  );
+}

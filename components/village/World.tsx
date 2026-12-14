@@ -1,0 +1,957 @@
+"use client";
+
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { usePetLook } from "@/components/game/usePetLook";
+import type { DayPart } from "@/lib/daypart";
+import { stageFromXp } from "@/lib/pet";
+import { playSfx } from "@/lib/sfx";
+import { useAppStore } from "@/lib/store";
+import {
+  BEACH_Z,
+  blocked,
+  BUILDINGS,
+  buildingAtDoor,
+  dist,
+  doorOf,
+  findPath,
+  FOUNTAIN,
+  ISLAND_R,
+  PATHS,
+  RIVER,
+  seeded,
+  stepDirection,
+  TREES,
+  WALK_SPEED,
+  type Building,
+  type Tree,
+  type Vec2,
+} from "@/lib/village";
+import Pet3D from "./Pet3D";
+import { player, useVillageUi, walkTo } from "./playerState";
+import { labelTexture, Toon } from "./toon";
+
+const SKY: Record<DayPart, { bg: string; fog: string; hemiSky: string; hemiGround: string; hemi: number; sun: string; sunI: number; sunPos: [number, number, number] }> = {
+  day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: 1.15, sun: "#FFF4D6", sunI: 1.6, sunPos: [12, 22, 10] },
+  evening: { bg: "#FFC7A8", fog: "#FFD9C2", hemiSky: "#FFE0CC", hemiGround: "#B38A9E", hemi: 0.95, sun: "#FFB36B", sunI: 1.25, sunPos: [-20, 10, 6] },
+  night: { bg: "#2B3270", fog: "#3A4285", hemiSky: "#9AA6FF", hemiGround: "#2B2A55", hemi: 0.75, sun: "#B9C6FF", sunI: 0.7, sunPos: [-8, 20, -6] },
+};
+
+/** 문 앞까지 걸어가기(도착하면 그 건물 안내) */
+export function goToBuilding(b: Building) {
+  walkTo(findPath(player.pos, doorOf(b)));
+  useVillageUi.getState().setNear(null);
+}
+
+export default function World({ part, reduce }: { part: DayPart; reduce: boolean }) {
+  const sky = SKY[part];
+  const night = part === "night";
+  return (
+    <>
+      <color attach="background" args={[sky.bg]} />
+      <fog attach="fog" args={[sky.fog, 38, 90]} />
+      <hemisphereLight args={[sky.hemiSky, sky.hemiGround, sky.hemi]} />
+      <SunLight color={sky.sun} intensity={sky.sunI} offset={sky.sunPos} />
+      {night && <Stars />}
+      <Ocean night={night} reduce={reduce} />
+      <Island />
+      <Plaza night={night} reduce={reduce} />
+      {BUILDINGS.map((b) => (
+        <BuildingMesh key={b.id} b={b} night={night} />
+      ))}
+      <Trees reduce={reduce} />
+      <Flowers />
+      {!night && <Clouds reduce={reduce} />}
+      {night && <Fireflies reduce={reduce} />}
+      <Player />
+      <TapMarker />
+      <CameraRig />
+      <Keyboard />
+    </>
+  );
+}
+
+/* ---------- 빛·하늘 ---------- */
+
+function SunLight({ color, intensity, offset }: { color: string; intensity: number; offset: [number, number, number] }) {
+  const light = useRef<THREE.DirectionalLight>(null);
+  const { scene } = useThree();
+  useLayoutEffect(() => {
+    if (light.current) scene.add(light.current.target);
+  }, [scene]);
+  useFrame(() => {
+    const l = light.current;
+    if (!l) return;
+    // 그림자 범위가 펫을 따라다니게(작은 그림자 지도로도 선명하게)
+    l.position.set(player.pos[0] + offset[0], offset[1], player.pos[1] + offset[2]);
+    l.target.position.set(player.pos[0], 0, player.pos[1]);
+  });
+  return (
+    <directionalLight
+      ref={light}
+      color={color}
+      intensity={intensity}
+      castShadow
+      shadow-mapSize={[1024, 1024]}
+      shadow-camera-left={-20}
+      shadow-camera-right={20}
+      shadow-camera-top={20}
+      shadow-camera-bottom={-20}
+      shadow-camera-near={1}
+      shadow-camera-far={70}
+      shadow-bias={-0.0008}
+    />
+  );
+}
+
+function Stars() {
+  const geo = useMemo(() => {
+    const rnd = seeded(11);
+    const pts: number[] = [];
+    for (let i = 0; i < 260; i++) {
+      const a = rnd() * Math.PI * 2;
+      const e = 0.15 + rnd() * 1.2;
+      const r = 120;
+      pts.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, []);
+  return (
+    <points geometry={geo}>
+      <pointsMaterial color="#FFF6C8" size={1.4} sizeAttenuation fog={false} />
+    </points>
+  );
+}
+
+/* ---------- 바다·섬 ---------- */
+
+function Ocean({ night, reduce }: { night: boolean; reduce: boolean }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(220, 220, 70, 70);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  const base = useMemo(() => Float32Array.from(geo.attributes.position.array), [geo]);
+  const foam = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (!reduce && mesh.current) {
+      const pos = mesh.current.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const x = base[i * 3];
+        const z = base[i * 3 + 2];
+        pos.setY(i, Math.sin(x * 0.25 + t * 1.2) * 0.12 + Math.cos(z * 0.3 + t) * 0.1);
+      }
+      pos.needsUpdate = true;
+    }
+    if (foam.current) {
+      const s = 1 + (reduce ? 0 : Math.sin(t * 1.3) * 0.012);
+      foam.current.scale.set(s, s, 1);
+    }
+  });
+  return (
+    <>
+      <mesh ref={mesh} geometry={geo} position={[0, -0.55, 0]} receiveShadow>
+        <meshToonMaterial color={night ? "#3D5BB5" : "#59C3F0"} gradientMap={undefined} />
+      </mesh>
+      <mesh ref={foam} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.32, 0]}>
+        <ringGeometry args={[ISLAND_R + 1.2, ISLAND_R + 2.4, 72]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.6} />
+      </mesh>
+    </>
+  );
+}
+
+function shapeOf(points: Vec2[]) {
+  const s = new THREE.Shape();
+  points.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
+  s.closePath();
+  const g = new THREE.ShapeGeometry(s);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+function onGroundTap(e: ThreeEvent<MouseEvent>) {
+  if (e.delta > 12) return; // 끌기는 무시
+  e.stopPropagation();
+  const to: Vec2 = [e.point.x, e.point.z];
+  walkTo(findPath(player.pos, to));
+  player.marker = { pos: to, at: performance.now() };
+  useVillageUi.getState().markWalked();
+  playSfx("tick");
+}
+
+function Island() {
+  const beach = useMemo(() => {
+    const pts: Vec2[] = [];
+    const a0 = Math.asin(BEACH_Z / ISLAND_R);
+    for (let i = 0; i <= 40; i++) {
+      const a = a0 + ((Math.PI - 2 * a0) * i) / 40;
+      pts.push([Math.cos(a) * (ISLAND_R + 0.2), Math.sin(a) * (ISLAND_R + 0.2)]);
+    }
+    // 모래와 풀 경계는 물결 모양
+    const w = Math.sqrt(ISLAND_R ** 2 - BEACH_Z ** 2);
+    for (let i = 0; i <= 20; i++) {
+      const x = -w + (2 * w * i) / 20;
+      pts.push([x, BEACH_Z + Math.sin(i * 1.3) * 0.5 - 0.5]);
+    }
+    return shapeOf(pts);
+  }, []);
+  const river = useMemo(() => {
+    const w0 = Math.sqrt(ISLAND_R ** 2 - RIVER.z0 ** 2) + 0.3;
+    const w1 = Math.sqrt(ISLAND_R ** 2 - RIVER.z1 ** 2) + 0.3;
+    const pts: Vec2[] = [];
+    for (let i = 0; i <= 24; i++) pts.push([-w0 + (2 * w0 * i) / 24, RIVER.z0 + Math.sin(i * 0.9) * 0.15]);
+    for (let i = 24; i >= 0; i--) pts.push([-w1 + (2 * w1 * i) / 24, RIVER.z1 + Math.cos(i * 0.8) * 0.15]);
+    return shapeOf(pts);
+  }, []);
+  return (
+    <group>
+      {/* 섬 몸통(흙)과 모래 테두리 */}
+      <mesh position={[0, -1.1, 0]} receiveShadow>
+        <cylinderGeometry args={[ISLAND_R + 0.9, ISLAND_R + 2, 1.6, 72]} />
+        <Toon color="#F3D9A4" />
+      </mesh>
+      <mesh position={[0, -0.25, 0]} receiveShadow onClick={onGroundTap}>
+        <cylinderGeometry args={[ISLAND_R, ISLAND_R + 0.6, 0.5, 72]} />
+        <Toon color="#8FD776" />
+      </mesh>
+      <mesh geometry={beach} position={[0, 0.012, 0]} receiveShadow onClick={onGroundTap}>
+        <Toon color="#FBE3B0" />
+      </mesh>
+      <mesh geometry={river} position={[0, 0.02, 0]} onClick={onGroundTap}>
+        <meshToonMaterial color="#6CCBF5" />
+      </mesh>
+      <Bridge />
+    </group>
+  );
+}
+
+function Bridge() {
+  const [x0, x1] = RIVER.bridge;
+  const w = x1 - x0 + 0.6;
+  const planks = useMemo(() => Array.from({ length: 9 }, (_, i) => RIVER.z0 - 0.7 + i * ((RIVER.z1 - RIVER.z0 + 1.4) / 8)), []);
+  return (
+    <group onClick={onGroundTap}>
+      {planks.map((z, i) => (
+        <mesh key={i} position={[0, 0.12 + Math.sin((i / 8) * Math.PI) * 0.25, z]} receiveShadow castShadow>
+          <boxGeometry args={[w, 0.12, 0.36]} />
+          <Toon color={i % 2 ? "#C98B5A" : "#D89A66"} />
+        </mesh>
+      ))}
+      {[x0 - 0.2, x1 + 0.2].map((x) => (
+        <group key={x}>
+          {planks.filter((_, i) => i % 2 === 0).map((z, i) => (
+            <mesh key={i} position={[x, 0.5 + Math.sin(((i * 2) / 8) * Math.PI) * 0.25, z]} castShadow>
+              <cylinderGeometry args={[0.07, 0.07, 0.7, 8]} />
+              <Toon color="#A86F45" />
+            </mesh>
+          ))}
+          <mesh position={[x, 0.95, (RIVER.z0 + RIVER.z1) / 2]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.06, 0.06, RIVER.z1 - RIVER.z0 + 1.4, 8]} />
+            <Toon color="#A86F45" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ---------- 광장·길 ---------- */
+
+function Plaza({ night, reduce }: { night: boolean; reduce: boolean }) {
+  const drops = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!drops.current || reduce) return;
+    drops.current.children.forEach((c, i) => {
+      const t = (clock.elapsedTime * 0.9 + i / 6) % 1;
+      const a = (i / 6) * Math.PI * 2;
+      c.position.set(Math.cos(a) * t * 1.3, 1.9 + Math.sin(t * Math.PI) * 0.7 - t * 0.9, Math.sin(a) * t * 1.3);
+    });
+  });
+  const [fx, fz] = FOUNTAIN.pos;
+  return (
+    <group>
+      {PATHS.map(([a, b], i) => {
+        const len = dist(a, b);
+        const ang = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        return (
+          <mesh key={i} position={[(a[0] + b[0]) / 2, 0.015, (a[1] + b[1]) / 2]} rotation={[-Math.PI / 2, 0, ang]} receiveShadow onClick={onGroundTap}>
+            <planeGeometry args={[1.7, len]} />
+            <Toon color="#F6E2B3" />
+          </mesh>
+        );
+      })}
+      <mesh position={[fx, 0.02, fz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow onClick={onGroundTap}>
+        <circleGeometry args={[5.2, 48]} />
+        <Toon color="#F1DDB0" />
+      </mesh>
+      {/* 분수 */}
+      <group position={[fx, 0, fz]}>
+        <mesh castShadow receiveShadow position={[0, 0.3, 0]}>
+          <cylinderGeometry args={[FOUNTAIN.r, FOUNTAIN.r + 0.15, 0.6, 36]} />
+          <Toon color="#E9ECEF" />
+        </mesh>
+        <mesh position={[0, 0.58, 0]}>
+          <cylinderGeometry args={[FOUNTAIN.r - 0.25, FOUNTAIN.r - 0.25, 0.06, 36]} />
+          <meshToonMaterial color={night ? "#5C7CFA" : "#74C0FC"} />
+        </mesh>
+        <mesh castShadow position={[0, 1.2, 0]}>
+          <cylinderGeometry args={[0.25, 0.4, 1.3, 16]} />
+          <Toon color="#DEE2E6" />
+        </mesh>
+        <mesh position={[0, 1.9, 0]}>
+          <sphereGeometry args={[0.35, 16, 12]} />
+          <meshToonMaterial color="#A5D8FF" />
+        </mesh>
+        <group ref={drops}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <mesh key={i}>
+              <sphereGeometry args={[0.1, 8, 6]} />
+              <meshBasicMaterial color="#D0EBFF" />
+            </mesh>
+          ))}
+        </group>
+      </group>
+      {/* 가로등 */}
+      {(
+        [
+          [-4.5, -1.5],
+          [4.5, -1.5],
+          [-4.5, -10.5],
+          [4.5, -10.5],
+          [-3, 14],
+          [3, 14],
+        ] as Vec2[]
+      ).map(([x, z]) => (
+        <group key={`${x}${z}`} position={[x, 0, z]}>
+          <mesh castShadow position={[0, 1.2, 0]}>
+            <cylinderGeometry args={[0.07, 0.09, 2.4, 8]} />
+            <Toon color="#5C5F7A" />
+          </mesh>
+          <mesh position={[0, 2.5, 0]}>
+            <sphereGeometry args={[0.24, 14, 10]} />
+            <meshBasicMaterial color={night ? "#FFE8A3" : "#FFFFFF"} />
+          </mesh>
+          {night && <pointLight position={[0, 2.4, 0]} color="#FFD58A" intensity={6} distance={7} decay={2} />}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ---------- 건물 ---------- */
+
+function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
+  const [w, d, h] = b.size;
+  const sign = useMemo(() => labelTexture(`${b.emoji} ${b.label}`), [b.emoji, b.label]);
+  const onTap = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 12) return;
+    e.stopPropagation();
+    goToBuilding(b);
+    useVillageUi.getState().markWalked();
+    playSfx("tick");
+  };
+  const group = useRef<THREE.Group>(null);
+  const fade = useRef(1);
+  // 펫이 건물 뒤에 있으면 건물을 반투명하게(가려서 안 보이는 일 없게)
+  useFrame((_, dt) => {
+    const [px, pz] = player.pos;
+    const behind = pz < b.pos[1] + d / 2 - 0.3 && pz > b.pos[1] - d / 2 - 8 && Math.abs(px - b.pos[0]) < w / 2 + 1.5;
+    const want = behind ? 0.28 : 1;
+    if (Math.abs(fade.current - want) < 0.01 || !group.current) return;
+    fade.current += (want - fade.current) * Math.min(1, dt * 6);
+    if (Math.abs(fade.current - want) < 0.01) fade.current = want;
+    const o = fade.current;
+    group.current.traverse((obj) => {
+      const m = (obj as THREE.Mesh).material as THREE.Material | undefined;
+      if (!m || (obj as THREE.Mesh).userData.sign) return;
+      if (m.transparent !== o < 1) {
+        m.transparent = o < 1;
+        m.needsUpdate = true; // 불투명/투명 전환은 셰이더를 다시 만들어야 한다
+      }
+      m.opacity = o;
+      m.depthWrite = o >= 1;
+    });
+  });
+  const win = night ? "#FFE39A" : "#A5D8FF";
+  const winEm = night ? 0.9 : 0;
+  const front = d / 2;
+
+  if (b.kind === "shelter") {
+    return (
+      <group position={[b.pos[0], 0, b.pos[1]]} onClick={onTap}>
+        {[-w / 2 + 0.3, w / 2 - 0.3].map((x) =>
+          [-d / 2 + 0.3, d / 2 - 0.3].map((z) => (
+            <mesh key={`${x}${z}`} castShadow position={[x, h / 2, z]}>
+              <cylinderGeometry args={[0.1, 0.1, h, 8]} />
+              <Toon color="#495057" />
+            </mesh>
+          )),
+        )}
+        <mesh castShadow position={[0, h + 0.1, 0]} rotation={[0.08, 0, 0]}>
+          <boxGeometry args={[w + 0.4, 0.2, d + 0.6]} />
+          <Toon color={b.roof} />
+        </mesh>
+        <mesh castShadow position={[0, 0.5, -d / 2 + 0.5]}>
+          <boxGeometry args={[w - 0.8, 0.15, 0.6]} />
+          <Toon color="#D89A66" />
+        </mesh>
+        <mesh position={[0, h / 2 + 0.3, -d / 2 + 0.15]}>
+          <boxGeometry args={[w - 0.4, h - 0.6, 0.06]} />
+          <meshToonMaterial color="#C5F6FA" transparent opacity={0.55} />
+        </mesh>
+        {/* 정류장 표지판 */}
+        <group position={[w / 2 + 0.8, 0, d / 2]}>
+          <mesh castShadow position={[0, 1.3, 0]}>
+            <cylinderGeometry args={[0.06, 0.06, 2.6, 8]} />
+            <Toon color="#868E96" />
+          </mesh>
+          <mesh position={[0, 2.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.45, 0.45, 0.08, 24]} />
+            <Toon color="#20C997" />
+          </mesh>
+        </group>
+        <Sign tex={sign} y={h + 1.1} z={d / 2} />
+      </group>
+    );
+  }
+
+  return (
+    <group ref={group} position={[b.pos[0], 0, b.pos[1]]} onClick={onTap}>
+      {/* 벽 */}
+      <mesh castShadow receiveShadow position={[0, h / 2, 0]}>
+        <boxGeometry args={[w, h, d]} />
+        <Toon color={b.wall} />
+      </mesh>
+      {/* 지붕 */}
+      <mesh castShadow position={[0, h + h * 0.28, 0]} rotation={[0, Math.PI / 4, 0]} scale={[(w + 0.9) / Math.SQRT2, 1, (d + 0.9) / Math.SQRT2]}>
+        <coneGeometry args={[1, h * 0.56, 4]} />
+        <Toon color={b.roof} />
+      </mesh>
+      {/* 문 */}
+      <mesh position={[0, 0.85, front + 0.03]}>
+        <boxGeometry args={[1.2, 1.7, 0.08]} />
+        <Toon color="#B5754A" />
+      </mesh>
+      <mesh position={[0.4, 0.85, front + 0.09]}>
+        <sphereGeometry args={[0.07, 8, 6]} />
+        <Toon color={GOLDISH} />
+      </mesh>
+      {/* 창문 */}
+      {[-1, 1].map((s) =>
+        (w > 8 ? [w / 2 - 1.4, w / 2 - 3.4] : [w / 2 - 1.1]).map((x) => (
+          <group key={`${s}${x}`} position={[s * x, h * 0.55, front + 0.03]}>
+            <mesh>
+              <boxGeometry args={[1, 0.9, 0.06]} />
+              <meshToonMaterial color={win} emissive={night ? "#FFC94D" : "#000000"} emissiveIntensity={winEm} />
+            </mesh>
+            <mesh position={[0, 0, 0.04]}>
+              <boxGeometry args={[1.1, 0.08, 0.04]} />
+              <Toon color="#ffffff" />
+            </mesh>
+            <mesh position={[0, 0, 0.04]}>
+              <boxGeometry args={[0.08, 1, 0.04]} />
+              <Toon color="#ffffff" />
+            </mesh>
+          </group>
+        )),
+      )}
+      {/* 건물마다 특징 */}
+      {b.id === "school" && (
+        <group>
+          <mesh castShadow position={[0, h + 1.4, 0]}>
+            <boxGeometry args={[2.4, 2.8, 2.4]} />
+            <Toon color={b.wall} />
+          </mesh>
+          <mesh castShadow position={[0, h + 3.4, 0]} rotation={[0, Math.PI / 4, 0]}>
+            <coneGeometry args={[1.9, 1.4, 4]} />
+            <Toon color={b.roof} />
+          </mesh>
+          <mesh position={[0, h + 1.7, 1.22]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.75, 0.75, 0.08, 28]} />
+            <Toon color="#ffffff" />
+          </mesh>
+          <mesh position={[0, h + 1.85, 1.28]}>
+            <boxGeometry args={[0.08, 0.5, 0.04]} />
+            <Toon color="#FF6B6B" />
+          </mesh>
+          <mesh position={[0.18, h + 1.7, 1.28]} rotation={[0, 0, Math.PI / 2]}>
+            <boxGeometry args={[0.08, 0.4, 0.04]} />
+            <Toon color="#3B2F5C" />
+          </mesh>
+          <Flag x={w / 2 + 1.2} z={front + 0.5} />
+        </group>
+      )}
+      {b.id === "radio" && (
+        <group position={[w / 2 - 1, h, -0.5]}>
+          <mesh castShadow position={[0, 2, 0]}>
+            <cylinderGeometry args={[0.08, 0.18, 4, 8]} />
+            <Toon color="#ADB5BD" />
+          </mesh>
+          <mesh position={[0, 4.1, 0]}>
+            <sphereGeometry args={[0.22, 12, 10]} />
+            <meshToonMaterial color="#FF6B6B" emissive="#FF6B6B" emissiveIntensity={night ? 0.9 : 0.3} />
+          </mesh>
+        </group>
+      )}
+      {b.id === "library" && (
+        <group position={[-w / 2 - 0.2, 0, front + 0.8]}>
+          {["#FF8787", "#74C0FC", "#FFD43B"].map((c, i) => (
+            <mesh key={c} castShadow position={[0, 0.2 + i * 0.25, 0]} rotation={[0, i * 0.3, 0]}>
+              <boxGeometry args={[0.9, 0.22, 0.65]} />
+              <Toon color={c} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      {b.id === "quest" && (
+        <group position={[w / 2 + 0.9, 0, front - 0.5]} rotation={[0, 0, -0.25]}>
+          <mesh castShadow position={[0, 1.4, 0]}>
+            <cylinderGeometry args={[0.22, 0.22, 2.4, 6]} />
+            <Toon color="#FFD43B" />
+          </mesh>
+          <mesh position={[0, 0.05, 0]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.22, 0.4, 6]} />
+            <Toon color="#F2C08A" />
+          </mesh>
+          <mesh position={[0, 2.7, 0]}>
+            <cylinderGeometry args={[0.22, 0.22, 0.25, 6]} />
+            <Toon color="#FF8FA3" />
+          </mesh>
+        </group>
+      )}
+      {b.id === "heart" && (
+        <group position={[0, 0, front + 0.9]}>
+          <mesh castShadow position={[0, 1.5, 0]}>
+            <torusGeometry args={[1.3, 0.12, 8, 24, Math.PI]} />
+            <Toon color="#F783AC" />
+          </mesh>
+          {[-1.3, 1.3].map((x) => (
+            <mesh key={x} castShadow position={[x, 0.75, 0]}>
+              <cylinderGeometry args={[0.12, 0.12, 1.5, 8]} />
+              <Toon color="#F783AC" />
+            </mesh>
+          ))}
+        </group>
+      )}
+      {b.id === "home" && (
+        <group>
+          <mesh castShadow position={[w / 2 - 1.2, h + 1.2, -0.6]}>
+            <boxGeometry args={[0.6, 1.4, 0.6]} />
+            <Toon color="#E8590C" />
+          </mesh>
+          <mesh position={[-1.6, 0.25, front + 0.7]}>
+            <boxGeometry args={[1.6, 0.5, 0.6]} />
+            <Toon color="#8CE99A" />
+          </mesh>
+          {[-2.1, -1.6, -1.1].map((x, i) => (
+            <mesh key={x} position={[x, 0.6, front + 0.7]}>
+              <sphereGeometry args={[0.16, 10, 8]} />
+              <Toon color={["#FF8FB1", "#FFD43B", "#B197FC"][i]} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      <Sign tex={sign} y={Math.min(h * 0.55 + 1.35, h - 0.55)} z={front + 0.08} />
+    </group>
+  );
+}
+const GOLDISH = "#FFC93C";
+
+function Sign({ tex, y, z }: { tex: THREE.Texture; y: number; z: number }) {
+  return (
+    <mesh position={[0, y, z]} userData={{ sign: true }}>
+      <planeGeometry args={[3.2, 1]} />
+      <meshBasicMaterial map={tex} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Flag({ x, z }: { x: number; z: number }) {
+  const flag = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (flag.current) flag.current.rotation.y = Math.sin(clock.elapsedTime * 3) * 0.25;
+  });
+  return (
+    <group position={[x, 0, z]}>
+      <mesh castShadow position={[0, 2.5, 0]}>
+        <cylinderGeometry args={[0.06, 0.06, 5, 8]} />
+        <Toon color="#ADB5BD" />
+      </mesh>
+      <mesh ref={flag} position={[0.55, 4.5, 0]}>
+        <boxGeometry args={[1.1, 0.7, 0.03]} />
+        <Toon color="#FF6B8B" />
+      </mesh>
+    </group>
+  );
+}
+
+/* ---------- 나무·꽃·풀 ---------- */
+
+const FRUIT: Record<string, string> = { apple: "#FF5C5C", peach: "#FFA8A8", orange: "#FFA94D" };
+
+function TreeMesh({ t }: { t: Tree }) {
+  if (t.kind === "pine") {
+    return (
+      <group position={[t.pos[0], 0, t.pos[1]]} scale={t.scale}>
+        <mesh castShadow position={[0, 0.5, 0]}>
+          <cylinderGeometry args={[0.18, 0.25, 1, 8]} />
+          <Toon color="#A9764E" />
+        </mesh>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} castShadow position={[0, 1.3 + i * 0.8, 0]}>
+            <coneGeometry args={[1.3 - i * 0.32, 1.4, 10]} />
+            <Toon color={i === 2 ? "#5BBF6A" : "#3FA65A"} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group position={[t.pos[0], 0, t.pos[1]]} scale={t.scale}>
+      <mesh castShadow position={[0, 0.7, 0]}>
+        <cylinderGeometry args={[0.2, 0.28, 1.4, 8]} />
+        <Toon color="#A9764E" />
+      </mesh>
+      <mesh castShadow position={[0, 2.1, 0]}>
+        <sphereGeometry args={[1.15, 18, 14]} />
+        <Toon color={t.kind === "fruit" ? "#5CC46B" : "#6BCB77"} />
+      </mesh>
+      <mesh castShadow position={[0.55, 2.6, 0.3]}>
+        <sphereGeometry args={[0.7, 14, 10]} />
+        <Toon color="#7ED98A" />
+      </mesh>
+      {t.fruit &&
+        [
+          [0.7, 1.8, 0.75],
+          [-0.8, 2.0, 0.55],
+          [0.1, 1.55, 1.05],
+          [-0.3, 2.6, 0.9],
+        ].map(([x, y, z], i) => (
+          <mesh key={i} position={[x, y, z]}>
+            <sphereGeometry args={[0.17, 10, 8]} />
+            <Toon color={FRUIT[t.fruit!]} />
+          </mesh>
+        ))}
+    </group>
+  );
+}
+
+function Trees({ reduce }: { reduce: boolean }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!group.current || reduce) return;
+    const t = clock.elapsedTime;
+    group.current.children.forEach((c, i) => {
+      c.rotation.z = Math.sin(t * 1.2 + i) * 0.025;
+    });
+  });
+  return (
+    <group ref={group}>
+      {TREES.map((t) => (
+        <TreeMesh key={t.id} t={t} />
+      ))}
+    </group>
+  );
+}
+
+function nearPath(x: number, z: number) {
+  if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < 5.6) return true;
+  return PATHS.some(([a, b]) => {
+    const vx = b[0] - a[0];
+    const vz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz)));
+    return Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t)) < 1.3;
+  });
+}
+
+const FLOWER_COLORS = ["#FF8FB1", "#FFD43B", "#FFFFFF", "#B197FC", "#FF6B6B", "#74C0FC"];
+
+function Flowers() {
+  const grass = useRef<THREE.InstancedMesh>(null);
+  const heads = useRef<THREE.InstancedMesh>(null);
+  const spots = useMemo(() => {
+    const rnd = seeded(23);
+    const g: Vec2[] = [];
+    const f: Vec2[] = [];
+    for (let i = 0; i < 1400 && (g.length < 420 || f.length < 140); i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * (ISLAND_R - 1.5);
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (z > RIVER.z0 - 0.6 || blocked(x, z) || nearPath(x, z)) continue;
+      if (rnd() < 0.25 && f.length < 140) f.push([x, z]);
+      else if (g.length < 420) g.push([x, z]);
+    }
+    return { g, f };
+  }, []);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const rnd = seeded(5);
+    spots.g.forEach(([x, z], i) => {
+      const s = 0.7 + rnd() * 0.6;
+      m.compose(new THREE.Vector3(x, 0.12 * s, z), q.setFromEuler(new THREE.Euler(0, rnd() * 3, 0)), new THREE.Vector3(s, s, s));
+      grass.current?.setMatrixAt(i, m);
+    });
+    const c = new THREE.Color();
+    spots.f.forEach(([x, z], i) => {
+      m.compose(new THREE.Vector3(x, 0.3, z), q.identity(), new THREE.Vector3(1, 0.75, 1));
+      heads.current?.setMatrixAt(i, m);
+      heads.current?.setColorAt(i, c.set(FLOWER_COLORS[i % FLOWER_COLORS.length]));
+    });
+    if (grass.current) grass.current.instanceMatrix.needsUpdate = true;
+    if (heads.current) {
+      heads.current.instanceMatrix.needsUpdate = true;
+      if (heads.current.instanceColor) heads.current.instanceColor.needsUpdate = true;
+    }
+  }, [spots]);
+  return (
+    <>
+      <instancedMesh ref={grass} args={[undefined, undefined, spots.g.length]}>
+        <coneGeometry args={[0.12, 0.3, 4]} />
+        <Toon color="#5DBB63" />
+      </instancedMesh>
+      <instancedMesh ref={heads} args={[undefined, undefined, spots.f.length]}>
+        <sphereGeometry args={[0.13, 8, 6]} />
+        <meshToonMaterial />
+      </instancedMesh>
+    </>
+  );
+}
+
+function Clouds({ reduce }: { reduce: boolean }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    if (!g.current || reduce) return;
+    g.current.children.forEach((c, i) => {
+      c.position.x += dt * (0.4 + i * 0.1);
+      if (c.position.x > 45) c.position.x = -45;
+    });
+  });
+  return (
+    <group ref={g}>
+      {(
+        [
+          [-20, 14, -30],
+          [10, 16, -38],
+          [30, 13, -20],
+          [-35, 15, 5],
+        ] as [number, number, number][]
+      ).map((p, i) => (
+        <group key={i} position={p}>
+          {[
+            [0, 0, 0, 2.2],
+            [2, -0.3, 0.3, 1.6],
+            [-2, -0.4, 0, 1.5],
+            [0.8, 0.9, -0.2, 1.4],
+          ].map(([x, y, z, r], j) => (
+            <mesh key={j} position={[x, y, z]}>
+              <sphereGeometry args={[r, 14, 10]} />
+              <meshToonMaterial color="#ffffff" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Fireflies({ reduce }: { reduce: boolean }) {
+  const g = useRef<THREE.Group>(null);
+  const base = useMemo(() => {
+    const rnd = seeded(31);
+    return Array.from({ length: 26 }, () => [(rnd() - 0.5) * 44, 0.6 + rnd() * 1.4, (rnd() - 0.5) * 34] as [number, number, number]);
+  }, []);
+  useFrame(({ clock }) => {
+    if (!g.current || reduce) return;
+    const t = clock.elapsedTime;
+    g.current.children.forEach((c, i) => {
+      const [x, y, z] = base[i];
+      c.position.set(x + Math.sin(t * 0.7 + i) * 0.8, y + Math.sin(t * 1.3 + i * 2) * 0.4, z + Math.cos(t * 0.6 + i) * 0.8);
+      c.scale.setScalar(0.6 + Math.abs(Math.sin(t * 2 + i)) * 0.6);
+    });
+  });
+  return (
+    <group ref={g}>
+      {base.map((p, i) => (
+        <mesh key={i} position={p}>
+          <sphereGeometry args={[0.08, 6, 4]} />
+          <meshBasicMaterial color="#F6FF9E" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/* ---------- 펫(플레이어)·카메라·입력 ---------- */
+
+function Player() {
+  const pet = useAppStore((s) => s.pet);
+  const xp = useAppStore((s) => s.xp);
+  const look = usePetLook();
+  const g = useRef<THREE.Group>(null);
+  const shadow = useRef<THREE.Mesh>(null);
+  const setNear = useVillageUi((s) => s.setNear);
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.25);
+    const step = WALK_SPEED * dt;
+    const k = player.keys;
+    const kx = (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
+    const kz = (k.has("ArrowDown") || k.has("KeyS") ? 1 : 0) - (k.has("ArrowUp") || k.has("KeyW") ? 1 : 0);
+    const prev = player.pos;
+    if (kx || kz) {
+      player.path = [];
+      player.onArrive = null;
+      player.pos = stepDirection(player.pos, kx, kz, step);
+    } else if (player.path.length) {
+      let remain = step;
+      // 한 프레임에 여러 지점을 지나갈 수도 있다
+      while (remain > 0 && player.path.length) {
+        const wp = player.path[0];
+        const d = dist(player.pos, wp);
+        if (d <= remain) {
+          player.pos = wp;
+          player.path.shift();
+          remain -= d;
+        } else {
+          const t = remain / d;
+          const next: Vec2 = [player.pos[0] + (wp[0] - player.pos[0]) * t, player.pos[1] + (wp[1] - player.pos[1]) * t];
+          if (blocked(...next)) {
+            player.path = [];
+            break;
+          }
+          player.pos = next;
+          remain = 0;
+        }
+      }
+      if (!player.path.length) {
+        const cb = player.onArrive;
+        player.onArrive = null;
+        cb?.();
+      }
+    }
+    const dx = player.pos[0] - prev[0];
+    const dz = player.pos[1] - prev[1];
+    player.moving = Math.hypot(dx, dz) > 1e-4;
+    if (player.moving) {
+      const target = Math.atan2(dx, dz);
+      let diff = target - player.ry;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      player.ry += diff * Math.min(1, dt * 12);
+    }
+    if (g.current) {
+      g.current.position.set(player.pos[0], groundY(player.pos), player.pos[1]);
+      g.current.rotation.y = player.ry;
+    }
+    if (shadow.current) shadow.current.position.set(player.pos[0], groundY(player.pos) + 0.03, player.pos[1]);
+    const b = buildingAtDoor(player.pos);
+    setNear(!player.moving && b ? b.id : player.moving && b ? useVillageUi.getState().near : null);
+  });
+
+  if (!pet) return null;
+  return (
+    <>
+      <group ref={g} scale={1.5}>
+        <Pet3D species={pet.species} color={pet.color} stage={stageFromXp(xp)} look={look} isMoving={() => player.moving} />
+      </group>
+      <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.75, 24]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.12} />
+      </mesh>
+    </>
+  );
+}
+
+/** 다리 위에서는 살짝 올라간다 */
+function groundY([x, z]: Vec2) {
+  if (x > RIVER.bridge[0] - 0.4 && x < RIVER.bridge[1] + 0.4 && z > RIVER.z0 - 0.8 && z < RIVER.z1 + 0.8) {
+    const t = (z - (RIVER.z0 - 0.8)) / (RIVER.z1 - RIVER.z0 + 1.6);
+    return 0.18 + Math.sin(t * Math.PI) * 0.25;
+  }
+  return 0;
+}
+
+function TapMarker() {
+  const m = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const mk = player.marker;
+    if (!m.current) return;
+    if (!mk) {
+      m.current.visible = false;
+      return;
+    }
+    const age = (performance.now() - mk.at) / 600;
+    if (age > 1) {
+      player.marker = null;
+      m.current.visible = false;
+      return;
+    }
+    m.current.visible = true;
+    m.current.position.set(mk.pos[0], 0.05, mk.pos[1]);
+    m.current.scale.setScalar(0.6 + age * 0.8);
+    (m.current.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - age);
+  });
+  return (
+    <mesh ref={m} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+      <ringGeometry args={[0.35, 0.5, 28]} />
+      <meshBasicMaterial color="#ffffff" transparent opacity={0.8} />
+    </mesh>
+  );
+}
+
+function CameraRig() {
+  const look = useRef(new THREE.Vector3(player.pos[0], 0.8, player.pos[1]));
+  const first = useRef(true);
+  useFrame(({ camera, size }, dt) => {
+    // 세로 화면은 더 넓은 화각으로 조금 더 멀리서
+    const portrait = size.width / size.height < 0.8;
+    const far = portrait ? 1.35 : 1;
+    const cam = camera as THREE.PerspectiveCamera;
+    const fov = portrait ? 58 : 42;
+    if (cam.fov !== fov) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    const want = new THREE.Vector3(player.pos[0], 13 * far, player.pos[1] + 13.5 * far);
+    const lookAt = new THREE.Vector3(player.pos[0], 0.8, player.pos[1] - 1.2);
+    const k = first.current ? 1 : 1 - Math.exp(-dt * 4);
+    first.current = false;
+    camera.position.lerp(want, k);
+    look.current.lerp(lookAt, k);
+    camera.lookAt(look.current);
+  });
+  return null;
+}
+
+function Keyboard() {
+  useEffect(() => {
+    const codes = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"];
+    const down = (e: KeyboardEvent) => {
+      if (!codes.includes(e.code)) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      player.keys.add(e.code);
+      useVillageUi.getState().markWalked();
+    };
+    const up = (e: KeyboardEvent) => player.keys.delete(e.code);
+    const clear = () => player.keys.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+      clear();
+    };
+  }, []);
+  return null;
+}
