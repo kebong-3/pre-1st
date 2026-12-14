@@ -18,6 +18,9 @@ export default function Home() {
         <BigButton href="/play" color="bg-amber-300" className="min-h-20 justify-center text-3xl">
           <span aria-hidden>▶</span> 바로 시작하기
         </BigButton>
+        <BigButton href="/quest" color="bg-sky-200" className="min-h-20 justify-center">
+          <span aria-hidden>🔤</span> 한글·수·영어 놀이
+        </BigButton>
       </div>
       <footer className="mt-4 flex flex-col items-center gap-3 text-center text-base text-gray-600">
         <p className="rounded-2xl bg-white/70 px-4 py-3">
