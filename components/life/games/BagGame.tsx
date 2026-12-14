@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { SvgHint, inRect, useSvgDrag, type SvgDragInfo } from "../kit";
+import { SvgHint, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
@@ -35,27 +35,47 @@ const ZIP_X1 = 328;
 const ZIP_Y = 196;
 const DOOR: Rect = [18, 140, 112, 250];
 
+/** book: 큰 책(등 쪽), pcase: 필통, water: 옆 주머니 물건 */
 type NeedId = "book" | "pcase" | "water";
-type ToyId = "bear" | "game";
-type Thing = { kind: "need"; id: NeedId; emoji: string; label: string } | { kind: "toy"; id: ToyId; emoji: string; label: string };
+type Thing = { kind: "need"; id: NeedId; emoji: string; label: string } | { kind: "toy"; id: string; emoji: string; label: string };
 
-/** 3개씩만 보인다(알림장 물건과 장난감이 섞여 나온다) */
-const THINGS: Thing[] = [
-  { kind: "need", id: "book", emoji: "📕", label: "국어책" },
-  { kind: "toy", id: "bear", emoji: "🧸", label: "곰 인형" },
-  { kind: "need", id: "pcase", emoji: "✏️", label: "필통" },
-  { kind: "need", id: "water", emoji: "💧", label: "물통" },
-  { kind: "toy", id: "game", emoji: "🎮", label: "게임기" },
+/** 판마다 알림장 준비물이 조금씩 바뀐다(잘 읽는 아이도 알림장을 꼭 보게) */
+type Book = { emoji: string; label: string; short: string; fill: string; stroke: string };
+const BOOKS: Book[] = [
+  { emoji: "📕", label: "국어책", short: "국어", fill: "#FF6B6B", stroke: "#E03131" },
+  { emoji: "📘", label: "수학책", short: "수학", fill: "#4DABF7", stroke: "#1C7ED6" },
+  { emoji: "📗", label: "통합 교과서", short: "통합", fill: "#69DB7C", stroke: "#2F9E44" },
 ];
-const NOTE: { id: NeedId; emoji: string; label: string }[] = [
-  { id: "book", emoji: "📕", label: "국어책" },
-  { id: "pcase", emoji: "✏️", label: "필통" },
-  { id: "water", emoji: "💧", label: "물통" },
+type Side = { kind: "bottle" | "umbrella"; emoji: string; label: string; wrong: string };
+const SIDES: Side[] = [
+  { kind: "bottle", emoji: "💧", label: "물통", wrong: "물통은 옆 주머니에 넣으면 꺼내기 쉬워!" },
+  { kind: "umbrella", emoji: "☂️", label: "작은 우산", wrong: "작은 우산은 옆 주머니에 꽂아 두면 비 올 때 금방 꺼내!" },
 ];
-const WRONG_SPOT: Record<NeedId, string> = {
+const TOYS = [
+  { id: "bear", emoji: "🧸", label: "곰 인형" },
+  { id: "game", emoji: "🎮", label: "게임기" },
+  { id: "car", emoji: "🚗", label: "장난감 차" },
+  { id: "dino", emoji: "🦖", label: "공룡 인형" },
+];
+const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
+
+type Round = { book: Book; side: Side; note: { id: NeedId; emoji: string; label: string }[]; things: Thing[]; toyEmoji: Record<string, string> };
+function makeRound(): Round {
+  const book = pick(BOOKS);
+  const side = pick(SIDES);
+  const toys = shuffled(TOYS).slice(0, 2);
+  const note: Round["note"] = [
+    { id: "book", emoji: book.emoji, label: book.label },
+    { id: "pcase", emoji: "✏️", label: "필통" },
+    { id: "water", emoji: side.emoji, label: side.label },
+  ];
+  // 5개 중 장난감은 2개뿐이라 처음 보이는 3개에는 늘 준비물이 하나 이상 있다
+  const things = shuffled<Thing>([...note.map((n) => ({ kind: "need" as const, ...n })), ...toys.map((t) => ({ kind: "toy" as const, ...t }))]);
+  return { book, side, note, things, toyEmoji: Object.fromEntries(TOYS.map((t) => [t.id, t.emoji])) };
+}
+const WRONG_SPOT: Record<"book" | "pcase", string> = {
   book: "큰 책은 가방 안, 등 쪽에 넣어 볼까?",
   pcase: "필통은 가방 안에 쏙 넣어 볼까?",
-  water: "물통은 옆 주머니에 넣으면 꺼내기 쉬워!",
 };
 
 type Pencil = { id: number; sharp: boolean; inCase: boolean };
@@ -99,12 +119,14 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
     timers.current.push(setTimeout(fn, ms));
   };
 
+  const [round] = useState(makeRound);
+  const { note: NOTE, things: THINGS } = round;
   const [noteOpen, setNoteOpen] = useState(false);
   const [pencils, setPencils] = useState<Pencil[]>(PENCILS);
   const [sharpening, setSharpening] = useState<number | null>(null);
   const [eraser, setEraser] = useState(false);
   const [inBag, setInBag] = useState<Record<NeedId, boolean>>({ book: false, pcase: false, water: false });
-  const [shelf, setShelf] = useState<ToyId[]>([]);
+  const [shelf, setShelf] = useState<string[]>([]);
   const [zip, setZip] = useState(0);
   const [atDoor, setAtDoor] = useState(false);
   const [tries, setTries] = useState(0);
@@ -119,7 +141,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
     if (s !== 0 || noteOpen) return;
     setNoteOpen(true);
     playSfx("pop");
-    speak("내일 준비물은 국어책, 필통, 물통이에요.");
+    speak(`내일 준비물은 ${round.book.label}, 필통, ${round.side.label}이에요.`);
     flow.next(3200);
   };
 
@@ -190,7 +212,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
     if (z !== want) {
       playSfx("boing");
       setTries((n) => n + 1);
-      speak(WRONG_SPOT[t.id]);
+      speak(t.id === "water" ? round.side.wrong : WRONG_SPOT[t.id]);
       return;
     }
     const nb = { ...inBag, [t.id]: true };
@@ -245,7 +267,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
       flow.next();
     } else if (s === 3) {
       setInBag({ book: true, pcase: true, water: true });
-      setShelf(["bear", "game"]);
+      setShelf(THINGS.filter((t) => t.kind === "toy").map((t) => t.id));
       flow.next();
     } else if (s === 4) {
       setZip(1);
@@ -434,7 +456,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
               <g key={id} transform={`translate(${SHELF[0] + 50 + i * 70} 74)`}>
                 <motion.g initial={{ y: -60, scale: 0.4 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 11 }}>
                   <text textAnchor="middle" dominantBaseline="central" fontSize={44}>
-                    {id === "bear" ? "🧸" : "🎮"}
+                    {round.toyEmoji[id] ?? "🧸"}
                   </text>
                 </motion.g>
               </g>
@@ -445,7 +467,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
         {/* 3 알림장 물건 넣기 */}
         {s === 3 && (
           <>
-            <BagArt open zip={0} has={inBag} />
+            <BagArt open zip={0} has={inBag} round={round} />
             {visibleThings.map((t, i) => (
               <SvgDraggable key={t.id} svg={svg} x={SLOT_X} y={SLOT_Y[i]} label={t.label} onDrop={(pt) => dropThing(t, pt)}>
                 <rect x={-50} y={-42} width={100} height={84} rx={20} fill="#fff" stroke={t.kind === "need" ? "#FFE066" : "#E9ECEF"} strokeWidth={3} />
@@ -469,7 +491,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
         {/* 4 지퍼 */}
         {s === 4 && (
           <>
-            <BagArt open={false} zip={zip} has={inBag} />
+            <BagArt open={false} zip={zip} has={inBag} round={round} />
             <g {...zipDrag} role="slider" aria-label="지퍼 닫기" aria-valuenow={Math.round(zip * 100)}>
               <rect x={ZIP_X0 + zip * (ZIP_X1 - ZIP_X0) - 38} y={ZIP_Y - 36} width={76} height={80} fill="transparent" />
             </g>
@@ -499,7 +521,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
         )}
         {s === 5 && !atDoor && (
           <SvgDraggable svg={svg} x={0} y={0} label="책가방" onDrop={dropBag}>
-            <BagArt open={false} zip={1} has={inBag} />
+            <BagArt open={false} zip={1} has={inBag} round={round} />
             <rect x={170} y={130} width={222} height={272} fill="transparent" />
           </SvgDraggable>
         )}
@@ -507,7 +529,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
           <g transform="translate(76 338)">
             <motion.g initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12 }}>
               <g transform="scale(0.42) translate(-280 -295)">
-                <BagArt open={false} zip={1} has={inBag} />
+                <BagArt open={false} zip={1} has={inBag} round={round} />
               </g>
             </motion.g>
           </g>
@@ -652,7 +674,7 @@ function OpenCase({ pencils, eraser }: { pencils: number; eraser: boolean }) {
 }
 
 /** 책가방(앞에서 본 모습). open이면 안이 보이고, 아니면 지퍼가 zip만큼 닫혀 있다 */
-function BagArt({ open, zip, has }: { open: boolean; zip: number; has: Record<NeedId, boolean> }) {
+function BagArt({ open, zip, has, round }: { open: boolean; zip: number; has: Record<NeedId, boolean>; round: Round }) {
   const px = ZIP_X0 + zip * (ZIP_X1 - ZIP_X0);
   const showInside = open || zip < 1;
   return (
@@ -664,9 +686,9 @@ function BagArt({ open, zip, has }: { open: boolean; zip: number; has: Record<Ne
       {/* 안에 든 물건(등 쪽 큰 책, 앞쪽 필통) */}
       {showInside && has.book && (
         <motion.g initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-          <rect x={200} y={142} width={100} height={70} rx={6} fill="#FF6B6B" stroke="#E03131" strokeWidth={3} />
+          <rect x={200} y={142} width={100} height={70} rx={6} fill={round.book.fill} stroke={round.book.stroke} strokeWidth={3} />
           <text x={250} y={174} textAnchor="middle" fontSize={18} fill="#fff" fontFamily="var(--font-display)">
-            국어
+            {round.book.short}
           </text>
         </motion.g>
       )}
@@ -677,8 +699,15 @@ function BagArt({ open, zip, has }: { open: boolean; zip: number; has: Record<Ne
           </g>
         </motion.g>
       )}
-      {/* 물통(옆 주머니) */}
-      {has.water && (
+      {/* 옆 주머니: 물통 또는 작은 우산 */}
+      {has.water && round.side.kind === "umbrella" && (
+        <motion.g initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+          <rect x={358} y={232} width={14} height={92} rx={6} fill="#F783AC" stroke="#D6336C" strokeWidth={3} />
+          <path d="M365 232 C 365 218, 378 218, 378 228" fill="none" stroke="#D6336C" strokeWidth={4} strokeLinecap="round" />
+          <line x1={358} y1={262} x2={372} y2={262} stroke="#fff" strokeWidth={2} />
+        </motion.g>
+      )}
+      {has.water && round.side.kind === "bottle" && (
         <motion.g initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
           <rect x={348} y={256} width={34} height={70} rx={12} fill="#63E6BE" stroke="#20C997" strokeWidth={3} />
           <rect x={354} y={244} width={22} height={16} rx={5} fill="#fff" stroke="#20C997" strokeWidth={2} />

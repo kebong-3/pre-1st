@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Pet from "@/components/game/Pet";
 import { SpeakButton } from "@/components/ui";
-import { CAST } from "@/lib/cast";
+import { CAST, CHARACTERS } from "@/lib/cast";
 import type { LifeGame } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { stageFromXp } from "@/lib/pet";
@@ -14,8 +14,8 @@ import { useAppStore } from "@/lib/store";
 import { isSpeaking, speak, speakWhenFree, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { playBgm } from "@/lib/bgm";
 import { usePetLook } from "@/components/game/usePetLook";
-import { Burst } from "./kit";
-import { storyReturnFor } from "@/lib/story";
+import { Burst, HintDelayScale } from "./kit";
+import { POPO_AFTER, metPopo, storyReturnFor } from "@/lib/story";
 
 /** 단계 진행: 다음 단계로 넘어가기 전에 칭찬을 잠깐 보여 준다(연타해도 한 번만) */
 export function useLifeSteps(game: LifeGame) {
@@ -75,6 +75,8 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
   const [phase, setPhase] = useState<"intro" | "play">("intro");
   const [helping, setHelping] = useState(false);
   const [helps, setHelps] = useState(0);
+  // 이미 해 본 놀이면 도움 손가락을 늦게(처음 들어올 때 값으로 고정: 끝나고 기록이 바뀌어도 그대로)
+  const [replay] = useState(() => (useAppStore.getState().lifeDone[game.id] ?? 0) > 0);
   const teacher = CAST.teacher;
   const say = phase === "intro" ? `${game.intro} ${game.calm}` : flow.finished ? "" : game.steps[flow.step].say;
 
@@ -141,7 +143,9 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
         <>
           {/* 장면 */}
           <div className={`relative mx-auto min-h-0 w-full max-w-lg flex-1 ${helping ? "pointer-events-none" : ""}`}>
-            <div className="absolute inset-0">{children}</div>
+            <HintDelayScale.Provider value={replay ? 2 : 1}>
+              <div className="absolute inset-0">{children}</div>
+            </HintDelayScale.Provider>
           </div>
 
           {/* 칭찬 */}
@@ -206,6 +210,7 @@ function BackButton() {
 
 function Intro({ game, onStart }: { game: LifeGame; onStart: () => void }) {
   const teacher = CAST.teacher;
+  const [popo] = useState(() => metPopo(useAppStore.getState().chapterDone));
   const text = `${game.intro} ${game.calm}`;
   // 들어오자마자 읽어 준다(앞 화면에서 이미 눌렀으므로 소리가 난다)
   useEffect(() => speakWhenFree(toSpeakable(text), 1500), [text]);
@@ -224,6 +229,7 @@ function Intro({ game, onStart }: { game: LifeGame; onStart: () => void }) {
         </p>
         <SpeakButton text={text} />
       </div>
+      {popo && <PopoSays text="나도 옆에서 보고 따라 해 볼게!" />}
       <button
         type="button"
         onClick={() => {
@@ -248,6 +254,8 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
   const [first, setFirst] = useState<boolean | null>(null);
   const [tip, setTip] = useState(false);
   const saved = useRef(false);
+  // 놀이를 마치기 전 기록으로 판단(1장 책가방을 끝낸 순간엔 아직 포포를 안 만났다)
+  const [popoLine] = useState(() => (metPopo(useAppStore.getState().chapterDone) ? POPO_AFTER[game.id] : undefined));
   const lines = [
     game.done,
     helps === 0
@@ -264,7 +272,15 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
     advanceStory(`play:${game.id}`);
     playSfx("sparkle");
     playBgm("celebrate");
-    return speakWhenFree(toSpeakable(lines.join(" ")));
+    const cancels = [speakWhenFree(toSpeakable(lines.join(" ")))];
+    // 포포 말은 칭찬을 다 읽은 뒤에
+    const t = setTimeout(() => {
+      if (popoLine) cancels.push(speakWhenFree(`포포: ${popoLine}`, 15000));
+    }, 800);
+    return () => {
+      clearTimeout(t);
+      cancels.forEach((c) => c());
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -283,6 +299,7 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
           <SpeakButton text={lines.join(" ")} />
         </div>
       </div>
+      {popoLine && <PopoSays text={popoLine} delay={1.2} />}
       {first && (
         <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 300, damping: 10, delay: 0.3 }} className="flex items-center gap-3 rounded-3xl bg-gradient-to-b from-amber-100 to-yellow-200 px-5 py-3 shadow">
           <span className="text-5xl">{game.sticker.emoji}</span>
@@ -313,3 +330,19 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
     </main>
   );
 }
+
+/** 포포가 옆에서 한마디(이야기에서 만난 뒤에만) */
+function PopoSays({ text, delay = 0.4 }: { text: string; delay?: number }) {
+  const c = CHARACTERS.popo;
+  return (
+    <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay, type: "spring", stiffness: 260, damping: 16 }} className="flex w-full items-center gap-2">
+      <Pet color={c.color} species={c.species} stage={2} look={c.look} size={64} animate mood="cheer" />
+      <p className="font-display flex-1 rounded-3xl rounded-bl-md bg-yellow-50 px-4 py-2 text-lg leading-snug text-amber-800 shadow">
+        <span className="text-sm text-amber-600">{c.name}</span>
+        <br />
+        {text}
+      </p>
+    </motion.div>
+  );
+}
+

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { CHARACTERS } from "@/lib/cast";
 import { LIFE_GAMES, LIFE_IDS } from "@/lib/life";
-import { CHAPTERS, npcBuilding, stepKey, storyPos, storyReturnFor, villageFlags } from "@/lib/story";
+import { CHAPTERS, POPO_AFTER, metPopo, npcBuilding, stepKey, storyPos, storyReturnFor, villageFlags } from "@/lib/story";
 import { sanitizePersisted, useAppStore } from "@/lib/store";
 import { BUILDING_BY_ID } from "@/lib/village";
 
@@ -111,4 +111,13 @@ describe("이야기 진행(저장소)", () => {
     const all = CHAPTERS.flatMap((c) => c.steps.flatMap((st) => (st.type === "talk" ? st.lines.map((l) => l.text) : [])));
     for (const t of all) expect(t).not.toMatch(/손 드니까 차가/);
   });
+
+  it("포포는 1장을 끝낸 뒤에만 미니게임에 나오고, 놀이마다 한마디가 있다", () => {
+    expect(metPopo([])).toBe(false);
+    expect(metPopo(["ch1"])).toBe(true);
+    for (const id of LIFE_IDS) expect(POPO_AFTER[id], id).toBeTruthy();
+    const banned = ["틀렸", "빨리", "바보", "창피", "1등", "보다 낫"];
+    for (const t of Object.values(POPO_AFTER)) for (const w of banned) expect(t).not.toContain(w);
+  });
 });
+

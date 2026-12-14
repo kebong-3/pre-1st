@@ -8,7 +8,13 @@
  */
 
 import { motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+/**
+ * 도움 손가락이 나오기까지 기다리는 시간 배율.
+ * 이미 해 본 놀이는 2배로 늦게 나와서 스스로 먼저 해 볼 시간을 준다(LifeShell이 넣어 준다).
+ */
+export const HintDelayScale = createContext(1);
 import { playSfx } from "@/lib/sfx";
 
 /* ---------------- 끌어다 놓기 ---------------- */
@@ -356,11 +362,12 @@ export function RubArea({
 export function HintHand({ from, to, delay = 6, resetKey }: { from: [number, number]; to?: [number, number]; delay?: number; resetKey?: unknown }) {
   const reduce = useReducedMotion();
   const k = String(resetKey);
+  const wait = delay * useContext(HintDelayScale);
   const [shownFor, setShownFor] = useState<string | null>(null);
   useEffect(() => {
-    const t = setTimeout(() => setShownFor(k), delay * 1000);
+    const t = setTimeout(() => setShownFor(k), wait * 1000);
     return () => clearTimeout(t);
-  }, [delay, k]);
+  }, [wait, k]);
   const show = shownFor === k;
   if (!show) return null;
   const [fx, fy] = from;
@@ -491,11 +498,12 @@ export function inRect(p: { x: number; y: number }, r: [number, number, number, 
 export function SvgHint({ from, to, delay = 6, resetKey }: { from: [number, number]; to?: [number, number]; delay?: number; resetKey?: unknown }) {
   const reduce = useReducedMotion();
   const k = String(resetKey);
+  const wait = delay * useContext(HintDelayScale);
   const [shownFor, setShownFor] = useState<string | null>(null);
   useEffect(() => {
-    const t = setTimeout(() => setShownFor(k), delay * 1000);
+    const t = setTimeout(() => setShownFor(k), wait * 1000);
     return () => clearTimeout(t);
-  }, [delay, k]);
+  }, [wait, k]);
   const show = shownFor === k;
   if (!show) return null;
   const [fx, fy] = from;

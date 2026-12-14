@@ -415,3 +415,23 @@ export function npcBuilding(id: CastId, pos: StoryPos): BuildingId | null {
   if (id === "nuri" && pos.leaves >= 2) return "school";
   return NPC_HOME[id];
 }
+
+/* ---------- 미니게임 속 포포 ---------- */
+
+/** 포포를 이미 만났는지: 1장은 포포와 대화하면 끝나므로, 끝낸 장이 하나라도 있으면 만난 것 */
+export function metPopo(chapterDone: string[]): boolean {
+  return chapterDone.length > 0;
+}
+
+/** 놀이를 마치면 포포가 따라 배운 한마디(아이가 '가르쳐 주는 사람'이 된다) */
+export const POPO_AFTER: Record<string, string> = {
+  milk: "우유 여는 곳, 나도 찾았어! 날개 펴고 꾹! 삐약!",
+  shoes: "왼발 오른발, 나도 맞춰 신어 볼게!",
+  bag: "알림장 보고 챙기는 거, 나도 따라 했어!",
+  lunch: "'조금만 주세요', 나도 말해 볼래!",
+  handwash: "손가락 사이도 뽀득뽀득, 나도 해 볼게!",
+  crosswalk: "멈추고, 보고, 손 들고, 걷기! 나도 기억할게.",
+  locker: "큰 책은 큰 자리! 내 서랍도 정리해 볼래.",
+  raisehand: "나도 다음엔 손 들고 말해 볼게. 용기 삐약!",
+};
+
