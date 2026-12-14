@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
 import GameShell from "@/components/game/GameShell";
 import RewardPanel from "@/components/game/RewardPanel";
@@ -62,6 +62,20 @@ export default function QuestClient() {
     });
     window.scrollTo({ top: 0 });
   };
+
+  // 추천에서 /quest#math 처럼 들어오면 바로 그 놀이를 시작
+  useEffect(() => {
+    if (!hydrated) return;
+    const s = window.location.hash.slice(1);
+    if (!(SUBJECT_PAGES.flat() as string[]).includes(s)) return;
+    const id = requestAnimationFrame(() => {
+      window.history.replaceState(null, "", window.location.pathname);
+      start(s as Subject);
+    });
+    return () => cancelAnimationFrame(id);
+    // start는 매 렌더 새로 만들어지지만 들어올 때 한 번만 실행하면 된다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   const record = (attempt: Attempt) => {
     setView((v) => (v.screen === "question" && !v.solved ? { ...v, solved: true, attempts: [...v.attempts, attempt] } : v));

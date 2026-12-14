@@ -69,7 +69,7 @@ function Gate({ onPass }: { onPass: () => void }) {
 
 const NAV = [
   { href: "/parent", label: "홈" },
-  { href: "/parent/report", label: "오늘 리포트" },
+  { href: "/parent/report", label: "리포트" },
   { href: "/parent/checklist", label: "체크리스트" },
   { href: "/parent/profile", label: "아이 설정" },
 ];

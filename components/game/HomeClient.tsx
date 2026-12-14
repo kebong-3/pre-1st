@@ -4,6 +4,7 @@ import { usePetLook } from "@/components/game/usePetLook";
 
 import Link from "next/link";
 import MoodCheckin from "@/components/feelings/MoodCheckin";
+import TodayPicks from "@/components/game/TodayPicks";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import GameShell from "./GameShell";
@@ -222,6 +223,8 @@ function PetHome() {
           <span className="font-display text-2xl text-outline">자유 교실</span>
         </Link>
       </div>
+
+      {stage > 0 && <TodayPicks petName={pet.name} />}
 
       {/* 오늘의 퀘스트 */}
       <section className="glass mt-5 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import WeeklyReport from "@/components/parent/WeeklyReport";
 import { checklist, radioEpisodes, scenarioById, SUBJECT_META } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
 import { lastDays } from "@/lib/pet";
 import { recentRadioIds } from "@/lib/radio";
-import { useAppStore, type Activity, type Mood, type MoodEntry } from "@/lib/store";
+import MoodWeek from "@/components/parent/MoodWeek";
+import { useAppStore, type Activity } from "@/lib/store";
 import type { Subject } from "@/lib/schema";
 
 function isSameLocalDay(iso: string, now: Date) {
@@ -15,6 +17,37 @@ function isSameLocalDay(iso: string, now: Date) {
 }
 
 export default function ReportView() {
+  const [tab, setTab] = useState<"today" | "week">("today");
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2 print:hidden" role="tablist" aria-label="리포트 기간">
+        {(
+          [
+            ["today", "오늘"],
+            ["week", "이번 주"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={`min-h-14 flex-1 rounded-2xl text-lg font-bold ${tab === k ? "bg-amber-300 text-stone-900" : "bg-white text-stone-600 shadow-sm"}`}
+          >
+            {label}
+          </button>
+        ))}
+        <button type="button" onClick={() => window.print()} className="min-h-14 rounded-2xl bg-white px-4 text-lg shadow-sm" aria-label="인쇄하기">
+          🖨️
+        </button>
+      </div>
+      {tab === "today" ? <TodayReport /> : <WeeklyReport />}
+    </div>
+  );
+}
+
+function TodayReport() {
   const activity = useAppStore((s) => s.activity);
   const progress = useAppStore((s) => s.progress);
   const profile = useAppStore((s) => s.profile);
@@ -63,7 +96,7 @@ export default function ReportView() {
       )}
 
       {report.scenarios.length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold">오늘 해 본 이야기</h2>
           <ul className="mt-2 flex flex-wrap gap-2">
             {report.scenarios.map((s) => (
@@ -76,7 +109,7 @@ export default function ReportView() {
       )}
 
       {report.scenarios.length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold">🏠 집에서 이렇게 해 보세요</h2>
           <ul className="mt-2 flex flex-col gap-3">
             {report.scenarios.slice(0, 3).map((s) => (
@@ -90,7 +123,7 @@ export default function ReportView() {
       )}
 
       {Object.keys(report.questCounts).length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold">오늘의 한글·수·영어 놀이</h2>
           <ul className="mt-2 flex flex-wrap gap-2">
             {(Object.entries(report.questCounts) as [Subject, number][]).map(([s, n]) => (
@@ -107,7 +140,7 @@ export default function ReportView() {
 
       <MoodWeek moods={moods} />
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">입학 준비 체크리스트</h2>
           <Link href="/parent/checklist" className="inline-flex min-h-14 items-center text-sm underline underline-offset-4">
@@ -131,7 +164,7 @@ function RadioQuestions({ activity }: { activity: Activity[] }) {
   const eps = ids.map((id) => radioEpisodes.find((e) => e.id === id)).filter((e): e is NonNullable<typeof e> => Boolean(e)).slice(0, 3);
   if (eps.length === 0) return null;
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="text-lg font-bold">📻 펫 라디오에서 들은 이야기</h2>
       <ul className="mt-2 flex flex-col gap-3">
         {eps.map((e) => (
@@ -152,36 +185,7 @@ function RadioQuestions({ activity }: { activity: Activity[] }) {
   );
 }
 
-const MOOD_ICON: Record<Mood, string> = { good: "😊", okay: "😐", worried: "😟" };
-
-/** 최근 7일 기분: 아이 화면에는 보이지 않고 여기서만 */
-export function MoodWeek({ moods }: { moods: MoodEntry[] }) {
-  const days = lastDays(7);
-  const byDate = new Map(moods.map((m) => [m.date, m.mood]));
-  const worried = days.filter((d) => byDate.get(d) === "worried").length;
-  return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="text-lg font-bold">최근 7일 기분</h2>
-      <ol className="mt-2 grid grid-cols-7 gap-1 text-center">
-        {days.map((d) => (
-          <li key={d} className="flex flex-col items-center rounded-xl bg-stone-50 py-1">
-            <span className="text-xs text-stone-500">{Number(d.slice(8))}일</span>
-            <span className="text-2xl" aria-label={byDate.get(d) ?? "기록 없음"}>
-              {byDate.has(d) ? MOOD_ICON[byDate.get(d)!] : "·"}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 text-sm text-stone-600">
-        {worried > 0
-          ? "\"걱정돼요\"를 고른 날이 있어요. 캐묻기보다 \"오늘 어떤 순간이 제일 괜찮았어?\"처럼 편한 질문으로 이야기를 열어 주세요."
-          : "기분 기록은 아이 화면에는 보이지 않아요. 대화의 실마리로만 써 주세요."}
-      </p>
-    </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
+export function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-white p-3 text-center shadow-sm">
       <dt className="text-sm text-stone-600">{label}</dt>

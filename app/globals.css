@@ -37,6 +37,8 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
   .checklist-phase { break-inside: auto; }
   .checklist-item { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; padding: 8px 10px; opacity: 1; }
   .checklist-item input[type="checkbox"] { width: 14pt; height: 14pt; }
+  .report-card { box-shadow: none !important; border: 1px solid #ccc; break-inside: avoid; }
+  a[href]::after { content: none; }
 }
 
 /* ===== 게임 애니메이션 ===== */
