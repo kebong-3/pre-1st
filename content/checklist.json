@@ -1,0 +1,7 @@
+[
+  { "id": "cl-sleep-rhythm", "phase": "d-90", "category": "self-care", "title": "아침 8시 전에 일어나는 수면 리듬 만들기", "why": "등교 시간에 맞춰 몸이 미리 깨어 있으면 아침이 덜 바쁘고 아이 기분도 편해요.", "howTo": "매주 15분씩 잠자리·기상 시간을 앞당겨 보세요. 아침 햇빛을 함께 쬐면 리듬이 빨리 잡혀요." },
+  { "id": "cl-toilet-alone", "phase": "d-60", "category": "self-care", "title": "학교식 화장실 혼자 쓰기", "why": "학교에서는 혼자 볼일을 보고 뒤처리까지 하게 돼요. 미리 해 보면 참지 않고 편하게 갈 수 있어요.", "howTo": "외출할 때 공중화장실에서 문 잠그기, 휴지 쓰기, 물 내리기, 손 씻기를 함께 순서대로 해 보세요.", "linkedScenarioId": "toilet-ask", "conditions": [{ "field": "selfCare.toiletAlone", "equals": false }] },
+  { "id": "cl-milk-carton", "phase": "d-30", "category": "self-care", "title": "우유갑 혼자 열기", "why": "급식·간식 시간에 자주 나와요. 혼자 열 수 있으면 먹는 시간이 즐거워져요.", "howTo": "빈 우유갑으로 '날개 젖히기 → 가운데 밀기'를 하루 한 번 놀이처럼 해 보세요.", "linkedScenarioId": "lunch-milk" },
+  { "id": "cl-name-label", "phase": "d-7", "category": "supplies", "title": "학용품·실내화에 이름표 붙이기", "why": "교실에는 비슷한 물건이 많아요. 이름이 있으면 잃어버려도 쉽게 찾아요.", "howTo": "연필 한 자루까지 이름 스티커를 붙이고, 아이가 자기 이름표를 알아볼 수 있게 함께 붙여 보세요.", "linkedScenarioId": "morning-shoes" },
+  { "id": "cl-notice-book", "phase": "first-week", "category": "classroom", "title": "알림장 함께 확인하는 습관", "why": "준비물과 안내가 알림장으로 와요. 매일 같은 시간에 보면 아이도 스스로 챙기는 힘이 생겨요.", "howTo": "저녁 먹고 나서 '알림장 시간'을 정해 아이가 가방에서 꺼내 보여 주게 해 보세요." }
+]

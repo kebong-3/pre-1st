@@ -1,0 +1,42 @@
+[
+  {
+    "id": "morning-shoes",
+    "title": "실내화로 갈아신기",
+    "category": "morning",
+    "situation": "학교 현관에 도착했어. 친구들이 신발을 벗고 있어. 너는 어떻게 할까?",
+    "choices": [
+      { "id": "a", "label": "실내화로 갈아신고 신발은 신발장에 넣어요", "feedback": "좋아! 신발장에 내 신발을 넣으니 현관이 깔끔해. 이제 교실로 출발!", "isRecommended": true },
+      { "id": "b", "label": "운동화를 신은 채로 교실에 들어가요", "feedback": "그러면 교실 바닥에 흙 발자국이 생겨. 현관으로 돌아가서 갈아신어 볼까?", "isRecommended": false }
+    ],
+    "skillTags": ["실내화", "정리"],
+    "parentTip": "현관에서 신발을 벗어 가지런히 놓고 실내화를 신는 연습을 해 보세요. 실내화 안쪽에 아이만 아는 그림 스티커를 붙여 두면 찾기 쉬워요.",
+    "difficulty": 1
+  },
+  {
+    "id": "lunch-milk",
+    "title": "우유갑 열기",
+    "category": "lunch",
+    "situation": "급식 시간에 우유가 나왔어. 우유갑 입구가 꽉 닫혀 있어서 잘 안 열려.",
+    "choices": [
+      { "id": "a", "label": "양쪽 날개를 뒤로 젖히고 가운데를 앞으로 밀어요", "feedback": "짜잔! 입구가 '뿅' 하고 열렸어. 손가락이 기억했네!", "isRecommended": true },
+      { "id": "b", "label": "손을 들고 '도와주세요' 하고 말해요", "feedback": "선생님이 열어 주시면서 방법도 알려 주셨어. 다음엔 혼자 해 볼 수 있겠다!", "isRecommended": false },
+      { "id": "c", "label": "입으로 뜯어 봐요", "feedback": "입구가 찢어져서 우유가 옷에 흘렀어. 손으로 여는 방법을 다시 해 볼까?", "isRecommended": false }
+    ],
+    "skillTags": ["우유갑", "급식", "도움 요청"],
+    "parentTip": "빈 우유갑을 여러 개 모아 두고 '날개 젖히기 → 가운데 밀기'를 놀이처럼 연습해 보세요. 처음엔 입구를 살짝 벌려 두면 성공 경험을 쌓기 좋아요.",
+    "difficulty": 2
+  },
+  {
+    "id": "toilet-ask",
+    "title": "수업 중에 화장실이 가고 싶어",
+    "category": "toilet",
+    "situation": "수업 시간인데 갑자기 쉬가 마려워. 쉬는 시간까지 아직 많이 남았어.",
+    "choices": [
+      { "id": "a", "label": "손을 들고 '화장실 다녀와도 돼요?' 하고 물어요", "feedback": "선생님이 '그럼, 다녀와' 하고 웃어 주셨어. 몸이 편해지니 수업도 즐거워!", "isRecommended": true },
+      { "id": "b", "label": "꾹 참고 가만히 앉아 있어요", "feedback": "배가 점점 불편해서 선생님 말씀이 잘 안 들려. 손을 들고 말해 볼까?", "isRecommended": false }
+    ],
+    "skillTags": ["화장실", "도움 요청", "말하기"],
+    "parentTip": "'화장실 다녀와도 돼요?'를 집에서 역할놀이로 연습해 보세요. 수업 중에 말해도 괜찮다는 걸 미리 알려 주면 참는 일이 줄어요.",
+    "difficulty": 1
+  }
+]

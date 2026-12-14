@@ -1,8 +1,8 @@
 # PROGRESS.md
 
 ## 현재 상태
-- 완료된 마지막 단계: 1단계
-- 다음 할 일: 2단계 — 데이터 스키마와 샘플 콘텐츠
+- 완료된 마지막 단계: 2단계
+- 다음 할 일: 3단계 — 시나리오 콘텐츠 20개
 
 ## 단계 체크리스트
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 0 | 프로젝트 맥락 고정 | CLAUDE.md·PROGRESS.md 작성, git 첫 커밋 | ✅ |
 | 1 | 프로젝트 스캐폴딩 | Next.js+TS+Tailwind, zustand·zod 설치, 폴더 구조, `npm run build` 성공 | ✅ |
-| 2 | 데이터 스키마와 샘플 콘텐츠 | `lib/schema.ts` 5개 타입, 샘플 콘텐츠, Vitest 스키마 테스트 통과 | ⬜ |
+| 2 | 데이터 스키마와 샘플 콘텐츠 | `lib/schema.ts` 5개 타입, 샘플 콘텐츠, Vitest 스키마 테스트 통과 | ✅ |
 | 3 | 시나리오 콘텐츠 20개 | 카테고리 배분 준수, conditions 3개 이상, 테스트 통과 | ⬜ |
 | 4 | 교과 문항 90개 | 과목·스킬별 10개씩, level 1:2:1, answerIndex 분산, 테스트 통과 | ⬜ |
 | 5 | 아이 모드 화면 | `/`, `/play`, 읽어주기, 진행 저장, build 성공 | ⬜ |
@@ -27,3 +27,8 @@
 - Next.js 16(App Router) + TypeScript + Tailwind 4 스캐폴딩, zustand·zod·vitest 설치
 - 폴더: app/, components/, content/, lib/, docs/ (Node 26 환경이라 @types/node ^24로 맞춤)
 - 기본 레이아웃(lang=ko, 시스템 한글 폰트), `npm run build` 성공
+
+### 2단계
+- `lib/schema.ts`: OptionProfile·Scenario·QuestItem·ChecklistItem·Progress Zod 스키마와 타입 (조건 필드는 `selfCare.toiletAlone`처럼 점 경로)
+- 샘플 콘텐츠: 시나리오 3, 과목별 문항 3, 체크리스트 5
+- `tests/content.test.ts`: 스키마·id 중복·참조 무결성 검사, `npm test` 통과
