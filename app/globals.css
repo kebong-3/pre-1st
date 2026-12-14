@@ -16,3 +16,16 @@ body {
   font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   font-size: 1.25rem;
 }
+
+@keyframes star-pop {
+  0% { transform: scale(0.2) rotate(-30deg); opacity: 0; }
+  60% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+.star-pop { animation: star-pop 0.7s ease-out both; display: inline-block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .star-pop { animation: none; }
+}
+
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
