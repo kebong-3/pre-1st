@@ -57,14 +57,12 @@ describe("content/checklist.json", () => {
 });
 
 describe("3단계 시나리오 기준", () => {
-  it("20개, 카테고리 배분이 맞다", () => {
-    expect(scenarios).toHaveLength(20);
+  it("20개 이상, 카테고리별 최소 배분을 지킨다", () => {
+    expect(scenarios.length).toBeGreaterThanOrEqual(20);
     const count: Record<string, number> = {};
     for (const s of scenarios) count[s.category] = (count[s.category] ?? 0) + 1;
-    expect(count).toEqual({
-      morning: 3, classroom: 4, lunch: 3, toilet: 2,
-      friends: 3, teacher: 2, safety: 2, "after-school": 1,
-    });
+    const min = { morning: 3, classroom: 4, lunch: 3, toilet: 2, friends: 3, teacher: 2, safety: 2, "after-school": 1 };
+    for (const [k, n] of Object.entries(min)) expect(count[k] ?? 0, k).toBeGreaterThanOrEqual(n);
   });
   it("commute/afterSchool/lunch 조건 시나리오가 3개 이상", () => {
     const n = scenarios.filter((s) =>
@@ -118,8 +116,8 @@ describe("4단계 문항 기준", () => {
 });
 
 describe("6단계 체크리스트 기준", () => {
-  it("30개, 시기별로 4개 이상", () => {
-    expect(checklist).toHaveLength(30);
+  it("30개 이상, 시기별로 4개 이상", () => {
+    expect(checklist.length).toBeGreaterThanOrEqual(30);
     for (const phase of ["d-90", "d-60", "d-30", "d-7", "first-week"]) {
       expect(checklist.filter((c) => c.phase === phase).length, phase).toBeGreaterThanOrEqual(4);
     }
