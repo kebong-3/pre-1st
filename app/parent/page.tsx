@@ -2,7 +2,7 @@ import Link from "next/link";
 import ParentPetCard from "@/components/parent/ParentPetCard";
 
 const MENU = [
-  { href: "/parent/report", emoji: "📋", title: "오늘 리포트", desc: "오늘 아이가 해 본 것과 집에서 해 볼 팁을 30초 안에" },
+  { href: "/parent/report", emoji: "📋", title: "리포트", desc: "오늘·이번 주 해 본 것, 기분 흐름, 대화 질문과 다음 주 준비" },
   { href: "/parent/checklist", emoji: "✅", title: "입학 준비 체크리스트", desc: "시기별로 하나씩, 인쇄도 할 수 있어요" },
   { href: "/parent/profile", emoji: "⚙️", title: "아이 설정", desc: "등하교·방과 후·생활 자립 정도를 1분 만에" },
 ];

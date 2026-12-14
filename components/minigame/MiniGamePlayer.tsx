@@ -33,6 +33,7 @@ function Player({ game, onSolved, nextLabel = "다음 ▶", onNext }: Props) {
   const [solved, setSolved] = useState(false);
   const [showRetry, setShowRetry] = useState(false);
   const doneRef = useRef(false);
+  const nextRef = useRef(false);
 
   const miss = () => {
     stopSpeaking();
@@ -78,7 +79,16 @@ function Player({ game, onSolved, nextLabel = "다음 ▶", onNext }: Props) {
             />
           </Card>
           {onNext && (
-            <BigButton color="bg-amber-300" onClick={onNext} className="justify-center">
+            <BigButton
+              color="bg-amber-300"
+              onClick={() => {
+                // 연타해도 한 번만 넘어간다
+                if (nextRef.current) return;
+                nextRef.current = true;
+                onNext();
+              }}
+              className="justify-center"
+            >
               {nextLabel}
             </BigButton>
           )}

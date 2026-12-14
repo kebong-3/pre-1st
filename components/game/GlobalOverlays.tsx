@@ -1,9 +1,10 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import { usePathname } from "next/navigation";
 import { usePetLook } from "@/components/game/usePetLook";
 import { newlyEarnedAtStage } from "@/lib/decor";
-
-import { AnimatePresence, motion } from "motion/react";
+import { stopSpeaking } from "@/lib/tts";
 import { useEffect, useMemo, useState } from "react";
 import Pet from "./Pet";
 import { SpeakButton } from "@/components/ui";
@@ -13,13 +14,23 @@ import { useAppStore, useHydrated } from "@/lib/store";
 
 export default function GlobalOverlays() {
   const hydrated = useHydrated();
-  if (!hydrated) return null;
+  if (!hydrated) return <StopSpeechOnRouteChange />;
   return (
     <>
+      <StopSpeechOnRouteChange />
       <XpToast />
       <EvolutionOverlay />
     </>
   );
+}
+
+/** 화면이 바뀌면 읽어 주던 소리를 멈춘다(모든 화면 공통) */
+function StopSpeechOnRouteChange() {
+  const pathname = usePathname();
+  useEffect(() => {
+    stopSpeaking();
+  }, [pathname]);
+  return null;
 }
 
 function XpToast() {

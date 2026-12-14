@@ -20,6 +20,7 @@ function Inner({ scenario, nextLabel, onNext }: { scenario: Scenario; nextLabel:
   const order = useMemo(() => shuffle(scenario.choices).slice(0, 3), [scenario]);
   const [picked, setPicked] = useState<ScenarioChoice | null>(null);
   const lock = useRef(false);
+  const nextRef = useRef(false);
 
   const choose = (c: ScenarioChoice) => {
     if (lock.current) return;
@@ -65,7 +66,15 @@ function Inner({ scenario, nextLabel, onNext }: { scenario: Scenario; nextLabel:
         <Speakable text={picked.feedback} className="text-2xl font-semibold leading-relaxed" />
       </Card>
       {picked.isRecommended ? (
-        <BigButton color="bg-amber-300" onClick={onNext} className="justify-center">
+        <BigButton
+          color="bg-amber-300"
+          onClick={() => {
+            if (nextRef.current) return;
+            nextRef.current = true;
+            onNext();
+          }}
+          className="justify-center"
+        >
           {nextLabel}
         </BigButton>
       ) : (

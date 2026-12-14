@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import GameShell from "@/components/game/GameShell";
 import Pet from "@/components/game/Pet";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
@@ -29,6 +29,8 @@ export default function DayClient() {
   const saveDayProgress = useAppStore((s) => s.saveDayProgress);
   const completeDay = useAppStore((s) => s.completeDay);
   const [view, setView] = useState<View>({ screen: "intro" });
+  /** 같은 장면에서 "다음"이 두 번 불려도 한 번만 처리(완주 도장 중복 방지) */
+  const advanced = useRef(-1);
 
   useLayoutEffect(
     () => () => {
@@ -50,6 +52,7 @@ export default function DayClient() {
   const stage = stageFromXp(xp);
 
   const goTo = (index: number) => {
+    advanced.current = -1;
     stopSpeaking();
     saveDayProgress({ dayId: FLOW.id, sceneId: scenes[index].id });
     setView({ screen: "scene", index });
@@ -57,6 +60,8 @@ export default function DayClient() {
   };
 
   const next = (index: number) => {
+    if (advanced.current === index) return;
+    advanced.current = index;
     if (index + 1 < scenes.length) {
       goTo(index + 1);
       return;

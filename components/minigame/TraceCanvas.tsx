@@ -12,7 +12,8 @@ const ENOUGH = 0.7;
  */
 export default function TraceCanvas({ glyph, done, onDone }: { glyph: string; done: boolean; onDone: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef<{ x: number; y: number } | null>(null);
+  /** 지금 긋고 있는 손가락 하나만 따라간다(다른 손가락은 무시) */
+  const drawing = useRef<{ x: number; y: number; id: number } | null>(null);
   const [length, setLength] = useState(0);
   const [size, setSize] = useState(280);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -38,16 +39,16 @@ export default function TraceCanvas({ glyph, done, onDone }: { glyph: string; do
   };
 
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (done || (drawing.current && !e.isPrimary)) return;
+    if (done || drawing.current) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // 일부 브라우저·합성 이벤트에서는 캡처 불가: 그려지는 데는 문제없음
     }
-    drawing.current = pos(e);
+    drawing.current = { ...pos(e), id: e.pointerId };
   };
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current || !e.isPrimary) return;
+    if (!drawing.current || e.pointerId !== drawing.current.id) return;
     const ctx = canvasRef.current?.getContext("2d");
     const p = pos(e);
     if (ctx) {
@@ -62,10 +63,10 @@ export default function TraceCanvas({ glyph, done, onDone }: { glyph: string; do
     }
     const d = Math.hypot(p.x - drawing.current.x, p.y - drawing.current.y);
     setLength((l) => l + d);
-    drawing.current = p;
+    drawing.current = { ...p, id: e.pointerId };
   };
-  const onUp = () => {
-    drawing.current = null;
+  const onUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (drawing.current && e.pointerId === drawing.current.id) drawing.current = null;
   };
 
   const clear = () => {
