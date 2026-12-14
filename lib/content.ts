@@ -1,8 +1,18 @@
 import scenariosJson from "@/content/scenarios.json";
 import questsJson from "@/content/quests.json";
 import checklistJson from "@/content/checklist.json";
+import minigamesJson from "@/content/minigames.json";
+import dayflowJson from "@/content/dayflow.json";
+import radioJson from "@/content/radio.json";
+import storybookJson from "@/content/storybook.json";
+import emotionsJson from "@/content/emotions.json";
 import {
   ChecklistFileSchema,
+  DayFlowFileSchema,
+  EmotionsFileSchema,
+  MiniGamesFileSchema,
+  RadioFileSchema,
+  StorybookFileSchema,
   QuestsFileSchema,
   ScenariosFileSchema,
   type ScenarioCategory,
@@ -13,7 +23,14 @@ export const scenarios = ScenariosFileSchema.parse(scenariosJson);
 export const quests = QuestsFileSchema.parse(questsJson);
 export const checklist = ChecklistFileSchema.parse(checklistJson);
 
+export const minigames = MiniGamesFileSchema.parse(minigamesJson);
+export const dayflows = DayFlowFileSchema.parse(dayflowJson);
+export const radioEpisodes = RadioFileSchema.parse(radioJson);
+export const storybooks = StorybookFileSchema.parse(storybookJson);
+export const emotions = EmotionsFileSchema.parse(emotionsJson);
+
 export const scenarioById = new Map(scenarios.map((s) => [s.id, s]));
+export const minigameById = new Map(minigames.map((g) => [g.id, g]));
 
 export const CATEGORY_META: Record<ScenarioCategory, { label: string; emoji: string; color: string }> = {
   morning: { label: "아침 등교", emoji: "🌅", color: "bg-orange-100" },

@@ -1,0 +1,81 @@
+[
+  {
+    "id": "day-1",
+    "title": "1학년의 하루",
+    "scenes": [
+      {
+        "id": "d1-goodbye",
+        "place": "gate",
+        "time": { "hour": 8, "minute": 30 },
+        "title": "교문 앞",
+        "narration": "학교에 도착했어! 가족과 인사하고 들어가 볼까?",
+        "activity": { "type": "scenario", "id": "morning-goodbye" }
+      },
+      {
+        "id": "d1-shoes",
+        "place": "hallway",
+        "time": { "hour": 8, "minute": 30 },
+        "title": "신발장",
+        "narration": "건물 안에서는 실내화를 신어. 내 신발장을 찾아보자.",
+        "activity": { "type": "scenario", "id": "morning-shoes" }
+      },
+      {
+        "id": "d1-arrive-order",
+        "place": "classroom",
+        "time": { "hour": 9, "minute": 0 },
+        "title": "교실 도착",
+        "narration": "교실에 왔어. 아침에 할 일을 순서대로 해 볼까?",
+        "activity": { "type": "minigame", "id": "mg-order-arrive" }
+      },
+      {
+        "id": "d1-clock",
+        "place": "classroom",
+        "time": { "hour": 9, "minute": 0 },
+        "title": "1교시",
+        "narration": "종이 울렸어! 시계를 보면 수업이 언제 시작하는지 알 수 있어.",
+        "activity": { "type": "minigame", "id": "mg-clock-9" }
+      },
+      {
+        "id": "d1-toilet",
+        "place": "toilet",
+        "time": { "hour": 9, "minute": 30 },
+        "title": "쉬는 시간",
+        "narration": "쉬는 시간 10분! 무엇부터 하면 좋을까?",
+        "activity": { "type": "scenario", "id": "toilet-break-time" }
+      },
+      {
+        "id": "d1-lunch",
+        "place": "lunchroom",
+        "time": { "hour": 12, "minute": 0 },
+        "title": "급식 시간",
+        "narration": "냠냠, 점심시간이야. 우유갑을 혼자 열어 볼까?",
+        "activity": { "type": "scenario", "id": "lunch-milk" }
+      },
+      {
+        "id": "d1-notice",
+        "place": "classroom",
+        "time": { "hour": 12, "minute": 30 },
+        "title": "집에 갈 준비",
+        "narration": "오늘 수업이 끝났어. 무엇을 가방에 넣을까?",
+        "activity": { "type": "minigame", "id": "mg-sort-bag-desk" }
+      },
+      {
+        "id": "d1-aftercare",
+        "place": "after",
+        "time": { "hour": 1, "minute": 0 },
+        "title": "돌봄교실로",
+        "narration": "나는 수업이 끝나면 돌봄교실에 가. 가는 길을 기억하고 있지?",
+        "activity": { "type": "scenario", "id": "after-aftercare" },
+        "conditions": [{ "field": "afterSchool", "equals": "aftercare" }]
+      },
+      {
+        "id": "d1-meet",
+        "place": "gate",
+        "time": { "hour": 1, "minute": 0 },
+        "title": "하교",
+        "narration": "교문에서 가족을 만나기로 했어. 그런데 아직 안 보이네?",
+        "activity": { "type": "scenario", "id": "after-meet-spot" }
+      }
+    ]
+  }
+]
