@@ -198,3 +198,28 @@ export function tendLine(kind: TendKind, stage: number): string {
 export function stageName(stage: number): string {
   return STAGE_NAME[stage] ?? "";
 }
+
+/* ---------- 바구니 보기 ---------- */
+
+export type BasketItem = { id: string; emoji: string; name: string; n: number };
+
+/** 바구니에 든 것: 과일(남은 것)과 해바라기 씨앗 */
+export function basketItems(n: NatureState, g: GardenState): BasketItem[] {
+  const out: BasketItem[] = basket(n, g).map(({ fruit, n: k }) => {
+    const f = NATURE_BY_ID.get(fruit)!;
+    return { id: fruit, emoji: f.emoji, name: f.name, n: k };
+  });
+  const s = seedsLeft(n, g);
+  if (s > 0) out.push({ id: "seed", emoji: "🌻", name: "해바라기 씨앗", n: s });
+  return out;
+}
+
+/** 바구니를 톡 했을 때 읽어 주는 말 */
+export function basketLine(items: BasketItem[]): string {
+  if (!items.length) return "바구니가 비었어. 과일나무를 흔들거나 반짝이는 땅을 파 봐!";
+  const list = items.map((it) => `${it.name} ${it.n}개`).join(", ");
+  const fruit = items.some((it) => it.id !== "seed");
+  const seed = items.some((it) => it.id === "seed");
+  const tip = [fruit && "과일은 이웃에게 선물할 수 있어", seed && "씨앗은 학교 텃밭에 심어 봐"].filter(Boolean).join(". ");
+  return `바구니에 ${list}가 있어. ${tip}!`;
+}

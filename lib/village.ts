@@ -270,6 +270,17 @@ export function plotStand(i: number): Vec2 {
   return [x, GARDEN.pos[1] + (i < 3 ? -(GARDEN.half[1] + 0.95) : GARDEN.half[1] + 0.95)];
 }
 
+/** 지도에 보이는 건물 아닌 장소: 고르면 펫이 그 앞으로 걸어간다 */
+export type Place = { id: string; emoji: string; label: string; stand: Vec2 };
+export const PLACES: Place[] = [
+  { id: "garden", emoji: "🌻", label: "학교 텃밭", stand: plotStand(4) },
+  { id: "orchard", emoji: "🍎", label: "과수원", stand: [15.6, 9.4] },
+  { id: "goal", emoji: "⚽", label: "공 골대", stand: [PLAY.ball[0] - 1.6, PLAY.ball[1]] },
+  { id: "playground", emoji: "🛝", label: "놀이터", stand: [12, -15] },
+  { id: "xylo", emoji: "🎹", label: "무지개 실로폰", stand: [PLAY.xylo[0] - 2.6, PLAY.xylo[1] + 1] },
+  { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [10, 27.5] },
+];
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },

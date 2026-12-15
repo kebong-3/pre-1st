@@ -14,10 +14,11 @@ import { Hud, TabBar } from "@/components/game/GameShell";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
-import { BUILDING_BY_ID, BUILDINGS } from "@/lib/village";
+import { BUILDING_BY_ID, BUILDINGS, findPath, PLACES, type Building, type Place } from "@/lib/village";
+import Basket from "./Basket";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
-import { useVillageUi } from "./playerState";
+import { player, useVillageUi, walkTo } from "./playerState";
 import { goToBuilding } from "./World";
 
 const VillageCanvas = dynamic(() => import("./VillageCanvas"), {
@@ -111,6 +112,11 @@ export default function VillageScreen() {
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
+          {!b && !found && (
+            <div className="mb-2 flex justify-start">
+              <Basket />
+            </div>
+          )}
           <AnimatePresence>
             {hint && !b && !found && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
@@ -227,10 +233,25 @@ export default function VillageScreen() {
 
 const PER = 3;
 
+/** 지도에 나오는 곳: 건물 다음에 놀이 장소(텃밭·과수원·골대…) */
+type MapSpot = { id: string; emoji: string; label: string; go: () => void };
+const MAP_SPOTS: MapSpot[] = [
+  ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b) })),
+  ...PLACES.map((p: Place) => ({
+    id: p.id,
+    emoji: p.emoji,
+    label: p.label,
+    go: () => {
+      walkTo(findPath(player.pos, p.stand));
+      useVillageUi.getState().setNear(null);
+    },
+  })),
+];
+
 function MapSheet({ onClose }: { onClose: () => void }) {
   const [page, setPage] = useState(0);
-  const pages = Math.ceil(BUILDINGS.length / PER);
-  const shown = BUILDINGS.slice(page * PER, page * PER + PER);
+  const pages = Math.ceil(MAP_SPOTS.length / PER);
+  const shown = MAP_SPOTS.slice(page * PER, page * PER + PER);
   const say = "어디로 갈까? 고르면 펫이 걸어가.";
   return (
     <div className="absolute inset-0 z-40 grid place-items-end bg-slate-900/30 p-3 pb-[calc(12px+env(safe-area-inset-bottom))]" onClick={onClose}>
@@ -252,7 +273,7 @@ function MapSheet({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => {
-                  goToBuilding(b);
+                  b.go();
                   useVillageUi.getState().markWalked();
                   playSfx("pop");
                   onClose();

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CastId } from "@/lib/cast";
 import {
+  basketItems,
+  basketLine,
   BLOOM_DAYS,
   canGift,
   EMPTY_GARDEN,
@@ -20,7 +22,7 @@ import { EMPTY_NATURE, type NatureState } from "@/lib/nature";
 import { localDateKey } from "@/lib/pet";
 import { GOAL_AIM, inGoal, kickPlan, kickToward, stepBall, type Ball } from "@/lib/playthings";
 import { sanitizePersisted, useAppStore } from "@/lib/store";
-import { blocked, dist, findPath, GARDEN, lineClear, PLAY, plotPos, plotStand, SPAWN, type Vec2 } from "@/lib/village";
+import { blocked, BUILDINGS, dist, findPath, GARDEN, lineClear, PLACES, PLAY, plotPos, plotStand, SPAWN, type Vec2 } from "@/lib/village";
 
 const nat = (found: Record<string, number>): NatureState => ({ ...EMPTY_NATURE, found });
 const D1 = "2026-12-01";
@@ -215,5 +217,35 @@ describe("스토어: 선물·텃밭", () => {
       plots: [{ planted: D1, watered: [D1] }, null, null, null, null, null],
     });
     expect(sanitizePersisted({}).garden).toEqual(EMPTY_GARDEN);
+  });
+});
+
+describe("지도 장소·바구니", () => {
+  it("지도의 놀이 장소는 모두 걸어갈 수 있고 id가 건물과 겹치지 않는다", () => {
+    const ids = new Set(BUILDINGS.map((b) => b.id));
+    for (const p of PLACES) {
+      expect(ids.has(p.id)).toBe(false);
+      ids.add(p.id);
+      expect(blocked(...p.stand)).toBe(false);
+      let cur = SPAWN;
+      for (const wp of findPath(SPAWN, p.stand)) {
+        expect(lineClear(cur, wp)).toBe(true);
+        cur = wp;
+      }
+      expect(dist(cur, p.stand)).toBeLessThan(0.6);
+    }
+  });
+
+  it("바구니: 남은 과일과 씨앗을 세고, 쓰는 곳을 알려 준다", () => {
+    expect(basketItems(nat({}), EMPTY_GARDEN)).toEqual([]);
+    expect(basketLine([])).toContain("비었어");
+    const g = giveFruit(nat({ apple: 3, peach: 1 }), EMPTY_GARDEN, D1, "tori")!.next; // 복숭아 하나 선물
+    const items = basketItems(nat({ apple: 3, peach: 1 }), g);
+    expect(items.map((it) => [it.id, it.n])).toEqual([
+      ["apple", 3],
+      ["seed", 1],
+    ]);
+    const line = basketLine(items);
+    expect(line).toBe("바구니에 사과 3개, 해바라기 씨앗 1개가 있어. 과일은 이웃에게 선물할 수 있어. 씨앗은 학교 텃밭에 심어 봐!");
   });
 });
