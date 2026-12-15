@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
 import { HintHand, SvgHint, inRect, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
+import { menuLine, nextMenu, vegCheer, type Menu } from "@/lib/lunchMenu";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
 import { PetFace, useMySticker } from "./common";
@@ -26,7 +27,9 @@ const COMP: Record<Dish, Rect> = {
   soup: [135, 82, 115, 80],
 };
 const UT_LOCAL: Record<Ut, Pt> = { spoon: [65, 191], chop: [195, 191] };
-const FOOD_EMOJI: Record<Exclude<Dish, "soup">, string> = { rice: "🍚", side: "🍗", veg: "🥦" };
+/** 판마다 바뀌는 메뉴에서 칸별 그림 */
+const foodEmoji = (m: Menu, d: Exclude<Dish, "soup">) => (d === "rice" ? "🍚" : d === "side" ? m.side.emoji : m.veg.emoji);
+const dishName = (m: Menu, d: Dish) => (d === "rice" ? "밥" : d === "soup" ? m.soup.name : d === "side" ? m.side.name : `${m.veg.name} 한 입 도전`);
 /** 양(조금/보통/많이)에 따른 크기 */
 const AMT = [0, 0.72, 0.88, 1.06];
 
@@ -93,6 +96,8 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
   const s = flow.step;
   const svg = useRef<SVGSVGElement>(null);
   const me = useMySticker();
+  // 판마다 국·반찬·한 입 도전 채소가 바뀐다
+  const [menu] = useState(nextMenu);
 
   const [joined, setJoined] = useState(false);
   const [friendTap, setFriendTap] = useState(0);
@@ -193,7 +198,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
     setNom((n) => ({ k: (n?.k ?? 0) + 1, x, y }));
     if (d === "veg" && bites.veg === 0) {
       playSfx("sparkle");
-      speak("우와, 한 입 도전! 맛본 용기가 정말 멋져!");
+      speak(vegCheer(menu));
     }
     const before = bites.rice > 0 && bites.soup > 0 && bites.side > 0;
     if (!before && nb.rice > 0 && nb.soup > 0 && nb.side > 0) flow.next(1500);
@@ -308,7 +313,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
         ))}
 
         {/* 0~2 배식대 */}
-        {s <= 2 && <ServingCounter line={s === 2 ? serverLine : null} />}
+        {s <= 2 && <ServingCounter line={s === 2 ? serverLine : null} menu={menu} />}
 
         {/* 0 줄 서기 */}
         {s === 0 && (
@@ -342,7 +347,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
         {(s === 1 || s === 2) && (
           <>
             <g transform={`translate(${TRAY_B[0]} ${TRAY_B[1]})`}>
-              <Tray amount={amount} bites={bites} utensils={trayUtensils} />
+              <Tray menu={menu} amount={amount} bites={bites} utensils={trayUtensils} />
             </g>
             {s === 1 && (
               <>
@@ -380,12 +385,12 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
             <Kid x={350} y={312} emoji="🐻" color="#FFD8A8" label="친구" small />
             {seated ? (
               <g transform={`translate(${rc(SEAT)[0] - (TW * CARRY_S) / 2} ${rc(SEAT)[1] - (TH * CARRY_S) / 2}) scale(${CARRY_S})`}>
-                <Tray amount={amount} bites={bites} utensils={utensils} />
+                <Tray menu={menu} amount={amount} bites={bites} utensils={utensils} />
               </g>
             ) : (
               <g transform={`translate(${trayPos.x} ${trayPos.y})`} {...carry} role="button" aria-label="식판 들고 가기">
                 <g transform={`scale(${CARRY_S})`}>
-                  <Tray amount={amount} bites={bites} utensils={utensils} wobble={wobble} hands />
+                  <Tray menu={menu} amount={amount} bites={bites} utensils={utensils} wobble={wobble} hands />
                 </g>
                 <rect x={-24} y={-24} width={TW * CARRY_S + 48} height={TH * CARRY_S + 48} fill="transparent" />
               </g>
@@ -410,12 +415,12 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
               (s === 6 ? (
                 <SvgDraggable svg={svg} x={0} y={0} label="식판" onDrop={dropTray}>
                   <g transform={`translate(${TRAY_D[0]} ${TRAY_D[1]})`}>
-                    <Tray amount={amount} bites={bites} utensils={trayUtensils} empty />
+                    <Tray menu={menu} amount={amount} bites={bites} utensils={trayUtensils} empty />
                   </g>
                 </SvgDraggable>
               ) : (
                 <g transform={`translate(${TRAY_D[0]} ${TRAY_D[1]})`}>
-                  <Tray amount={amount} bites={bites} utensils={trayUtensils} onDish={s === 4 ? eat : undefined} />
+                  <Tray menu={menu} amount={amount} bites={bites} utensils={trayUtensils} onDish={s === 4 ? eat : undefined} />
                 </g>
               ))}
 
@@ -435,7 +440,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
               <SvgDraggable svg={svg} x={LEFTOVER_AT[0]} y={LEFTOVER_AT[1]} label="남은 음식" onDrop={dropLeftover}>
                 <rect x={-50} y={-40} width={100} height={80} rx={20} fill="#FFF4E6" stroke="#FFC078" strokeWidth={3} />
                 <text y={-6} textAnchor="middle" dominantBaseline="central" fontSize={44}>
-                  {bites.veg > 0 ? "🍚" : "🥦"}
+                  {bites.veg > 0 ? "🍚" : menu.veg.emoji}
                 </text>
                 <text y={30} textAnchor="middle" fontSize={14} fill="#D9480F" fontFamily="var(--font-display)">
                   남은 음식
@@ -545,7 +550,7 @@ function Kid({ x, y, emoji, color, label, onTap, small = false }: { x: number; y
 }
 
 /** 배식대와 나비 언니(조리사님) */
-function ServingCounter({ line }: { line: string | null }) {
+function ServingCounter({ line, menu }: { line: string | null; menu: Menu }) {
   return (
     <g>
       {/* 나비 언니 */}
@@ -569,7 +574,7 @@ function ServingCounter({ line }: { line: string | null }) {
       {/* 배식대 */}
       <rect x={0} y={96} width={400} height={50} fill="#DEE2E6" />
       <rect x={0} y={92} width={400} height={8} fill="#ADB5BD" />
-      {["🍚", "🍲", "🍗", "🥦"].map((e, i) => (
+      {["🍚", "🍲", menu.side.emoji, menu.veg.emoji].map((e, i) => (
         <g key={e} transform={`translate(${160 + i * 60} 121)`}>
           <rect x={-26} y={-18} width={52} height={36} rx={8} fill="#F8F9FA" stroke="#ADB5BD" strokeWidth={2} />
           <text textAnchor="middle" dominantBaseline="central" fontSize={26}>
@@ -581,6 +586,29 @@ function ServingCounter({ line }: { line: string | null }) {
       <text x={63} y={126} textAnchor="middle" fontSize={15} fill="#C2255C" fontFamily="var(--font-display)">
         나비 언니
       </text>
+      {/* 오늘의 식단표: 누르면 메뉴를 읽어 준다 */}
+      {!line && (
+        <g
+          transform="translate(262 8)"
+          onClick={() => {
+            playSfx("pop");
+            speak(menuLine(menu));
+          }}
+          role="button"
+          aria-label={`오늘의 식단표: ${menuLine(menu)}`}
+          style={{ cursor: "pointer" }}
+        >
+          <rect width={130} height={78} rx={12} fill="#fff" stroke="#FFC078" strokeWidth={3} />
+          <text x={65} y={20} textAnchor="middle" fontSize={14} fill="#D9480F" fontFamily="var(--font-display)">
+            📋 오늘의 급식 🔊
+          </text>
+          {["🍚", "🍲", menu.side.emoji, menu.veg.emoji].map((e, i) => (
+            <text key={i} x={18 + i * 31} y={52} textAnchor="middle" dominantBaseline="central" fontSize={24}>
+              {e}
+            </text>
+          ))}
+        </g>
+      )}
       {line && (
         <motion.g initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ originX: "110px", originY: "50px" }}>
           <rect x={104} y={22} width={286} height={46} rx={18} fill="#fff" stroke="#FCC2D7" strokeWidth={3} />
@@ -596,6 +624,7 @@ function ServingCounter({ line }: { line: string | null }) {
 
 /** 식판(위에서 본 모습, 식판 기준 좌표 0~260 × 0~220) */
 function Tray({
+  menu,
   amount,
   bites,
   utensils,
@@ -604,6 +633,7 @@ function Tray({
   empty = false,
   onDish,
 }: {
+  menu: Menu;
   amount: number;
   bites: Record<Dish, number>;
   utensils: Record<Ut, boolean>;
@@ -637,7 +667,7 @@ function Tray({
             <g key={d} transform={`translate(${cx} ${cy})`}>
               <motion.g initial={{ scale: 0 }} animate={{ scale: k }} transition={{ type: "spring", stiffness: 260, damping: 14 }}>
                 <text textAnchor="middle" dominantBaseline="central" fontSize={d === "rice" ? 50 : 44}>
-                  {FOOD_EMOJI[d]}
+                  {foodEmoji(menu, d)}
                 </text>
               </motion.g>
             </g>
@@ -653,10 +683,10 @@ function Tray({
             {amount > 0 && k > 0 && (
               <motion.g key={wobble} animate={wobble ? { x: [0, -6, 6, -4, 0] } : { x: 0 }} transition={{ duration: 0.6 }}>
                 <motion.g initial={{ scale: 0 }} animate={{ scale: k }}>
-                  <circle r={28} fill="#FFC078" />
-                  <rect x={-12} y={-8} width={9} height={9} rx={2} fill="#FFF9DB" />
-                  <rect x={4} y={2} width={9} height={9} rx={2} fill="#FFF9DB" />
-                  <circle cx={8} cy={-12} r={4} fill="#8CE99A" />
+                  <circle r={28} fill={menu.soup.broth} />
+                  <rect x={-12} y={-8} width={9} height={9} rx={2} fill={menu.soup.bits[0]} />
+                  <rect x={4} y={2} width={9} height={9} rx={2} fill={menu.soup.bits[0]} />
+                  <circle cx={8} cy={-12} r={4} fill={menu.soup.bits[1]} />
                 </motion.g>
               </motion.g>
             )}
@@ -683,7 +713,7 @@ function Tray({
                 </text>
               )}
               {d === "veg" && bites.veg === 0 && <rect x={x + 2} y={y + 2} width={w - 4} height={h - 4} rx={12} fill="none" stroke="#69DB7C" strokeWidth={3} strokeDasharray="6 5" />}
-              <rect x={x} y={y} width={w} height={h} rx={14} fill="transparent" onClick={() => onDish(d)} role="button" aria-label={`${d === "rice" ? "밥" : d === "soup" ? "국" : d === "side" ? "반찬" : "새 반찬 한 입 도전"} 먹기`} style={{ cursor: "pointer" }} />
+              <rect x={x} y={y} width={w} height={h} rx={14} fill="transparent" onClick={() => onDish(d)} role="button" aria-label={`${dishName(menu, d)} 먹기`} style={{ cursor: "pointer" }} />
             </g>
           );
         })}
