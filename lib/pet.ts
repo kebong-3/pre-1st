@@ -88,6 +88,10 @@ export const XP = {
   chapter: 20,
   /** 마을 자연: 도감에 처음 적은 것 */
   natureFirst: 4,
+  /** 이웃에게 처음 과일 선물 */
+  giftFirst: 4,
+  /** 텃밭 해바라기를 처음 피움 */
+  bloomFirst: 6,
 } as const;
 
 /* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */

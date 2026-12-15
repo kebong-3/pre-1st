@@ -9,6 +9,8 @@ import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type
 import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
+import { EMPTY_GARDEN, giveFruit, PLOTS, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
+import { CHARACTERS, type CastId } from "./cast";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -142,6 +144,8 @@ export type PersistedState = {
   pendingReward: string | null;
   /** 마을 자연: 오늘 가져간 자리와 자연 도감 */
   nature: NatureState;
+  /** 마을 살이: 이웃 선물·학교 텃밭 */
+  garden: GardenState;
 };
 
 type Actions = {
@@ -155,6 +159,10 @@ type Actions = {
   clearReward: () => void;
   /** 마을에서 과일·조개·곤충 등을 찾음. 오늘 이미 가져간 자리면 ok=false */
   collectNature: (spot: Pick<Spot, "id" | "item" | "count">) => { ok: boolean; first: boolean };
+  /** 이웃에게 바구니 과일 하나 선물(하루 한 번). 못 주면 null */
+  giftFruit: (id: CastId) => GiftResult | null;
+  /** 텃밭 칸 돌보기: 심기·물 주기·씨앗 받기 */
+  tendPlot: (i: number) => TendResult;
   /** 시나리오 완료. 처음이면 별 1개. 받은 별 개수를 돌려준다 */
   completeScenario: (id: string) => number;
   /** 퀘스트 한 판 결과 저장. 한 판 끝까지 하면 별 1개 */
@@ -215,6 +223,7 @@ const INITIAL: PersistedState = {
   storyStep: 0,
   pendingReward: null,
   nature: EMPTY_NATURE,
+  garden: EMPTY_GARDEN,
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -261,7 +270,39 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const nature = z
     .object({ day: z.string().catch(""), taken: strArr.catch([]), found: z.record(z.string(), z.number().int().min(0)).catch({}) })
     .safeParse(obj.nature);
+  const count = z.number().int().min(0).max(100000).catch(0);
+  // 한 항목이 망가져도 나머지는 살린다
+  const tally = z
+    .record(z.string(), z.unknown())
+    .catch({})
+    .transform((r) => Object.fromEntries(Object.entries(r).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) >= 0)));
+  const dayStr = z.string().max(20).catch("");
+  const plot = z.object({ planted: z.string().max(20), watered: z.array(z.string().max(20)).max(10) }).nullable().catch(null);
+  const garden = z
+    .object({
+      given: tally,
+      gifts: tally,
+      giftDay: dayStr,
+      giftedToday: strArr.catch([]),
+      seedsGot: count,
+      seedsUsed: count,
+      bloomed: count,
+      plots: z.array(plot).catch([]),
+    })
+    .safeParse(obj.garden);
   return {
+    garden: garden.success
+      ? {
+          ...garden.data,
+          given: Object.fromEntries(Object.entries(garden.data.given).filter(([id]) => NATURE_BY_ID.get(id)?.kind === "fruit")),
+          gifts: Object.fromEntries(Object.entries(garden.data.gifts).filter(([id]) => id in CHARACTERS)),
+          giftedToday: [...new Set(garden.data.giftedToday.filter((id) => id in CHARACTERS))],
+          plots: Array.from({ length: PLOTS }, (_, i) => {
+            const p = garden.data.plots[i];
+            return p ? { planted: p.planted, watered: [...new Set(p.watered)] } : null;
+          }),
+        }
+      : EMPTY_GARDEN,
     nature: nature.success
       ? {
           day: nature.data.day,
@@ -535,6 +576,19 @@ export const useAppStore = create<AppState>()(
         set({ nature: r.next, ...(r.first ? withXp(st, XP.natureFirst, "자연 도감") : {}) });
         return { ok: true, first: r.first };
       },
+      giftFruit: (id) => {
+        const st = get();
+        const r = giveFruit(st.nature, st.garden, localDateKey(), id);
+        if (!r) return null;
+        set({ garden: r.next, ...(r.firstEver ? withXp(st, XP.giftFirst, "이웃 선물") : {}) });
+        return r;
+      },
+      tendPlot: (i) => {
+        const st = get();
+        const r = tendGardenPlot(st.nature, st.garden, localDateKey(), i);
+        if (r.next !== st.garden) set({ garden: r.next, ...(r.firstBloom ? withXp(st, XP.bloomFirst, "해바라기") : {}) });
+        return r;
+      },
       markStorySeen: (id) => {
         const seen = get().storySeen;
         if (!seen.includes(id)) set({ storySeen: [...seen, id].slice(-300) });
@@ -570,6 +624,7 @@ export const useAppStore = create<AppState>()(
         storyStep: s.storyStep,
         pendingReward: s.pendingReward,
         nature: s.nature,
+        garden: s.garden,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

@@ -229,12 +229,53 @@ export const PLAY = {
   trampoline: [10.6, -17.4] as Vec2,
   sign: [12.6, -16.4] as Vec2,
   xylo: [7.5, 8.6] as Vec2,
-  ball: [2.4, -1.4] as Vec2,
+  ball: [9.4, -4.4] as Vec2,
 };
+
+/** 광장 동쪽 공 골대: 입구가 서쪽(분수 쪽)을 본다 */
+export const GOAL = { pos: [14.2, -4.5] as Vec2, w: 3.8, depth: 1.6 };
+/** 골대 그물(옆 둘·뒤): 공과 펫이 지나가지 못한다 */
+export const GOAL_WALLS: [Vec2, Vec2][] = (() => {
+  const [x, z] = GOAL.pos;
+  const h = GOAL.w / 2;
+  const bx = x + GOAL.depth;
+  return [
+    [
+      [x, z - h],
+      [bx, z - h],
+    ],
+    [
+      [x, z + h],
+      [bx, z + h],
+    ],
+    [
+      [bx, z - h],
+      [bx, z + h],
+    ],
+  ];
+})();
+const GOAL_WALL_R = 0.12;
+
+/** 학교 텃밭: 2줄 × 3칸 해바라기 밭(밭 자체는 못 들어감) */
+export const GARDEN = { pos: [-11, -20] as Vec2, half: [2.5, 1.5] as Vec2 };
+/** 텃밭 칸 i의 가운데(0~2 뒷줄, 3~5 앞줄) */
+export function plotPos(i: number): Vec2 {
+  const col = i % 3;
+  const row = Math.floor(i / 3);
+  return [GARDEN.pos[0] + (col - 1) * 1.65, GARDEN.pos[1] + (row === 0 ? -0.75 : 0.75)];
+}
+/** 칸을 돌보러 설 자리: 뒷줄은 밭 북쪽, 앞줄은 남쪽 */
+export function plotStand(i: number): Vec2 {
+  const [x] = plotPos(i);
+  return [x, GARDEN.pos[1] + (i < 3 ? -(GARDEN.half[1] + 0.95) : GARDEN.half[1] + 0.95)];
+}
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
   { pos: PLAY.xylo, r: 2.6 },
+  { pos: [12.6, -4.5], r: 3.8 },
+  { pos: GARDEN.pos, r: 4.4 },
 ];
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
@@ -277,6 +318,8 @@ function baseBlocked(x: number, z: number, pad = PLAYER_R): boolean {
   }
   for (const t of TREES) if (Math.hypot(x - t.pos[0], z - t.pos[1]) < TREE_R * t.scale + pad) return true;
   for (const [a, b] of FENCES) if (segDist([x, z], a, b) < FENCE_R + pad) return true;
+  for (const [a, b] of GOAL_WALLS) if (segDist([x, z], a, b) < GOAL_WALL_R + pad) return true;
+  if (Math.abs(x - GARDEN.pos[0]) < GARDEN.half[0] + pad * 0.5 && Math.abs(z - GARDEN.pos[1]) < GARDEN.half[1] + pad * 0.5) return true;
   return false;
 }
 

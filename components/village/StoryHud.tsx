@@ -9,7 +9,8 @@ import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
 import { CHARACTERS } from "@/lib/cast";
 import { LIFE_BY_ID } from "@/lib/life";
-import { stageFromXp } from "@/lib/pet";
+import { canGift, giftButton, giftLines, pickGift } from "@/lib/garden";
+import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
@@ -27,6 +28,13 @@ export function StoryDialog() {
   const talk = useStoryUi((s) => s.talk);
   const close = useStoryUi((s) => s.close);
   const advanceStory = useAppStore((s) => s.advanceStory);
+  const giftFruit = useAppStore((s) => s.giftFruit);
+  // 이웃에게 줄 수 있는 과일(오늘 아직 안 줬고 바구니에 있을 때)
+  const giftable = useAppStore((s) => {
+    const id = talk?.gift;
+    if (!id || !canGift(s.nature, s.garden, localDateKey(), id)) return null;
+    return pickGift(s.nature, s.garden, id);
+  });
   const [i, setI] = useState(0);
   const [prevTalk, setPrevTalk] = useState(talk);
   if (talk !== prevTalk) {
@@ -54,6 +62,15 @@ export function StoryDialog() {
     if (talk.key) advanceStory(talk.key);
     close();
   };
+  const gift = () => {
+    if (!talk.gift) return;
+    const r = giftFruit(talk.gift);
+    if (!r) return;
+    playSfx("sparkle");
+    stopSpeaking();
+    useStoryUi.getState().open({ lines: giftLines(talk.gift, r.fruit, r.favorite) });
+  };
+  const giftBtn = last && giftable ? giftButton(giftable) : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/25 p-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
@@ -75,6 +92,19 @@ export function StoryDialog() {
           </div>
           <SpeakButton text={stripStage(line.text)} />
         </div>
+        {giftBtn && (
+          <button
+            type="button"
+            onClick={gift}
+            className="chunky font-display mt-3 flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl bg-gradient-to-b from-amber-200 to-amber-300 px-5 text-2xl text-amber-900 [--chunky:#e8a33d]"
+          >
+            <span aria-hidden>🎁</span>
+            <span aria-hidden className="text-3xl">
+              {giftBtn.emoji}
+            </span>
+            {giftBtn.label}
+          </button>
+        )}
         <div className="mt-3 flex items-center gap-2">
           <div className="flex flex-1 gap-1" aria-hidden>
             {talk.lines.map((_, k) => (

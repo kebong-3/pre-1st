@@ -3,7 +3,7 @@
  * 자리와 몸짓(펫 자세)·공 굴리기 계산만 여기에(그리기와 분리, 테스트 가능).
  */
 
-import { blocked, dist, PLAY, type Vec2 } from "./village";
+import { blocked, dist, GOAL, PLAY, type Vec2 } from "./village";
 
 export type ActKind = "swing" | "slide" | "bounce";
 export type Act = { kind: ActKind; start: number; dur: number; exit: Vec2 };
@@ -140,3 +140,39 @@ export function kickBall(b: Ball, from: Vec2, power = 7): Ball {
   const d = dist(b.pos, from) || 1;
   return { pos: b.pos, vel: [((b.pos[0] - from[0]) / d) * power, ((b.pos[1] - from[1]) / d) * power] };
 }
+
+/* ---------- 공 골대 ---------- */
+
+/** 골대 안(골라인을 넘어 그물 쪽)에 공이 들어갔는지 */
+export function inGoal(p: Vec2): boolean {
+  const [gx, gz] = GOAL.pos;
+  return p[0] > gx + 0.1 && p[0] < gx + GOAL.depth && Math.abs(p[1] - gz) < GOAL.w / 2;
+}
+
+/** 골대 안쪽 겨냥점 */
+export const GOAL_AIM: Vec2 = [GOAL.pos[0] + GOAL.depth * 0.55, GOAL.pos[1]];
+/** 이만큼 가까우면 골대 쪽으로 차 준다(도움 차기) */
+export const AIM_RANGE = 14;
+
+/**
+ * 공을 톡 했을 때: 펫이 설 자리와 찰 방향.
+ * 골대가 가까우면 공 뒤(골대 반대편)에 서서 골대로, 멀면 펫 쪽에서 반대로.
+ */
+export function kickPlan(ballPos: Vec2, petPos: Vec2): { stand: Vec2; dir: Vec2; power: number } {
+  const g = dist(ballPos, GOAL_AIM);
+  if (g < AIM_RANGE && g > 0.01 && ballPos[0] < GOAL.pos[0]) {
+    const dir: Vec2 = [(GOAL_AIM[0] - ballPos[0]) / g, (GOAL_AIM[1] - ballPos[1]) / g];
+    // 마찰 exp(-1.3t)로 v0/1.3만큼 굴러간다: 골대 안까지 닿을 만큼
+    const power = Math.max(4.5, Math.min(12, 1.3 * (g + 1.2)));
+    return { stand: [ballPos[0] - dir[0] * 1.1, ballPos[1] - dir[1] * 1.1], dir, power };
+  }
+  const d = dist(ballPos, petPos) || 1;
+  const dir: Vec2 = [(ballPos[0] - petPos[0]) / d, (ballPos[1] - petPos[1]) / d];
+  return { stand: [ballPos[0] - dir[0] * 1.1, ballPos[1] - dir[1] * 1.1], dir, power: 7.5 };
+}
+
+export function kickToward(b: Ball, dir: Vec2, power: number): Ball {
+  return { pos: b.pos, vel: [dir[0] * power, dir[1] * power] };
+}
+
+export const GOAL_LINES = ["골인! 공이 그물에 쏙 들어갔어!", "골인! 우와, 멋진 슛이야!", "골인! 한 번 더 차 볼까?"];

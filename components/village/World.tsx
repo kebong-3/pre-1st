@@ -38,6 +38,7 @@ import Critters from "./Critters";
 import Gather from "./Gather";
 import { natureFx } from "./natureUi";
 import Pet3D from "./Pet3D";
+import Garden from "./Garden";
 import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
 import Scenery, { onGroundTap } from "./Scenery";
@@ -88,6 +89,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Critters night={night} evening={part === "evening"} weather={weather} reduce={reduce} />
       <Gather part={part} reduce={reduce} />
       <Playthings night={night} reduce={reduce} />
+      <Garden reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <Player />
       <TapMarker />

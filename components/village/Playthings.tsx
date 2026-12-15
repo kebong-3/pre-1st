@@ -5,6 +5,7 @@
  * - 놀이터: 그네, 미끄럼틀, 트램펄린(마지막엔 공중제비)
  * - 무지개 실로폰: 판을 톡 하거나 펫이 밟고 지나가면 소리. 도레미파솔라시도 순서로 치면 축하
  * - 공: 톡 하면 차고, 걸어가며 밀면 데굴데굴(물·건물에 닿으면 튕긴다)
+ * - 광장 동쪽 골대: 가까우면 골대 쪽으로 도움 차기. 골인하면 꽃가루와 축하(점수 없음)
  * - 벤치 위 낮잠 고양이: 쓰다듬으면 그르릉, 하트 퐁퐁
  * - 분수: 톡 하면 물쇼와 작은 무지개
  */
@@ -15,7 +16,12 @@ import * as THREE from "three";
 import {
   ACT_MS,
   BALL_R,
+  GOAL_AIM,
+  GOAL_LINES,
+  inGoal,
   kickBall,
+  kickPlan,
+  kickToward,
   PLAY_LINE,
   PLAY_STAND,
   songDone,
@@ -32,7 +38,7 @@ import {
 } from "@/lib/playthings";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
-import { blocked, dist, findPath, FOUNTAIN, PLAY, reachablePoint, SCENERY, type Vec2 } from "@/lib/village";
+import { blocked, dist, findPath, FOUNTAIN, GOAL, PLAY, reachablePoint, SCENERY, type Vec2 } from "@/lib/village";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { labelTexture, Toon } from "./toon";
@@ -115,6 +121,7 @@ export default function Playthings({ night, reduce }: { night: boolean; reduce: 
       <PlaySign />
       <Xylophone reduce={reduce} />
       <BallToy />
+      <GoalNet reduce={reduce} />
       <Cat reduce={reduce} night={night} />
       <FountainShow reduce={reduce} />
     </>
@@ -373,21 +380,32 @@ function Burst({ reduce }: { reduce: boolean }) {
 /* ---------- 공 ---------- */
 
 const ball: Ball = { pos: [...PLAY.ball] as Vec2, vel: [0, 0] };
+/** 골인 시각, 공 뒤로 걸어가는 동안(밀지 않기), 멀리서 멈춘 시각 */
+const goalFx = { at: -1, line: 0, walkUntil: -1, restSince: -1 };
 
 function kickNow() {
   playSfx("tick");
-  const d = dist(player.pos, ball.pos) || 1;
-  const want: Vec2 = [ball.pos[0] + ((player.pos[0] - ball.pos[0]) / d) * 1.1, ball.pos[1] + ((player.pos[1] - ball.pos[1]) / d) * 1.1];
-  const stand = blocked(...want) ? reachablePoint(player.pos, want) : want;
+  const plan = kickPlan(ball.pos, player.pos);
+  const stand = blocked(...plan.stand) ? reachablePoint(player.pos, plan.stand) : plan.stand;
+  goalFx.walkUntil = performance.now() + 5000;
   goThen(
     stand,
     () => {
-      player.ry = Math.atan2(ball.pos[0] - player.pos[0], ball.pos[1] - player.pos[1]);
-      Object.assign(ball, kickBall(ball, player.pos, 7.5));
+      goalFx.walkUntil = -1;
+      if (dist(player.pos, ball.pos) > 2) return;
+      const p = kickPlan(ball.pos, player.pos);
+      player.ry = Math.atan2(p.dir[0], p.dir[1]);
+      Object.assign(ball, kickToward(ball, p.dir, p.power));
       playSfx("drum");
     },
     1.3,
   );
+}
+
+function resetBall() {
+  ball.pos = [...PLAY.ball] as Vec2;
+  ball.vel = [0, 0];
+  goalFx.restSince = -1;
 }
 const KICK_TAP = tapper(kickNow);
 
@@ -397,13 +415,31 @@ function BallToy() {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     // 걸어가며 부딪히면 톡 밀린다
+    const now = performance.now();
     const d = dist(player.pos, ball.pos);
-    if (player.moving && d < 0.95 && d > 0.01 && Math.hypot(...ball.vel) < 3) {
+    if (player.moving && now > goalFx.walkUntil && d < 0.95 && d > 0.01 && Math.hypot(...ball.vel) < 3) {
       Object.assign(ball, kickBall(ball, player.pos, 4));
       playSfx("tick");
     }
     const before = ball.pos;
     Object.assign(ball, stepBall(ball, dt));
+    // 골인! 잠깐 뒤 공은 제자리로
+    if (goalFx.at < 0 && inGoal(ball.pos)) {
+      goalFx.at = now;
+      playSfx("song");
+      burst.at = now;
+      burst.pos = GOAL_AIM;
+      speak(GOAL_LINES[goalFx.line++ % GOAL_LINES.length]);
+    } else if (goalFx.at > 0 && now - goalFx.at > 2200) {
+      goalFx.at = -1;
+      resetBall();
+      playSfx("pop");
+    }
+    // 멀리 굴러가 멈춘 공은 한참 뒤 제자리로
+    const resting = ball.vel[0] === 0 && ball.vel[1] === 0 && dist(ball.pos, PLAY.ball) > 15 && d > 8;
+    if (!resting) goalFx.restSince = -1;
+    else if (goalFx.restSince < 0) goalFx.restSince = now;
+    else if (now - goalFx.restSince > 20000) resetBall();
     const mx = ball.pos[0] - before[0];
     const mz = ball.pos[1] - before[1];
     const moved = Math.hypot(mx, mz);
@@ -440,6 +476,88 @@ function BallToy() {
         </mesh>
       ))}
       <HitArea r={0.9} h={1.4} onTap={KICK_TAP} />
+    </group>
+  );
+}
+
+/* ---------- 공 골대 ---------- */
+
+let netTex: THREE.CanvasTexture | null = null;
+function netTexture() {
+  if (netTex) return netTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  g.strokeStyle = "rgba(255,255,255,0.9)";
+  g.lineWidth = 3;
+  g.strokeRect(0, 0, 64, 64);
+  netTex = new THREE.CanvasTexture(c);
+  netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
+  netTex.colorSpace = THREE.SRGBColorSpace;
+  return netTex;
+}
+
+const GOAL_H = 1.5;
+
+function GoalNet({ reduce }: { reduce: boolean }) {
+  const net = useRef<THREE.Group>(null);
+  const [x, z] = GOAL.pos;
+  const hw = GOAL.w / 2;
+  const dep = GOAL.depth;
+  const tex = useMemo(() => {
+    const t = netTexture().clone();
+    t.repeat.set(8, 3);
+    t.needsUpdate = true;
+    return t;
+  }, []);
+  useFrame(() => {
+    if (!net.current) return;
+    const k = (performance.now() - goalFx.at) / 900;
+    const wob = goalFx.at > 0 && k < 1 && !reduce ? Math.sin(k * Math.PI * 4) * (1 - k) * 0.12 : 0;
+    net.current.position.x = wob;
+  });
+  const post = (px: number, pz: number, h: number, key: string) => (
+    <mesh key={key} position={[px, h / 2, pz]} castShadow>
+      <cylinderGeometry args={[0.09, 0.09, h, 8]} />
+      <Toon color="#FFFFFF" />
+    </mesh>
+  );
+  const netMat = <meshBasicMaterial map={tex} transparent alphaTest={0.2} side={THREE.DoubleSide} depthWrite={false} />;
+  return (
+    <group position={[x, 0, z]}>
+      {post(0, -hw, GOAL_H, "a")}
+      {post(0, hw, GOAL_H, "b")}
+      {post(dep, -hw, GOAL_H * 0.7, "c")}
+      {post(dep, hw, GOAL_H * 0.7, "d")}
+      {/* 가로대 */}
+      <mesh position={[0, GOAL_H, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.09, 0.09, GOAL.w + 0.1, 8]} />
+        <Toon color="#FF8787" />
+      </mesh>
+      <group ref={net}>
+        {/* 뒤 그물 */}
+        <mesh position={[dep, GOAL_H * 0.35, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[GOAL.w, GOAL_H * 0.7]} />
+          {netMat}
+        </mesh>
+        {/* 지붕 그물(비스듬히) */}
+        <mesh position={[dep / 2, GOAL_H * 0.85, 0]} rotation={[-Math.PI / 2, Math.atan2(GOAL_H * 0.3, dep), Math.PI / 2]}>
+          <planeGeometry args={[GOAL.w, Math.hypot(dep, GOAL_H * 0.3)]} />
+          {netMat}
+        </mesh>
+        {/* 옆 그물 */}
+        {[-hw, hw].map((sz) => (
+          <mesh key={sz} position={[dep / 2, GOAL_H * 0.42, sz]}>
+            <planeGeometry args={[dep, GOAL_H * 0.84]} />
+            {netMat}
+          </mesh>
+        ))}
+      </group>
+      {/* 골라인 */}
+      <mesh position={[0.05, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.12, GOAL.w]} />
+        <meshBasicMaterial color="#FFFFFF" />
+      </mesh>
     </group>
   );
 }

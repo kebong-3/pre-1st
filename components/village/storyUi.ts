@@ -6,7 +6,8 @@ import { CHARACTERS } from "@/lib/cast";
 import { storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 
-export type Talk = { lines: Line[]; key?: string };
+/** gift: 마지막 줄에서 이 이웃에게 과일 선물 버튼을 보여 준다 */
+export type Talk = { lines: Line[]; key?: string; gift?: CastId };
 
 type StoryUi = {
   talk: Talk | null;
@@ -34,6 +35,6 @@ export const useStoryUi = create<StoryUi>((set) => ({
     const line = c.idle[idleTurn++ % c.idle.length];
     const lines: Line[] = [{ who: id, text: line }];
     if (s && id !== "popo") lines.push({ who: "ttaeng", text: `지금 할 일: ${s.hint}` });
-    set({ talk: { lines } });
+    set({ talk: { lines, gift: id } });
   },
 }));
