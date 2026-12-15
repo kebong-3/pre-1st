@@ -86,6 +86,8 @@ export const XP = {
   lifeReplay: 3,
   /** 이야기 한 장 끝 */
   chapter: 20,
+  /** 마을 자연: 도감에 처음 적은 것 */
+  natureFirst: 4,
 } as const;
 
 /* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */

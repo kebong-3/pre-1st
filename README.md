@@ -9,6 +9,7 @@
   - 마음 놀이터(`/heart`): 마음 카드 9장(`/feelings`), 그림책 2권(`/book`), 펫 라디오 8편(`/radio`)
   - 자유 교실(`/classroom`), 펫 꾸미기(`/closet`), 도감(`/collection`)
   - 홈: 3D 새싹 마을. 이야기 「잠든 새싹 종」 8장을 따라 이웃을 만나고 생활 놀이를 하면 마을이 바뀜
+  - 마을에서 과일 흔들기·조개 줍기·보물 파기·곤충과 물고기 관찰(날마다 새로, 자연 도감에 기록), 놀이터·무지개 실로폰·공·고양이·분수 물쇼
   - 생활 놀이(`/life/[id]`) 8종: 우유팩 열기·실내화·책가방·급식·화장실과 손 씻기·횡단보도·사물함·손 들고 말하기
   - 탐험 수첩(`/notebook`): 새싹 도장·연습장·포포의 편지
 - 보호자 모드(`/parent`, 덧셈 게이트): 오늘·이번 주 리포트(인쇄), 입학 준비 체크리스트 41개(인쇄), 아이 설정
@@ -48,7 +49,8 @@ components/
   game/              펫 SVG(동물 7종·표정 16종, PetDecor 꾸미기), 홈 놀이(PetPlayground), 성장 연출(Evolution), HUD, 오늘 추천, 시간대 배경
   minigame/          미니게임 13종 플레이어, 아날로그 시계, 따라쓰기 캔버스
   life/              생활 놀이 공통 틀(LifeShell)·끌기 도구(kit)·게임 8종(games/)
-  village/           3D 마을, 이야기 대화·할 일 카드·장 끝 축하(StoryHud), 이웃·마을 변화(StoryWorld)
+  village/           3D 마을, 이야기 대화·할 일 카드·장 끝 축하(StoryHud), 이웃·마을 변화(StoryWorld),
+                     풍경(Scenery)·동물과 날씨(Critters)·찾기(Gather)·놀이 소품(Playthings)
   day/ play/ quest/ feelings/ radio/ classroom/ parent/
 content/             정적 콘텐츠 JSON (scenarios, quests, minigames, dayflow, radio, storybook, emotions, checklist)
 lib/

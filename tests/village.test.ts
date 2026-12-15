@@ -40,7 +40,8 @@ describe("새싹 마을 지도", () => {
   });
   it("바닷가 건너편으로도 다리를 건너 간다", () => {
     const to: Vec2 = [-10, 24];
-    const end = walk([-10, 10], findPath([-10, 10], to));
+    const from = reachablePoint(SPAWN, [-10, 10]);
+    const end = walk(from, findPath(from, to));
     expect(dist(end, to)).toBeLessThan(0.6);
   });
   it("바다·건물 안을 톡 하면 가장 가까운 걸을 수 있는 곳까지", () => {

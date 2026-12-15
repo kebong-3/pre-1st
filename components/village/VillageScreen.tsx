@@ -15,6 +15,8 @@ import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
 import { BUILDING_BY_ID, BUILDINGS } from "@/lib/village";
+import FoundCard from "./FoundCard";
+import { useNatureUi } from "./natureUi";
 import { useVillageUi } from "./playerState";
 import { goToBuilding } from "./World";
 
@@ -49,7 +51,9 @@ export default function VillageScreen() {
   const near = useVillageUi((s) => s.near);
   const walked = useVillageUi((s) => s.walked);
   const [mapOpen, setMapOpen] = useState(false);
-  const b = near ? BUILDING_BY_ID.get(near) : undefined;
+  const found = useNatureUi((s) => s.found);
+  const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
+  const b = near && !found ? BUILDING_BY_ID.get(near) : undefined;
   const chapterDone = useAppStore((s) => s.chapterDone);
   const storyStep = useAppStore((s) => s.storyStep);
   const talking = useStoryUi((s) => s.talk !== null);
@@ -88,7 +92,7 @@ export default function VillageScreen() {
     );
   }
 
-  const hint = walked ? "" : "👆 땅을 톡 누르면 펫이 걸어가!";
+  const hint = !walked ? "👆 땅을 톡 누르면 펫이 걸어가!" : !foundAny ? "🍎 열매 달린 나무나 ✨ 반짝이는 걸 톡 눌러 봐!" : "";
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-sky-200">
@@ -108,7 +112,7 @@ export default function VillageScreen() {
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
           <AnimatePresence>
-            {hint && !b && (
+            {hint && !b && !found && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
                 <p className="glass font-display rounded-full px-4 py-2 text-base leading-snug text-slate-700 shadow">{hint}</p>
                 <SpeakButton text={hint} />
@@ -116,7 +120,9 @@ export default function VillageScreen() {
             )}
           </AnimatePresence>
           <AnimatePresence mode="wait">
-            {b ? (
+            {found ? (
+              <FoundCard key="found" />
+            ) : b ? (
               <motion.div key={b.id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} className="glass-strong rounded-[28px] p-3 shadow-lg" role="dialog" aria-label={b.label}>
                 <div className="flex items-start gap-2">
                   <span className="text-4xl" aria-hidden>

@@ -194,18 +194,168 @@ export function dist(a: Vec2, b: Vec2) {
 
 const PLAYER_R = 0.6;
 
-/** 걸을 수 없는 곳인지: 바다·시냇물(다리 빼고)·건물·분수·나무 */
-export function blocked(x: number, z: number): boolean {
-  if (Math.hypot(x, z) > ISLAND_R - 1.2) return true;
-  if (z > RIVER.z0 - PLAYER_R && z < RIVER.z1 + PLAYER_R && (x < RIVER.bridge[0] + PLAYER_R || x > RIVER.bridge[1] - PLAYER_R)) return true;
-  if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < FOUNTAIN.r + PLAYER_R) return true;
+/** 길(광장에서 각 건물 문까지) */
+export const PATHS: [Vec2, Vec2][] = BUILDINGS.map((b) => [FOUNTAIN.pos, doorOf(b)]);
+/** 광장(분수 둘레 포장된 곳) 반지름 */
+export const PLAZA_R = 5.2;
+
+function segDist([x, z]: Vec2, a: Vec2, b: Vec2) {
+  const vx = b[0] - a[0];
+  const vz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz || 1)));
+  return Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t));
+}
+
+/** 길이나 광장 위(또는 margin 안쪽)인지 */
+export function nearPath(x: number, z: number, margin = 1.3): boolean {
+  if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < PLAZA_R + margin - 0.85) return true;
+  return PATHS.some(([a, b]) => segDist([x, z], a, b) < margin);
+}
+
+/* ---------- 풍경: 연못·부두·바위·덤불·야자수·벤치·울타리 ---------- */
+
+/** 개구리와 연잎이 있는 연못(못 들어감) */
+export const POND = { pos: [-13, -4.8] as Vec2, r: 2.3 };
+/** 바닷가에서 바다로 나간 나무 부두(걸을 수 있다) */
+export const PIER = { x0: 8.9, x1: 11.1, z0: 25.5, z1: 34 };
+export function onPier(x: number, z: number) {
+  return x > PIER.x0 + 0.45 && x < PIER.x1 - 0.45 && z > PIER.z0 && z < PIER.z1 - 0.5;
+}
+
+/** 놀이 소품 자리: 놀이터(학교 동쪽 빈터)와 무지개 실로폰(집과 과수원 사이) */
+export const PLAY = {
+  swing: [10.3, -21.3] as Vec2,
+  slide: [13.6, -19.6] as Vec2,
+  trampoline: [10.6, -17.4] as Vec2,
+  sign: [12.6, -16.4] as Vec2,
+  xylo: [7.5, 8.6] as Vec2,
+  ball: [2.4, -1.4] as Vec2,
+};
+/** 풍경·꽃을 놓지 않는 놀이 자리 */
+export const RESERVED: { pos: Vec2; r: number }[] = [
+  { pos: [11.8, -19.2], r: 4.2 },
+  { pos: PLAY.xylo, r: 2.6 },
+];
+export function inReserved(x: number, z: number, pad = 0) {
+  return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
+}
+
+export type ObstacleKind = "boulder" | "bush" | "palm" | "bench" | "stump" | "umbrella" | "sandcastle" | "play";
+export type Obstacle = { id: string; kind: ObstacleKind; pos: Vec2; r: number; rot: number; scale: number };
+
+/** 낮은 나무 울타리(과수원 둘레) */
+export const FENCES: [Vec2, Vec2][] = [
+  [
+    [10.4, 4.6],
+    [15.2, 4.6],
+  ],
+  [
+    [17.4, 4.6],
+    [19.2, 4.6],
+  ],
+  [
+    [10.4, 4.6],
+    [10.4, 8.4],
+  ],
+  [
+    [10.4, 11.2],
+    [10.4, 14.6],
+  ],
+];
+const FENCE_R = 0.2;
+
+/** 건물·시냇물·분수·나무·연못·울타리만 본 충돌(풍경을 놓을 자리 고르기용) */
+function baseBlocked(x: number, z: number, pad = PLAYER_R): boolean {
+  if (Math.hypot(x, z) > ISLAND_R - 1.2 && !onPier(x, z)) return true;
+  if (z > RIVER.z0 - pad && z < RIVER.z1 + pad && (x < RIVER.bridge[0] + pad || x > RIVER.bridge[1] - pad)) return true;
+  if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < FOUNTAIN.r + pad) return true;
+  if (Math.hypot(x - POND.pos[0], z - POND.pos[1]) < POND.r + pad) return true;
   for (const b of BUILDINGS) {
-    const hw = b.size[0] / 2 + PLAYER_R;
-    const hd = b.size[1] / 2 + PLAYER_R;
+    const hw = b.size[0] / 2 + pad;
+    const hd = b.size[1] / 2 + pad;
     if (Math.abs(x - b.pos[0]) < hw && Math.abs(z - b.pos[1]) < hd) return true;
   }
-  for (const t of TREES) if (Math.hypot(x - t.pos[0], z - t.pos[1]) < TREE_R * t.scale + PLAYER_R) return true;
+  for (const t of TREES) if (Math.hypot(x - t.pos[0], z - t.pos[1]) < TREE_R * t.scale + pad) return true;
+  for (const [a, b] of FENCES) if (segDist([x, z], a, b) < FENCE_R + pad) return true;
   return false;
+}
+
+/** 풍경 하나를 놓아도 되는 자리: 길·문 앞·다른 것과 떨어져서 */
+function freeFor(p: Vec2, r: number, placed: Obstacle[], onPathOk = false) {
+  if (baseBlocked(p[0], p[1], r + 0.5)) return false;
+  if (inReserved(p[0], p[1], r + 0.3)) return false;
+  if (!onPathOk && nearPath(p[0], p[1], 0.85 + r + 0.35)) return false;
+  if (BUILDINGS.some((b) => dist(p, doorOf(b)) < 2.6 + r)) return false;
+  if (dist(p, SPAWN) < 2 + r) return false;
+  return placed.every((o) => dist(o.pos, p) > o.r + r + 0.9);
+}
+
+function makeScenery(): Obstacle[] {
+  // 놀이 기구 몸통(그리기는 Playthings에서)
+  const play = (id: string, p: Vec2, r: number): Obstacle => ({ id, kind: "play", pos: p, r, rot: 0, scale: 1 });
+  const out: Obstacle[] = [
+    play("swing-l", [PLAY.swing[0] - 1.3, PLAY.swing[1]], 0.3),
+    play("swing-r", [PLAY.swing[0] + 1.3, PLAY.swing[1]], 0.3),
+    play("slide-top", [PLAY.slide[0], PLAY.slide[1] - 1.5], 0.6),
+    play("slide-mid", [PLAY.slide[0], PLAY.slide[1]], 0.45),
+    play("slide-end", [PLAY.slide[0], PLAY.slide[1] + 1.2], 0.4),
+    play("trampoline", PLAY.trampoline, 1),
+  ];
+  const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
+    if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });
+  };
+  // 바닷가: 야자수, 파라솔, 모래성
+  (
+    [
+      [-13, 22.6],
+      [-5.5, 25.6],
+      [3.6, 27.2],
+      [15.6, 22.3],
+      [-18.5, 21.8],
+    ] as Vec2[]
+  ).forEach((p, i) => add("palm", p, 0.45, i * 1.3, 0.9 + (i % 3) * 0.12));
+  add("umbrella", [-7.6, 26.2], 0.35);
+  add("sandcastle", [-2.6, 24.4], 0.7);
+  // 광장 벤치(분수를 보고 앉는다)
+  for (const deg of [-62, -118, 18, 162]) {
+    const a = (deg * Math.PI) / 180;
+    const p: Vec2 = [FOUNTAIN.pos[0] + Math.cos(a) * 6.6, FOUNTAIN.pos[1] + Math.sin(a) * 6.6];
+    add("bench", p, 0.85, Math.atan2(FOUNTAIN.pos[0] - p[0], FOUNTAIN.pos[1] - p[1]));
+  }
+  // 큰 바위, 덤불, 그루터기: 정해진 씨앗으로 흩뿌린다
+  const rnd = seeded(97);
+  for (let i = 0; i < 260 && out.filter((o) => o.kind === "bush").length < 22; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 6 + Math.sqrt(rnd()) * 20;
+    const p: Vec2 = [Math.cos(a) * r, Math.sin(a) * r];
+    if (p[1] > RIVER.z0 - 1) continue;
+    const k = rnd();
+    const n = (kind: ObstacleKind) => out.filter((o) => o.kind === kind).length;
+    if (k < 0.66) add("bush", p, 0.6, rnd() * 6, 0.8 + rnd() * 0.45);
+    else if (k < 0.86) {
+      if (n("boulder") < 10) add("boulder", p, 0.7, rnd() * 6, 0.7 + rnd() * 0.6);
+    } else if (n("stump") < 7) add("stump", p, 0.45, rnd() * 6, 0.8 + rnd() * 0.3);
+  }
+  return out;
+}
+
+export const SCENERY: Obstacle[] = makeScenery();
+
+/** 걸을 수 없는 곳인지: 바다·시냇물(다리 빼고)·건물·분수·나무·연못·울타리·풍경 */
+export function blocked(x: number, z: number): boolean {
+  if (baseBlocked(x, z)) return true;
+  for (const o of SCENERY) if (Math.hypot(x - o.pos[0], z - o.pos[1]) < o.r + PLAYER_R) return true;
+  return false;
+}
+
+/** 다리·부두 위에서는 살짝 올라간다 */
+export function groundY([x, z]: Vec2): number {
+  if (x > RIVER.bridge[0] - 0.4 && x < RIVER.bridge[1] + 0.4 && z > RIVER.z0 - 0.8 && z < RIVER.z1 + 0.8) {
+    const t = (z - (RIVER.z0 - 0.8)) / (RIVER.z1 - RIVER.z0 + 1.6);
+    return 0.18 + Math.sin(t * Math.PI) * 0.25;
+  }
+  if (x > PIER.x0 && x < PIER.x1 && z > PIER.z0 && z < PIER.z1) return 0.32;
+  return 0;
 }
 
 /** 걸을 수 없는 곳을 톡 하면: 그 점에서 펫 쪽으로 다가오며 처음 걸을 수 있는 곳 */
@@ -254,14 +404,11 @@ export function buildingAtDoor(p: Vec2): Building | null {
   return null;
 }
 
-/** 길(광장에서 각 건물 문까지) */
-export const PATHS: [Vec2, Vec2][] = BUILDINGS.map((b) => [FOUNTAIN.pos, doorOf(b)]);
-
 /* ---------- 길찾기(A*): 건물·나무를 돌아서, 시냇물은 다리로 ---------- */
 
 const CELL = 0.5;
-const MIN = -ISLAND_R - 1;
-const N = Math.ceil((2 * (ISLAND_R + 1)) / CELL);
+const MIN = -ISLAND_R - 4;
+const N = Math.ceil((2 * (ISLAND_R + 4)) / CELL);
 let grid: Uint8Array | null = null;
 
 function blockedGrid(): Uint8Array {

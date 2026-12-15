@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Act } from "@/lib/playthings";
 import { SPAWN, type Vec2 } from "@/lib/village";
 
 /** 매 프레임 바뀌는 값은 React 상태가 아니라 여기(다시 그리기 없이 읽고 쓴다) */
@@ -12,9 +13,12 @@ export const player = {
   /** 땅을 톡 한 곳 표시 */
   marker: null as null | { pos: Vec2; at: number },
   keys: new Set<string>(),
+  /** 그네·미끄럼틀·트램펄린 타는 중(끝나면 exit 자리로) */
+  act: null as Act | null,
 };
 
 export function walkTo(path: Vec2[], onArrive: (() => void) | null = null) {
+  if (player.act) return; // 노는 중에는 끝날 때까지 기다린다
   player.path = path;
   player.onArrive = onArrive;
 }

@@ -8,6 +8,8 @@ import type { DayPart } from "@/lib/daypart";
 import { stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
+import { weatherOf, type Weather } from "@/lib/nature";
+import { localDateKey } from "@/lib/pet";
 import {
   BEACH_Z,
   blocked,
@@ -17,7 +19,10 @@ import {
   doorOf,
   findPath,
   FOUNTAIN,
+  groundY,
+  inReserved,
   ISLAND_R,
+  nearPath,
   PATHS,
   RIVER,
   seeded,
@@ -28,8 +33,14 @@ import {
   type Tree,
   type Vec2,
 } from "@/lib/village";
+import { actPose } from "@/lib/playthings";
+import Critters from "./Critters";
+import Gather from "./Gather";
+import { natureFx } from "./natureUi";
 import Pet3D from "./Pet3D";
+import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
+import Scenery, { onGroundTap } from "./Scenery";
 import { labelTexture, Toon } from "./toon";
 import StoryWorld from "./StoryWorld";
 
@@ -45,26 +56,38 @@ export function goToBuilding(b: Building) {
   useVillageUi.getState().setNear(null);
 }
 
+/** 흐린 날·비 오는 날은 하늘을 조금 차분하게 */
+const DULL: Record<Weather, number> = { sunny: 0, cloudy: 0.18, drizzle: 0.32 };
+function dull(hex: string, k: number) {
+  return k ? `#${new THREE.Color(hex).lerp(new THREE.Color("#B8C4D6"), k).getHexString()}` : hex;
+}
+
 export default function World({ part, reduce }: { part: DayPart; reduce: boolean }) {
   const sky = SKY[part];
   const night = part === "night";
+  const weather = useMemo(() => weatherOf(localDateKey()), []);
+  const k = night ? 0 : DULL[weather];
   return (
     <>
-      <color attach="background" args={[sky.bg]} />
-      <fog attach="fog" args={[sky.fog, 38, 90]} />
+      <color attach="background" args={[dull(sky.bg, k)]} />
+      <fog attach="fog" args={[dull(sky.fog, k), 38, 90]} />
       <hemisphereLight args={[sky.hemiSky, sky.hemiGround, sky.hemi]} />
-      <SunLight color={sky.sun} intensity={sky.sunI} offset={sky.sunPos} />
+      <SunLight color={sky.sun} intensity={sky.sunI * (1 - k * 0.6)} offset={sky.sunPos} />
       {night && <Stars />}
       <Ocean night={night} reduce={reduce} />
       <Island />
+      <Scenery night={night} reduce={reduce} />
       <Plaza night={night} reduce={reduce} />
       {BUILDINGS.map((b) => (
         <BuildingMesh key={b.id} b={b} night={night} />
       ))}
       <Trees reduce={reduce} />
       <Flowers />
-      {!night && <Clouds reduce={reduce} />}
+      {!night && <Clouds reduce={reduce} weather={weather} />}
       {night && <Fireflies reduce={reduce} />}
+      <Critters night={night} evening={part === "evening"} weather={weather} reduce={reduce} />
+      <Gather part={part} reduce={reduce} />
+      <Playthings night={night} reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <Player />
       <TapMarker />
@@ -175,16 +198,6 @@ function shapeOf(points: Vec2[]) {
   const g = new THREE.ShapeGeometry(s);
   g.rotateX(-Math.PI / 2);
   return g;
-}
-
-function onGroundTap(e: ThreeEvent<MouseEvent>) {
-  if (e.delta > 12) return; // 끌기는 무시
-  e.stopPropagation();
-  const to: Vec2 = [e.point.x, e.point.z];
-  walkTo(findPath(player.pos, to));
-  player.marker = { pos: to, at: performance.now() };
-  useVillageUi.getState().markWalked();
-  playSfx("tick");
 }
 
 function Island() {
@@ -595,8 +608,6 @@ function Flag({ x, z }: { x: number; z: number }) {
 
 /* ---------- 나무·꽃·풀 ---------- */
 
-const FRUIT: Record<string, string> = { apple: "#FF5C5C", peach: "#FFA8A8", orange: "#FFA94D" };
-
 function TreeMesh({ t }: { t: Tree }) {
   if (t.kind === "pine") {
     return (
@@ -628,18 +639,6 @@ function TreeMesh({ t }: { t: Tree }) {
         <sphereGeometry args={[0.7, 14, 10]} />
         <Toon color="#7ED98A" />
       </mesh>
-      {t.fruit &&
-        [
-          [0.7, 1.8, 0.75],
-          [-0.8, 2.0, 0.55],
-          [0.1, 1.55, 1.05],
-          [-0.3, 2.6, 0.9],
-        ].map(([x, y, z], i) => (
-          <mesh key={i} position={[x, y, z]}>
-            <sphereGeometry args={[0.17, 10, 8]} />
-            <Toon color={FRUIT[t.fruit!]} />
-          </mesh>
-        ))}
     </group>
   );
 }
@@ -647,10 +646,15 @@ function TreeMesh({ t }: { t: Tree }) {
 function Trees({ reduce }: { reduce: boolean }) {
   const group = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (!group.current || reduce) return;
-    const t = clock.elapsedTime;
+    if (!group.current) return;
+    const t = reduce ? 0 : clock.elapsedTime;
+    const now = performance.now();
     group.current.children.forEach((c, i) => {
-      c.rotation.z = Math.sin(t * 1.2 + i) * 0.025;
+      // 흔든 나무는 잠깐 크게 흔들린다
+      const at = natureFx.shake.get(TREES[i].id);
+      const k = at === undefined ? 0 : (now - at) / 700;
+      const big = k > 0 && k < 1 ? Math.sin(k * Math.PI * 6) * 0.09 * (1 - k) : 0;
+      c.rotation.z = Math.sin(t * 1.2 + i) * 0.025 + big;
     });
   });
   return (
@@ -662,16 +666,6 @@ function Trees({ reduce }: { reduce: boolean }) {
   );
 }
 
-function nearPath(x: number, z: number) {
-  if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < 5.6) return true;
-  return PATHS.some(([a, b]) => {
-    const vx = b[0] - a[0];
-    const vz = b[1] - a[1];
-    const t = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz)));
-    return Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t)) < 1.3;
-  });
-}
-
 const FLOWER_COLORS = ["#FF8FB1", "#FFD43B", "#FFFFFF", "#B197FC", "#FF6B6B", "#74C0FC"];
 
 function Flowers() {
@@ -681,14 +675,14 @@ function Flowers() {
     const rnd = seeded(23);
     const g: Vec2[] = [];
     const f: Vec2[] = [];
-    for (let i = 0; i < 1400 && (g.length < 420 || f.length < 140); i++) {
+    for (let i = 0; i < 2400 && (g.length < 640 || f.length < 40); i++) {
       const a = rnd() * Math.PI * 2;
       const r = Math.sqrt(rnd()) * (ISLAND_R - 1.5);
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      if (z > RIVER.z0 - 0.6 || blocked(x, z) || nearPath(x, z)) continue;
-      if (rnd() < 0.25 && f.length < 140) f.push([x, z]);
-      else if (g.length < 420) g.push([x, z]);
+      if (z > RIVER.z0 - 0.6 || blocked(x, z) || nearPath(x, z) || inReserved(x, z, 0.4)) continue;
+      if (rnd() < 0.06 && f.length < 40) f.push([x, z]);
+      else if (g.length < 640) g.push([x, z]);
     }
     return { g, f };
   }, []);
@@ -727,7 +721,15 @@ function Flowers() {
   );
 }
 
-function Clouds({ reduce }: { reduce: boolean }) {
+const MORE_CLOUDS: [number, number, number][] = [
+  [-8, 12, -26],
+  [22, 15, -10],
+  [-26, 13, -18],
+  [0, 17, -44],
+  [36, 14, 12],
+];
+
+function Clouds({ reduce, weather }: { reduce: boolean; weather: Weather }) {
   const g = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (!g.current || reduce) return;
@@ -744,6 +746,7 @@ function Clouds({ reduce }: { reduce: boolean }) {
           [10, 16, -38],
           [30, 13, -20],
           [-35, 15, 5],
+          ...(weather === "sunny" ? [] : MORE_CLOUDS),
         ] as [number, number, number][]
       ).map((p, i) => (
         <group key={i} position={p}>
@@ -755,7 +758,7 @@ function Clouds({ reduce }: { reduce: boolean }) {
           ].map(([x, y, z, r], j) => (
             <mesh key={j} position={[x, y, z]}>
               <sphereGeometry args={[r, 14, 10]} />
-              <meshToonMaterial color="#ffffff" />
+              <meshToonMaterial color={weather === "drizzle" ? "#DDE3EC" : "#ffffff"} />
             </mesh>
           ))}
         </group>
@@ -802,6 +805,26 @@ function Player() {
   const setNear = useVillageUi((s) => s.setNear);
 
   useFrame((_, rawDt) => {
+    // 그네·미끄럼틀·트램펄린: 정해진 몸짓을 따라간다
+    const act = player.act;
+    if (act) {
+      const t = (performance.now() - act.start) / act.dur;
+      if (t < 1) {
+        const p = actPose(act.kind, t);
+        player.moving = false;
+        player.path = [];
+        player.ry = p.ry;
+        if (g.current) {
+          g.current.position.set(p.x, p.y, p.z);
+          g.current.rotation.set(p.rx, p.ry, 0);
+        }
+        if (shadow.current) shadow.current.position.set(p.x, 0.03, p.z);
+        return;
+      }
+      player.pos = act.exit;
+      player.act = null;
+    }
+    if (g.current) g.current.rotation.x = 0;
     const dt = Math.min(rawDt, 0.25);
     const step = WALK_SPEED * dt;
     const k = player.keys;
@@ -869,15 +892,6 @@ function Player() {
       </mesh>
     </>
   );
-}
-
-/** 다리 위에서는 살짝 올라간다 */
-function groundY([x, z]: Vec2) {
-  if (x > RIVER.bridge[0] - 0.4 && x < RIVER.bridge[1] + 0.4 && z > RIVER.z0 - 0.8 && z < RIVER.z1 + 0.8) {
-    const t = (z - (RIVER.z0 - 0.8)) / (RIVER.z1 - RIVER.z0 + 1.6);
-    return 0.18 + Math.sin(t * Math.PI) * 0.25;
-  }
-  return 0;
 }
 
 function TapMarker() {

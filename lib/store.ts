@@ -8,6 +8,7 @@ import { z } from "zod";
 import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
 import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
+import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -139,6 +140,8 @@ export type PersistedState = {
   storyStep: number;
   /** 장을 막 끝내서 마을에 돌아가면 보여 줄 축하(장 id) */
   pendingReward: string | null;
+  /** 마을 자연: 오늘 가져간 자리와 자연 도감 */
+  nature: NatureState;
 };
 
 type Actions = {
@@ -150,6 +153,8 @@ type Actions = {
   /** 지금 목표가 key(visit:home 등)이면 다음 목표로. 장이 끝나면 보상 */
   advanceStory: (key: string) => boolean;
   clearReward: () => void;
+  /** 마을에서 과일·조개·곤충 등을 찾음. 오늘 이미 가져간 자리면 ok=false */
+  collectNature: (spot: Pick<Spot, "id" | "item" | "count">) => { ok: boolean; first: boolean };
   /** 시나리오 완료. 처음이면 별 1개. 받은 별 개수를 돌려준다 */
   completeScenario: (id: string) => number;
   /** 퀘스트 한 판 결과 저장. 한 판 끝까지 하면 별 1개 */
@@ -209,6 +214,7 @@ const INITIAL: PersistedState = {
   storySeen: [],
   storyStep: 0,
   pendingReward: null,
+  nature: EMPTY_NATURE,
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -252,7 +258,17 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const storySeen = strArr.safeParse(obj.storySeen);
   const storyStep = z.number().int().min(0).max(20).safeParse(obj.storyStep);
   const pendingReward = z.string().nullable().safeParse(obj.pendingReward);
+  const nature = z
+    .object({ day: z.string().catch(""), taken: strArr.catch([]), found: z.record(z.string(), z.number().int().min(0)).catch({}) })
+    .safeParse(obj.nature);
   return {
+    nature: nature.success
+      ? {
+          day: nature.data.day,
+          taken: [...new Set(nature.data.taken)].slice(-60),
+          found: Object.fromEntries(Object.entries(nature.data.found).filter(([id]) => NATURE_BY_ID.has(id))),
+        }
+      : EMPTY_NATURE,
     storyStep: storyStep.success ? storyStep.data : 0,
     pendingReward: pendingReward.success && pendingReward.data && CHAPTER_BY_ID.has(pendingReward.data) ? pendingReward.data : null,
     lifeDone: lifeDone.success ? lifeDone.data : {},
@@ -512,6 +528,13 @@ export const useAppStore = create<AppState>()(
         return true;
       },
       clearReward: () => set({ pendingReward: null }),
+      collectNature: (spot) => {
+        const st = get();
+        const r = collectSpot(st.nature, localDateKey(), spot);
+        if (!r.ok) return { ok: false, first: false };
+        set({ nature: r.next, ...(r.first ? withXp(st, XP.natureFirst, "자연 도감") : {}) });
+        return { ok: true, first: r.first };
+      },
       markStorySeen: (id) => {
         const seen = get().storySeen;
         if (!seen.includes(id)) set({ storySeen: [...seen, id].slice(-300) });
@@ -546,6 +569,7 @@ export const useAppStore = create<AppState>()(
         storySeen: s.storySeen,
         storyStep: s.storyStep,
         pendingReward: s.pendingReward,
+        nature: s.nature,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

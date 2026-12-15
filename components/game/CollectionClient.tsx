@@ -3,6 +3,7 @@
 import { usePetLook } from "@/components/game/usePetLook";
 
 import GameShell from "./GameShell";
+import NatureBook from "./NatureBook";
 import Pet from "./Pet";
 import { Speakable } from "@/components/ui";
 import { CATEGORY_META, CATEGORY_ORDER, scenarios, SUBJECT_META } from "@/lib/content";
@@ -50,6 +51,8 @@ export default function CollectionClient() {
   return (
     <GameShell>
       <Speakable as="h1" text="나의 도감" className="font-display text-3xl text-slate-700" />
+
+      <NatureBook />
 
       <section className="glass mt-3 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">
         <h2 className="font-display text-xl text-slate-700">🌱 {pet?.name ?? "펫"}의 성장 기록</h2>
