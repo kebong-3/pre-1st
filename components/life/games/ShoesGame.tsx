@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react
 import LifeShell, { useLifeSteps } from "../LifeShell";
 import { SvgHint, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
+import { nextShoesRound, type SneakerLook } from "@/lib/schoolVariety";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
 import { PetFace, useMySticker } from "./common";
@@ -64,6 +65,9 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
   });
   /** 실내화가 주머니에서 나올 때 왼쪽/오른쪽 자리가 판마다 바뀜 */
   const [swap] = useState(() => Math.random() < 0.5);
+  /** 판마다 바뀌는 운동화·실내화 주머니 색 */
+  const [round] = useState(nextShoesRound);
+  const bag = round.bag;
   const [wrong, setWrong] = useState({ i: -1, n: 0 });
   const [nudge, setNudge] = useState(0);
   const [off, setOff] = useState<Record<Side, boolean>>({ L: false, R: false });
@@ -203,12 +207,12 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
                   <text x={x + CUBBY_W / 2} y={CUBBY_Y + 60} textAnchor="middle" fontSize={12} fill="#E8590C" fontFamily="var(--font-display)">
                     뒤꿈치가 안녕!
                   </text>
-                  <HeelPair x={x + CUBBY_W / 2} y={CUBBY_Y + CUBBY_H - 6} ghost />
+                  <HeelPair x={x + CUBBY_W / 2} y={CUBBY_Y + CUBBY_H - 6} ghost look={round.sneaker} />
                 </g>
               )}
               {isMine && inCubby && (
                 <motion.g initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 16 }}>
-                  <HeelPair x={x + CUBBY_W / 2} y={CUBBY_Y + CUBBY_H - 6} />
+                  <HeelPair x={x + CUBBY_W / 2} y={CUBBY_Y + CUBBY_H - 6} look={round.sneaker} />
                 </motion.g>
               )}
               {s === 0 && (
@@ -237,13 +241,13 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
         {/* 실내화 주머니 */}
         <g transform={`translate(${BAG_C[0]} ${BAG_C[1]})`} opacity={bagOpen ? 0.55 : 1}>
           <motion.g animate={s === 4 ? { rotate: [0, -4, 4, 0] } : { rotate: 0 }} transition={{ duration: 1.2, repeat: s === 4 ? Infinity : 0, repeatDelay: 0.8 }}>
-            <path d="M -30 -30 Q -38 40 -26 46 L 26 46 Q 38 40 30 -30 Z" fill="#FFD8A8" stroke="#F59F00" strokeWidth={3} />
-            {bagOpen ? <ellipse cx={0} cy={-30} rx={30} ry={8} fill="#E8590C" opacity={0.35} /> : <path d="M -30 -30 Q 0 -42 30 -30" fill="none" stroke="#F59F00" strokeWidth={3} />}
-            <path d="M -8 -34 Q -22 -54 0 -52 Q 22 -54 8 -34" fill="none" stroke="#E8590C" strokeWidth={3} strokeLinecap="round" />
+            <path d="M -30 -30 Q -38 40 -26 46 L 26 46 Q 38 40 30 -30 Z" fill={bag.fill} stroke={bag.stroke} strokeWidth={3} />
+            {bagOpen ? <ellipse cx={0} cy={-30} rx={30} ry={8} fill={bag.tie} opacity={0.35} /> : <path d="M -30 -30 Q 0 -42 30 -30" fill="none" stroke={bag.stroke} strokeWidth={3} />}
+            <path d="M -8 -34 Q -22 -54 0 -52 Q 22 -54 8 -34" fill="none" stroke={bag.tie} strokeWidth={3} strokeLinecap="round" />
             <text x={0} y={8} textAnchor="middle" fontSize={24}>
               {mine}
             </text>
-            <text x={0} y={34} textAnchor="middle" fontSize={13} fill="#D9480F" fontFamily="var(--font-display)">
+            <text x={0} y={34} textAnchor="middle" fontSize={13} fill={bag.tie} fontFamily="var(--font-display)">
               실내화
             </text>
           </motion.g>
@@ -284,13 +288,13 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
         {/* 발에 신은 운동화 */}
         {!off.L && (
           <Movable key="sneaker-L-foot" at={FOOT.L} drag={sneakerL} label="왼발 운동화">
-            <Sneaker side="L" onFoot />
+            <Sneaker side="L" onFoot look={round.sneaker} />
             <rect x={-38} y={-60} width={76} height={120} fill="transparent" />
           </Movable>
         )}
         {!off.R && (
           <Movable key="sneaker-R-foot" at={FOOT.R} drag={sneakerR} label="오른발 운동화">
-            <Sneaker side="R" onFoot />
+            <Sneaker side="R" onFoot look={round.sneaker} />
             <rect x={-38} y={-60} width={76} height={120} fill="transparent" />
           </Movable>
         )}
@@ -301,14 +305,14 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
             {off.L && (
               <motion.g initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}>
                 <g transform="translate(-29 0)">
-                  <Sneaker side="L" />
+                  <Sneaker side="L" look={round.sneaker} />
                 </g>
               </motion.g>
             )}
             {off.R && (
               <motion.g initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}>
                 <g transform="translate(29 0)">
-                  <Sneaker side="R" />
+                  <Sneaker side="R" look={round.sneaker} />
                 </g>
               </motion.g>
             )}
@@ -383,12 +387,12 @@ function Movable({ at, drag, label, dim = false, children }: { at: [number, numb
 /* ---------------- 그림 ---------------- */
 
 /** 운동화(위에서 본 모양, 앞코가 위) */
-function Sneaker({ side, onFoot = false }: { side: Side; onFoot?: boolean }) {
+function Sneaker({ side, onFoot = false, look }: { side: Side; onFoot?: boolean; look: SneakerLook }) {
   return (
     <g transform={side === "R" ? "scale(-1 1)" : undefined}>
-      <path d={SHOE_PATH} fill="#96F2D7" stroke="#20C997" strokeWidth={3} />
+      <path d={SHOE_PATH} fill={look.fill} stroke={look.stroke} strokeWidth={3} />
       <path d="M 4 -54 C 22 -54 29 -40 28.5 -28 L -27.5 -28 C -27 -40 -16 -54 4 -54 Z" fill="#fff" opacity={0.9} />
-      <ellipse cx={-1} cy={28} rx={14} ry={18} fill={onFoot ? SOCK[side] : "#38D9A9"} />
+      <ellipse cx={-1} cy={28} rx={14} ry={18} fill={onFoot ? SOCK[side] : look.inner} />
       {[-16, -6, 4].map((y) => (
         <line key={y} x1={-12} y1={y} x2={14} y2={y} stroke="#fff" strokeWidth={4} strokeLinecap="round" />
       ))}
@@ -415,7 +419,7 @@ function IndoorShoe({ side, onFoot = false }: { side: Side; onFoot?: boolean }) 
 }
 
 /** 신발장 칸 속 한 켤레: 뒤꿈치가 바깥(내 쪽)으로 보인다 */
-function HeelPair({ x, y, ghost = false }: { x: number; y: number; ghost?: boolean }) {
+function HeelPair({ x, y, ghost = false, look }: { x: number; y: number; ghost?: boolean; look: SneakerLook }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       {[-19, 19].map((dx) => (
@@ -424,8 +428,8 @@ function HeelPair({ x, y, ghost = false }: { x: number; y: number; ghost?: boole
             <rect x={-16} y={-40} width={32} height={40} rx={12} fill="none" stroke="#FAB005" strokeWidth={2.5} strokeDasharray="5 4" />
           ) : (
             <>
-              <rect x={-16} y={-40} width={32} height={40} rx={12} fill="#96F2D7" stroke="#20C997" strokeWidth={2.5} />
-              <rect x={-16} y={-9} width={32} height={9} rx={4} fill="#fff" stroke="#20C997" strokeWidth={2} />
+              <rect x={-16} y={-40} width={32} height={40} rx={12} fill={look.fill} stroke={look.stroke} strokeWidth={2.5} />
+              <rect x={-16} y={-9} width={32} height={9} rx={4} fill="#fff" stroke={look.stroke} strokeWidth={2} />
               <rect x={-5} y={-40} width={10} height={14} rx={3} fill="#FFD43B" />
             </>
           )}

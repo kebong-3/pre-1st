@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
 import { SvgHint, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
+import { nextLockerRound, titleSize, type LockerBook, type PencilLook } from "@/lib/schoolVariety";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
 import { PetFace, useMySticker } from "./common";
@@ -12,13 +13,8 @@ import { PetFace, useMySticker } from "./common";
 const game = LIFE_BY_ID.get("locker")!;
 
 type Rect = [number, number, number, number];
-type Book = { id: number; big: boolean; title: string; color: string; band: string };
-
-const BOOKS: Book[] = [
-  { id: 0, big: true, title: "국어", color: "#FFC9C9", band: "#FA5252" },
-  { id: 1, big: true, title: "수학", color: "#B2F2BB", band: "#40C057" },
-  { id: 2, big: false, title: "알림장", color: "#FFEC99", band: "#FAB005" },
-];
+/** 판마다 고른 책(큰 책 둘, 작은 공책 하나). id는 0·1·2 자리 번호 */
+type Book = Omit<LockerBook, "id"> & { id: number };
 const BIG = { w: 54, h: 104 };
 const SMALL = { w: 48, h: 70 };
 
@@ -56,6 +52,9 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
   const svg = useRef<SVGSVGElement>(null);
   const mine = useMySticker();
   const [num] = useState(() => 1 + Math.floor(Math.random() * 24));
+  /** 판마다 바뀌는 교과서·공책·필통 색 */
+  const [round] = useState(nextLockerRound);
+  const BOOKS: Book[] = round.books.map((b, i) => ({ ...b, id: i }));
   /** 바닥에 쏟아지는 책 순서(한 번만 섞음) */
   const [order] = useState(() => shuffled([0, 1, 2]));
   const [open, setOpen] = useState(false);
@@ -227,9 +226,9 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
               <rect x={TRAY[0]} y={200} width={TRAY[2]} height={86} rx={10} fill="#E5DBFF" stroke="#9775FA" strokeWidth={3} />
               <rect x={TRAY[0] + 12} y={208} width={TRAY[2] - 24} height={30} rx={6} fill="#B197FC" opacity={0.5} />
               {/* 삐죽 튀어나온 물건들 */}
-              <rect x={100} y={222} width={70} height={30} rx={4} fill="#FFC9C9" stroke="#FA5252" strokeWidth={2} transform="rotate(-14 135 237)" />
-              <rect x={160} y={226} width={60} height={26} rx={4} fill="#FFEC99" stroke="#FAB005" strokeWidth={2} transform="rotate(10 190 239)" />
-              <rect x={214} y={220} width={66} height={28} rx={4} fill="#B2F2BB" stroke="#40C057" strokeWidth={2} transform="rotate(-6 247 234)" />
+              <rect x={100} y={222} width={70} height={30} rx={4} fill={BOOKS[0].color} stroke={BOOKS[0].band} strokeWidth={2} transform="rotate(-14 135 237)" />
+              <rect x={160} y={226} width={60} height={26} rx={4} fill={BOOKS[2].color} stroke={BOOKS[2].band} strokeWidth={2} transform="rotate(10 190 239)" />
+              <rect x={214} y={220} width={66} height={28} rx={4} fill={BOOKS[1].color} stroke={BOOKS[1].band} strokeWidth={2} transform="rotate(-6 247 234)" />
               <path d="M 250 214 l 8 -10 l 8 10 l 8 -10 l 8 10 l -2 22 l -28 0 Z" fill="#FFD43B" stroke="#F08C00" strokeWidth={2} />
               <text x={190} y={274} textAnchor="middle" fontSize={18} fill="#7048E8" fontFamily="var(--font-display)">
                 뒤죽박죽 서랍
@@ -255,7 +254,7 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
             {pencilIn && (
               <g transform={`translate(${PENCIL_C[0]} ${PENCIL_C[1]})`}>
                 <motion.g initial={{ scale: 0.7 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 14 }}>
-                  <PencilCase />
+                  <PencilCase look={round.pencil} />
                 </motion.g>
               </g>
             )}
@@ -301,7 +300,7 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
         {open && !pencilIn && (
           <Movable key="pencil-floor" at={PENCIL_HOME} drag={pencil} label="필통" dim={s < 3}>
             <motion.g initial={{ y: -200, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.25 }}>
-              <PencilCase />
+              <PencilCase look={round.pencil} />
               <rect x={-62} y={-32} width={124} height={64} fill="transparent" />
             </motion.g>
           </Movable>
@@ -371,20 +370,20 @@ function BookArt({ b }: { b: Book }) {
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={6} fill={b.color} stroke={b.band} strokeWidth={3} />
       <rect x={-w / 2 + 2} y={-h / 2 + 10} width={w - 4} height={9} fill={b.band} opacity={0.75} />
       <rect x={-w / 2 + 2} y={h / 2 - 16} width={w - 4} height={6} fill={b.band} opacity={0.45} />
-      <text x={0} y={b.big ? 6 : 5} textAnchor="middle" fontSize={b.big ? 17 : 12} fill="#495057" fontFamily="var(--font-display)">
+      <text x={0} y={b.big ? 6 : 5} textAnchor="middle" fontSize={titleSize(b)} fill="#495057" fontFamily="var(--font-display)">
         {b.title}
       </text>
     </g>
   );
 }
 
-function PencilCase() {
+function PencilCase({ look }: { look: PencilLook }) {
   return (
     <g>
-      <rect x={-55} y={-22} width={110} height={44} rx={18} fill="#A5D8FF" stroke="#4DABF7" strokeWidth={3} />
-      <line x1={-44} y1={-9} x2={40} y2={-9} stroke="#1C7ED6" strokeWidth={2} strokeDasharray="4 3" />
+      <rect x={-55} y={-22} width={110} height={44} rx={18} fill={look.fill} stroke={look.stroke} strokeWidth={3} />
+      <line x1={-44} y1={-9} x2={40} y2={-9} stroke={look.line} strokeWidth={2} strokeDasharray="4 3" />
       <circle cx={44} cy={-9} r={5} fill="#FFD43B" stroke="#F08C00" strokeWidth={1.5} />
-      <text x={0} y={14} textAnchor="middle" fontSize={15} fill="#1864AB" fontFamily="var(--font-display)">
+      <text x={0} y={14} textAnchor="middle" fontSize={15} fill={look.text} fontFamily="var(--font-display)">
         ✏️ 필통
       </text>
     </g>
