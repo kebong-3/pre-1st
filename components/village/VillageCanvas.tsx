@@ -2,6 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import type { DayPart } from "@/lib/daypart";
+import QualityGuard from "./Quality";
 import World from "./World";
 
 export default function VillageCanvas({ part, reduce }: { part: DayPart; reduce: boolean }) {
@@ -18,6 +19,7 @@ export default function VillageCanvas({ part, reduce }: { part: DayPart; reduce:
       }}
     >
       <World part={part} reduce={reduce} />
+      <QualityGuard />
     </Canvas>
   );
 }

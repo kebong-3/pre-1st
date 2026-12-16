@@ -30,10 +30,11 @@ import {
   TREES,
   WALK_SPEED,
   type Building,
-  type Tree,
   type Vec2,
 } from "@/lib/village";
 import { actPose } from "@/lib/playthings";
+import { ambienceMix, shoreOf, startAmbience } from "@/lib/ambience";
+import { precipOf } from "@/lib/season";
 import Critters from "./Critters";
 import Gather from "./Gather";
 import { natureFx } from "./natureUi";
@@ -70,6 +71,11 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
   const night = part === "night";
   const weather = useMemo(() => weatherOf(localDateKey()), []);
   const k = night ? 0 : DULL[weather];
+  // 마을 소리: 바다 가까이 가면 파도가 커진다
+  useEffect(() => {
+    const precip = precipOf(SEASON, weather);
+    return startAmbience(() => ambienceMix(part, SEASON, precip, shoreOf(player.pos, ISLAND_R, BEACH_Z)));
+  }, [part, weather]);
   return (
     <>
       <color attach="background" args={[dull(sky.bg, k)]} />
@@ -627,61 +633,110 @@ function leafTone(id: string) {
   return h % PAL.leaves.length;
 }
 
-function TreeMesh({ t }: { t: Tree }) {
-  if (t.kind === "pine") {
-    return (
-      <group position={[t.pos[0], 0, t.pos[1]]} scale={t.scale}>
-        <mesh castShadow position={[0, 0.5, 0]}>
-          <cylinderGeometry args={[0.18, 0.25, 1, 8]} />
-          <Toon color="#A9764E" />
-        </mesh>
-        {[0, 1, 2].map((i) => (
-          <mesh key={i} castShadow position={[0, 1.3 + i * 0.8, 0]}>
-            <coneGeometry args={[1.3 - i * 0.32, 1.4, 10]} />
-            <Toon color={i === 2 ? PAL.pine[1] : PAL.pine[0]} />
-          </mesh>
-        ))}
-      </group>
-    );
-  }
+/**
+ * 나무는 부분별로 한 묶음(InstancedMesh)씩: 줄기 2 · 둥근 잎 2 · 뾰족 잎 3 = 그리기 7번.
+ * (나무마다 따로 그리면 100번이 넘어 휴대폰이 힘들어한다)
+ */
+type TreePart = { tree: number; local: THREE.Matrix4; color: string };
+
+const TREE_PARTS = (() => {
+  const at = (x: number, y: number, z: number) => new THREE.Matrix4().makeTranslation(x, y, z);
+  const trunkRound: TreePart[] = [];
+  const trunkPine: TreePart[] = [];
+  const leafBig: TreePart[] = [];
+  const leafTop: TreePart[] = [];
+  const cones: TreePart[][] = [[], [], []];
+  TREES.forEach((t, i) => {
+    if (t.kind === "pine") {
+      trunkPine.push({ tree: i, local: at(0, 0.5, 0), color: "#A9764E" });
+      cones.forEach((list, k) => list.push({ tree: i, local: at(0, 1.3 + k * 0.8, 0), color: k === 2 ? PAL.pine[1] : PAL.pine[0] }));
+      return;
+    }
+    trunkRound.push({ tree: i, local: at(0, 0.7, 0), color: "#A9764E" });
+    leafBig.push({ tree: i, local: at(0, 2.1, 0), color: t.kind === "fruit" ? PAL.fruitLeaf : PAL.leaves[leafTone(t.id)] });
+    leafTop.push({ tree: i, local: at(0.55, 2.6, 0.3), color: t.kind === "fruit" && !PAL.snow ? PAL.fruitLeaf : PAL.leafTop[leafTone(t.id)] });
+  });
+  return { trunkRound, trunkPine, leafBig, leafTop, cones };
+})();
+
+const treeMat = TREES.map(() => new THREE.Matrix4());
+/** 묶음 7개(매 프레임 행렬을 다시 쓴다) */
+const treeMeshes: (THREE.InstancedMesh | null)[] = [];
+const TREE_SET = Array.from({ length: 7 }, (_, n) => (m: THREE.InstancedMesh | null) => {
+  treeMeshes[n] = m;
+});
+const tmpM = new THREE.Matrix4();
+const tmpQ = new THREE.Quaternion();
+const tmpE = new THREE.Euler();
+const tmpP = new THREE.Vector3();
+const tmpS = new THREE.Vector3();
+
+function TreeBatch({ parts, setRef, children }: { parts: TreePart[]; setRef: (m: THREE.InstancedMesh | null) => void; children: React.ReactNode }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const c = new THREE.Color();
+    parts.forEach((p, i) => m.setColorAt(i, c.set(p.color)));
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [parts]);
+  if (!parts.length) return null;
   return (
-    <group position={[t.pos[0], 0, t.pos[1]]} scale={t.scale}>
-      <mesh castShadow position={[0, 0.7, 0]}>
-        <cylinderGeometry args={[0.2, 0.28, 1.4, 8]} />
-        <Toon color="#A9764E" />
-      </mesh>
-      <mesh castShadow position={[0, 2.1, 0]}>
-        <sphereGeometry args={[1.15, 18, 14]} />
-        <Toon color={t.kind === "fruit" ? PAL.fruitLeaf : PAL.leaves[leafTone(t.id)]} />
-      </mesh>
-      <mesh castShadow position={[0.55, 2.6, 0.3]}>
-        <sphereGeometry args={[0.7, 14, 10]} />
-        <Toon color={t.kind === "fruit" && !PAL.snow ? PAL.fruitLeaf : PAL.leafTop[leafTone(t.id)]} />
-      </mesh>
-    </group>
+    <instancedMesh
+      ref={(m) => {
+        ref.current = m;
+        setRef(m);
+      }}
+      args={[undefined, undefined, parts.length]}
+      castShadow
+      frustumCulled={false}
+    >
+      {children}
+      <Toon color="#ffffff" />
+    </instancedMesh>
   );
 }
 
 function Trees({ reduce }: { reduce: boolean }) {
-  const group = useRef<THREE.Group>(null);
+  const lists = [TREE_PARTS.trunkRound, TREE_PARTS.trunkPine, TREE_PARTS.leafBig, TREE_PARTS.leafTop, ...TREE_PARTS.cones];
   useFrame(({ clock }) => {
-    if (!group.current) return;
     const t = reduce ? 0 : clock.elapsedTime;
     const now = performance.now();
-    group.current.children.forEach((c, i) => {
+    TREES.forEach((tree, i) => {
       // 흔든 나무는 잠깐 크게 흔들린다
-      const at = natureFx.shake.get(TREES[i].id);
+      const at = natureFx.shake.get(tree.id);
       const k = at === undefined ? 0 : (now - at) / 700;
       const big = k > 0 && k < 1 ? Math.sin(k * Math.PI * 6) * 0.09 * (1 - k) : 0;
-      c.rotation.z = Math.sin(t * 1.2 + i) * 0.025 + big;
+      tmpE.set(0, 0, Math.sin(t * 1.2 + i) * 0.025 + big);
+      treeMat[i].compose(tmpP.set(tree.pos[0], 0, tree.pos[1]), tmpQ.setFromEuler(tmpE), tmpS.setScalar(tree.scale));
+    });
+    lists.forEach((list, n) => {
+      const m = treeMeshes[n];
+      if (!m) return;
+      list.forEach((p, i) => m.setMatrixAt(i, tmpM.multiplyMatrices(treeMat[p.tree], p.local)));
+      m.instanceMatrix.needsUpdate = true;
     });
   });
   return (
-    <group ref={group}>
-      {TREES.map((t) => (
-        <TreeMesh key={t.id} t={t} />
+    <>
+      <TreeBatch parts={TREE_PARTS.trunkRound} setRef={TREE_SET[0]}>
+        <cylinderGeometry args={[0.2, 0.28, 1.4, 8]} />
+      </TreeBatch>
+      <TreeBatch parts={TREE_PARTS.trunkPine} setRef={TREE_SET[1]}>
+        <cylinderGeometry args={[0.18, 0.25, 1, 8]} />
+      </TreeBatch>
+      <TreeBatch parts={TREE_PARTS.leafBig} setRef={TREE_SET[2]}>
+        <sphereGeometry args={[1.15, 18, 14]} />
+      </TreeBatch>
+      <TreeBatch parts={TREE_PARTS.leafTop} setRef={TREE_SET[3]}>
+        <sphereGeometry args={[0.7, 14, 10]} />
+      </TreeBatch>
+      {TREE_PARTS.cones.map((list, k) => (
+        <TreeBatch key={k} parts={list} setRef={TREE_SET[4 + k]}>
+          <coneGeometry args={[1.3 - k * 0.32, 1.4, 10]} />
+        </TreeBatch>
       ))}
-    </group>
+    </>
   );
 }
 
