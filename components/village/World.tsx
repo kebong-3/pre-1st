@@ -44,6 +44,7 @@ import { PAL, SEASON } from "./seasonNow";
 import Winter from "./Winter";
 import Telescope from "./Telescope";
 import Mailbox from "./Mailbox";
+import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
 import Scenery, { onGroundTap } from "./Scenery";
@@ -103,6 +104,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Winter reduce={reduce} />
       <Telescope reduce={reduce} />
       <Mailbox reduce={reduce} />
+      <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <Player />
       <TapMarker />

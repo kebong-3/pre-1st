@@ -16,7 +16,8 @@ import { player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import { Toon } from "./toon";
 
-function openBox() {
+/** 우체통으로 걸어가 편지 창 열기(소식판에서도 쓴다) */
+export function goMailbox() {
   if (player.act || useNatureUi.getState().busy || useStoryUi.getState().talk) return;
   playSfx("tick");
   const act = () => {
@@ -35,7 +36,7 @@ const TAP = (e: ThreeEvent<MouseEvent>) => {
   e.stopPropagation();
   useVillageUi.getState().markWalked();
   useVillageUi.getState().setNear(null);
-  openBox();
+  goMailbox();
 };
 
 export default function Mailbox({ reduce }: { reduce: boolean }) {

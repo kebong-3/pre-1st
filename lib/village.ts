@@ -280,6 +280,7 @@ export const PLACES: Place[] = [
   { id: "xylo", emoji: "🎹", label: "무지개 실로폰", stand: [PLAY.xylo[0] - 2.6, PLAY.xylo[1] + 1] },
   { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [10, 27.5] },
   { id: "stars", emoji: "🔭", label: "별 망원경", stand: [5.1, 23.8] },
+  { id: "news", emoji: "📰", label: "마을 소식판", stand: [3.2, 0.2] },
 ];
 
 /** 눈사람 자리(겨울), 다른 계절엔 꽃 화분. 펫은 앞(남서쪽)에 선다 */
@@ -294,6 +295,10 @@ export const TELESCOPE_STAND: Vec2 = [5.1, 23.8];
 export const MAILBOX: Vec2 = [3.8, 10.2];
 export const MAILBOX_STAND: Vec2 = [2.8, 11.5];
 
+/** 광장 마을 소식판(분수 남동쪽). 펫은 앞(남쪽)에 선다 */
+export const NEWSBOARD: Vec2 = [3.6, -1.4];
+export const NEWSBOARD_STAND: Vec2 = [3.2, 0.2];
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
@@ -303,6 +308,7 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: SNOW_SPOT, r: 1.6 },
   { pos: TELESCOPE, r: 1.6 },
   { pos: MAILBOX, r: 1.2 },
+  { pos: NEWSBOARD, r: 1.4 },
 ];
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
@@ -373,6 +379,7 @@ function makeScenery(): Obstacle[] {
     play("snowman", SNOW_SPOT, 0.6),
     play("telescope", TELESCOPE, 0.5),
     play("mailbox", MAILBOX, 0.35),
+    play("newsboard", NEWSBOARD, 0.6),
   ];
   const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });

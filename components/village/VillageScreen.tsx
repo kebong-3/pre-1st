@@ -23,6 +23,8 @@ import Basket from "./Basket";
 import ErrandChip from "./ErrandChip";
 import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
+import NewsSheet from "./NewsSheet";
+import { goNewsBoard } from "./NewsBoard";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -260,6 +262,7 @@ export default function VillageScreen() {
       <StoryDialog />
       <StarSky />
       <LetterCard />
+      <NewsSheet />
       <ChapterReward />
     </div>
   );
@@ -275,10 +278,13 @@ const MAP_SPOTS: MapSpot[] = [
     id: p.id,
     emoji: p.emoji,
     label: p.label,
-    go: () => {
-      walkTo(findPath(player.pos, p.stand));
-      useVillageUi.getState().setNear(null);
-    },
+    go:
+      p.id === "news"
+        ? goNewsBoard
+        : () => {
+            walkTo(findPath(player.pos, p.stand));
+            useVillageUi.getState().setNear(null);
+          },
   })),
 ];
 
