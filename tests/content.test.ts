@@ -7,6 +7,7 @@ import {
   QuestsFileSchema,
   ScenariosFileSchema,
 } from "@/lib/schema";
+import { PHASE_ORDER } from "@/lib/profile";
 
 function uniqueIds(items: { id: string }[]) {
   return new Set(items.map((i) => i.id)).size === items.length;
@@ -61,7 +62,7 @@ describe("3단계 시나리오 기준", () => {
     expect(scenarios.length).toBeGreaterThanOrEqual(20);
     const count: Record<string, number> = {};
     for (const s of scenarios) count[s.category] = (count[s.category] ?? 0) + 1;
-    const min = { morning: 3, classroom: 4, lunch: 3, toilet: 2, friends: 3, teacher: 2, safety: 2, "after-school": 1 };
+    const min = { morning: 3, classroom: 4, lunch: 3, toilet: 2, friends: 3, teacher: 2, safety: 2, "after-school": 1, adapt: 5 };
     for (const [k, n] of Object.entries(min)) expect(count[k] ?? 0, k).toBeGreaterThanOrEqual(n);
   });
   it("commute/afterSchool/lunch 조건 시나리오가 3개 이상", () => {
@@ -118,7 +119,7 @@ describe("4단계 문항 기준", () => {
 describe("6단계 체크리스트 기준", () => {
   it("30개 이상, 시기별로 4개 이상", () => {
     expect(checklist.length).toBeGreaterThanOrEqual(30);
-    for (const phase of ["d-90", "d-60", "d-30", "d-7", "first-week"]) {
+    for (const phase of ["d-90", "d-60", "d-30", "d-7", "first-week", "weeks-2-4"]) {
       expect(checklist.filter((c) => c.phase === phase).length, phase).toBeGreaterThanOrEqual(4);
     }
   });
@@ -131,5 +132,18 @@ describe("6단계 체크리스트 기준", () => {
   it("conditions로 옵션과 연동된 항목이 있다", () => {
     const n = checklist.filter((c) => ((c as { conditions?: unknown[] }).conditions ?? []).length > 0).length;
     expect(n).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("20단계 적응 단계", () => {
+  it("학교랑 친해지기 이야기와 2~4주 체크리스트가 서로 이어진다", () => {
+    const adapt = scenarios.filter((s) => s.category === "adapt");
+    expect(adapt.length).toBeGreaterThanOrEqual(5);
+    const later = checklist.filter((c) => c.phase === "weeks-2-4");
+    const ids = new Set(adapt.map((s) => s.id));
+    expect(later.filter((c) => c.linkedScenarioId && ids.has(c.linkedScenarioId)).length).toBeGreaterThanOrEqual(3);
+  });
+  it("시기 순서는 첫 주 다음이 2~4주", () => {
+    expect(PHASE_ORDER.slice(-2)).toEqual(["first-week", "weeks-2-4"]);
   });
 });

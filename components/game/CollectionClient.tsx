@@ -26,6 +26,7 @@ const MEDAL = [
   "from-violet-200 to-violet-400",
   "from-yellow-200 to-yellow-400",
   "from-emerald-200 to-emerald-400",
+  "from-rose-200 to-rose-400",
 ];
 
 export default function CollectionClient() {

@@ -874,5 +874,180 @@
     ],
     "parentTip": "'학교 앞'처럼 넓게 말하지 말고 '정문 왼쪽 나무 아래'처럼 좁게 만날 곳을 정해 주세요. 못 만나면 그 자리에서 기다리거나 선생님께 가기로 약속해요.",
     "difficulty": 2
+  },
+  {
+    "id": "adapt-dont-want",
+    "title": "학교 가기 싫은 아침",
+    "category": "adapt",
+    "situation": "아침이야. 오늘은 왠지 학교에 가기 싫은 마음이 들어. 어떻게 할까?",
+    "choices": [
+      {
+        "id": "a",
+        "label": "'오늘은 학교 가기 싫은 마음이야' 하고 가족에게 말해요",
+        "feedback": "가족이 꼭 안아 주며 '말해 줘서 고마워' 했어. 마음을 말하니 조금 가벼워졌어!",
+        "isRecommended": true
+      },
+      {
+        "id": "b",
+        "label": "아무 말 없이 이불 속에 숨어요",
+        "feedback": "가족은 네 마음을 몰라서 걱정했어. 마음을 말로 꺼내 볼까?",
+        "isRecommended": false
+      },
+      {
+        "id": "c",
+        "label": "아무렇지 않은 척 꾹 참아요",
+        "feedback": "마음을 꾹 참으니 점점 더 무거워졌어. 가족에게 살짝 말해 볼까?",
+        "isRecommended": false
+      }
+    ],
+    "skillTags": [
+      "마음 말하기",
+      "등교"
+    ],
+    "parentTip": "2~4주 차에는 첫 주의 설렘이 지나고 피로가 쌓여 '가기 싫다'는 말이 자주 나와요. 이유를 캐묻기보다 '그런 마음이구나' 하고 받아 준 뒤, 학교에서 기대되는 작은 일 하나를 함께 떠올려 보세요.",
+    "difficulty": 1
+  },
+  {
+    "id": "adapt-new-partner",
+    "title": "짝꿍이 바뀌었어",
+    "category": "adapt",
+    "situation": "자리를 바꾸는 날이야. 옆자리에 처음 앉아 보는 친구가 왔어.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "'안녕, 나는 ○○야' 하고 먼저 인사해요",
+        "feedback": "친구도 웃으며 자기 이름을 알려 줬어. 새 짝꿍과 한 걸음 가까워졌어!",
+        "isRecommended": true
+      },
+      {
+        "id": "b",
+        "label": "예전 짝꿍만 계속 쳐다봐요",
+        "feedback": "새 짝꿍은 어색해서 고개를 숙였어. 새 친구에게 인사해 볼까?",
+        "isRecommended": false
+      }
+    ],
+    "skillTags": [
+      "친구 사귀기",
+      "인사"
+    ],
+    "parentTip": "자리 바꾸기는 아이에게 작은 이별이에요. 집에서 '새 짝꿍 이름이 뭐야?' 하나만 물어보고, 옛 짝꿍과도 쉬는 시간에 놀 수 있다고 알려 주세요.",
+    "difficulty": 1
+  },
+  {
+    "id": "adapt-lunch-left",
+    "title": "급식을 다 못 먹었어",
+    "category": "adapt",
+    "situation": "점심시간이 거의 끝났어. 식판에 밥이 아직 남아 있어.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "선생님께 '다 못 먹었어요' 하고 말씀드려요",
+        "feedback": "선생님이 '오늘은 여기까지 먹어도 괜찮아' 하셨어. 말씀드리길 잘했어!",
+        "isRecommended": true
+      },
+      {
+        "id": "b",
+        "label": "남은 밥을 몰래 바닥에 버려요",
+        "feedback": "바닥이 더러워져서 친구가 미끄러질 뻔했어. 선생님께 말씀드려 볼까?",
+        "isRecommended": false
+      },
+      {
+        "id": "c",
+        "label": "울면서 계속 앉아 있어요",
+        "feedback": "선생님이 오셔서 무슨 일인지 물어보셨어. 먼저 말씀드려 볼까?",
+        "isRecommended": false
+      }
+    ],
+    "skillTags": [
+      "급식",
+      "도움 요청"
+    ],
+    "parentTip": "먹는 속도는 아이마다 달라요. 집에서도 '배부르면 배부르다고 말해도 돼'를 자주 들려주세요. 양을 조금 덜어 달라고 말하는 연습도 도움이 돼요.",
+    "difficulty": 2
+  },
+  {
+    "id": "adapt-no-play",
+    "title": "친구가 같이 안 논대",
+    "category": "adapt",
+    "situation": "쉬는 시간이야. '나도 같이 해도 돼?' 하고 물었는데 친구가 '지금은 안 돼' 했어.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "'그럼 다음에 같이 하자' 하고 다른 놀이를 찾아요",
+        "feedback": "블록 놀이를 하던 다른 친구가 '같이 할래?' 하고 불렀어. 재밌는 놀이를 또 찾았어!",
+        "isRecommended": true
+      },
+      {
+        "id": "b",
+        "label": "친구 놀잇감을 확 밀어 버려요",
+        "feedback": "친구들이 놀라고 속상해했어. 다른 놀이를 찾아볼까?",
+        "isRecommended": false
+      },
+      {
+        "id": "c",
+        "label": "혼자 구석에서 계속 울어요",
+        "feedback": "속상한 마음은 당연해. 선생님이나 다른 친구에게 다가가 볼까?",
+        "isRecommended": false
+      }
+    ],
+    "skillTags": [
+      "친구 사귀기",
+      "마음 다스리기"
+    ],
+    "parentTip": "거절은 누구나 겪어요. '안 된대도 네가 나쁜 게 아니야, 다른 놀이를 찾으면 돼'를 미리 알려 주세요. 집에서 역할 놀이로 '안 돼'를 듣고 다른 놀이로 넘어가는 연습을 해 보면 좋아요.",
+    "difficulty": 2
+  },
+  {
+    "id": "adapt-tomorrow-bag",
+    "title": "내일 준비물 챙기기",
+    "category": "adapt",
+    "situation": "저녁이야. 알림장에 '내일 준비물: 색종이'라고 적혀 있어.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "가족과 알림장을 보고 색종이를 가방에 넣어요",
+        "feedback": "내일 아침 가방을 열면 색종이가 짠! 미리 챙기니 마음이 든든해.",
+        "isRecommended": true
+      },
+      {
+        "id": "b",
+        "label": "내일 아침에 챙기려고 그냥 자요",
+        "feedback": "아침은 늘 바빠서 깜빡하기 쉬워. 저녁에 미리 넣어 볼까?",
+        "isRecommended": false
+      }
+    ],
+    "skillTags": [
+      "준비물",
+      "알림장",
+      "스스로 하기"
+    ],
+    "parentTip": "2~4주 차부터는 알림장을 아이와 같이 읽고, 준비물은 아이가 직접 가방에 넣게 해 주세요. 잊어도 괜찮다고, 선생님께 말씀드리면 된다고 함께 알려 주세요.",
+    "difficulty": 1
+  },
+  {
+    "id": "adapt-tired",
+    "title": "학교 다녀와서 너무 피곤해",
+    "category": "adapt",
+    "situation": "학교에서 돌아왔어. 몸이 축 늘어지고 눈이 자꾸 감겨.",
+    "choices": [
+      {
+        "id": "a",
+        "label": "'좀 쉬고 싶어' 하고 말하고 조용히 쉬어요",
+        "feedback": "잠깐 누워 쉬었더니 힘이 다시 났어. 쉬는 것도 중요한 일이야!",
+        "isRecommended": true
+      },
+      {
+        "id": "b",
+        "label": "피곤한데 짜증을 내며 동생과 다퉈요",
+        "feedback": "피곤하면 마음도 뾰족해져. '쉬고 싶어' 하고 말해 볼까?",
+        "isRecommended": false
+      }
+    ],
+    "skillTags": [
+      "마음 말하기",
+      "쉬기"
+    ],
+    "parentTip": "입학 한 달 동안은 어른이 생각하는 것보다 훨씬 피곤해요. 하교 후 30분은 아무것도 시키지 않는 시간으로 비워 두고, 평소보다 일찍 재워 주세요.",
+    "difficulty": 1
   }
 ]

@@ -41,6 +41,7 @@ export const CATEGORY_META: Record<ScenarioCategory, { label: string; emoji: str
   teacher: { label: "선생님", emoji: "🧑‍🏫", color: "bg-violet-100" },
   safety: { label: "안전", emoji: "🦺", color: "bg-yellow-100" },
   "after-school": { label: "방과 후", emoji: "🎒", color: "bg-emerald-100" },
+  adapt: { label: "학교랑 친해지기", emoji: "🌷", color: "bg-rose-100" },
 };
 
 export const CATEGORY_ORDER = Object.keys(CATEGORY_META) as ScenarioCategory[];

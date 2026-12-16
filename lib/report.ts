@@ -19,7 +19,7 @@ export function weeklyQuestions(activity: { kind: string; id: string; at: string
   return out.slice(0, 3);
 }
 
-const PHASE_ORDER: Phase[] = ["d-90", "d-60", "d-30", "d-7", "first-week"];
+const PHASE_ORDER: Phase[] = ["d-90", "d-60", "d-30", "d-7", "first-week", "weeks-2-4"];
 
 /** 덜 해 본 영역과 이어지는 체크리스트 분류 */
 const AREA_CATEGORIES: Record<RecArea, ChecklistCategory[]> = {

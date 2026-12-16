@@ -62,6 +62,7 @@ export const ScenarioCategorySchema = z.enum([
   "teacher",
   "safety",
   "after-school",
+  "adapt",
 ]);
 export type ScenarioCategory = z.infer<typeof ScenarioCategorySchema>;
 
@@ -117,7 +118,7 @@ export type QuestItem = z.infer<typeof QuestItemSchema>;
 
 /* ---------- ChecklistItem ---------- */
 
-export const PhaseSchema = z.enum(["d-90", "d-60", "d-30", "d-7", "first-week"]);
+export const PhaseSchema = z.enum(["d-90", "d-60", "d-30", "d-7", "first-week", "weeks-2-4"]);
 export type Phase = z.infer<typeof PhaseSchema>;
 
 export const ChecklistCategorySchema = z.enum([

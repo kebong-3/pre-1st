@@ -65,6 +65,7 @@ export const PHASE_META: Record<Phase, { label: string; short: string }> = {
   "d-30": { label: "입학 1개월 전", short: "D-30" },
   "d-7": { label: "입학 1주 전", short: "D-7" },
   "first-week": { label: "입학 첫 주", short: "첫 주" },
+  "weeks-2-4": { label: "입학 2~4주", short: "2~4주" },
 };
 
 export const PHASE_ORDER = Object.keys(PHASE_META) as Phase[];
