@@ -1,0 +1,86 @@
+"use client";
+
+import { useState } from "react";
+import { SpeakButton } from "@/components/ui";
+import { CHARACTERS } from "@/lib/cast";
+import { playSfx } from "@/lib/sfx";
+import { useAppStore } from "@/lib/store";
+import { speak } from "@/lib/tts";
+import { neighborCards, neighborLine, sunflowerRow, villageIntro, type NeighborCard } from "@/lib/villageBook";
+import Pet from "./Pet";
+
+/** 마을 살이 기록: 피운 해바라기, 선물한 이웃(좋아하는 과일), 들어준 부탁. 내 기록만 */
+export default function VillageBook() {
+  const garden = useAppStore((s) => s.garden);
+  const errand = useAppStore((s) => s.errand);
+  const [open, setOpen] = useState<string | null>(null);
+  const cards = neighborCards(garden);
+  const intro = villageIntro(garden, errand);
+  const flowers = sunflowerRow(garden.bloomed);
+  const tap = (c: NeighborCard) => {
+    playSfx("pop");
+    setOpen(c.id);
+    speak(neighborLine(c));
+  };
+  const opened = cards.find((c) => c.id === open);
+  return (
+    <section className="glass mt-4 rounded-[28px] p-4 shadow-[0_8px_24px_rgba(40,30,90,.12)]">
+      <div className="flex items-center gap-2">
+        <h2 className="font-display flex-1 text-xl text-slate-700">🏡 마을 살이 기록</h2>
+        <SpeakButton text={intro} />
+      </div>
+      <p className="mt-1 text-base text-slate-500">{intro}</p>
+
+      <h3 className="font-display mt-3 text-base text-slate-600">🌻 피운 해바라기</h3>
+      <div className="mt-1 flex min-h-12 flex-wrap items-center gap-1 rounded-2xl bg-white/70 px-3 py-2" aria-label={`피운 해바라기 ${garden.bloomed}송이`}>
+        {flowers ? (
+          <>
+            {Array.from({ length: flowers }, (_, i) => (
+              <span key={i} className="text-3xl" aria-hidden>
+                🌻
+              </span>
+            ))}
+            {garden.bloomed > flowers && <span className="font-display text-lg text-slate-600">+{garden.bloomed - flowers}</span>}
+          </>
+        ) : (
+          <span className="text-base text-slate-500">학교 텃밭에 씨앗을 심어 봐!</span>
+        )}
+      </div>
+
+      <h3 className="font-display mt-3 text-base text-slate-600">💌 이웃 친구</h3>
+      <ul className="mt-1 grid grid-cols-3 gap-2">
+        {cards.map((c) => {
+          const ch = CHARACTERS[c.id];
+          return (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => tap(c)}
+                aria-label={neighborLine(c)}
+                className={`relative flex min-h-[112px] w-full flex-col items-center justify-center rounded-2xl p-1 ${c.gifts ? "bg-white shadow" : "bg-slate-200/70"} ${open === c.id ? "ring-4 ring-amber-300" : ""}`}
+              >
+                <Pet color={ch.color} species={ch.species} stage={3} size={60} animate={false} silhouette={!c.gifts} look={ch.look} />
+                <span className="font-display text-center text-[13px] leading-tight text-slate-600">{ch.name}</span>
+                {c.favorite && (
+                  <span className="absolute top-1 right-1 rounded-full bg-amber-100 px-1 text-xl" aria-hidden>
+                    {c.favorite}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {opened && (
+        <p className="font-display mt-2 rounded-2xl bg-amber-50 p-3 text-lg leading-snug text-slate-700" aria-live="polite">
+          {neighborLine(opened)}
+        </p>
+      )}
+
+      <h3 className="font-display mt-3 text-base text-slate-600">📮 들어준 부탁</h3>
+      <p className="font-display mt-1 rounded-2xl bg-white/70 px-3 py-2 text-lg text-slate-700">
+        {errand.total ? `${errand.total}번! 이웃들이 고마워해.` : "마을 화면의 📮 부탁을 눌러 봐."}
+      </p>
+    </section>
+  );
+}
