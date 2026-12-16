@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useAppStore } from "@/lib/store";
+import { suggestEntry } from "@/lib/countdown";
+import { localDateKey } from "@/lib/pet";
 import { DEFAULT_PROFILE, ENUM_LABELS, ENUM_OPTIONS, SELF_CARE_LABELS, SOCIAL_LABELS } from "@/lib/profile";
 import type { OptionProfile } from "@/lib/schema";
 
@@ -12,6 +14,9 @@ export default function ProfileForm() {
   const setProfile = useAppStore((s) => s.setProfile);
   const [draft, setDraft] = useState<OptionProfile>(saved ?? DEFAULT_PROFILE);
   const [status, setStatus] = useState<"idle" | "saved">("idle");
+  const savedEntry = useAppStore((s) => s.entryDate);
+  const setEntryDate = useAppStore((s) => s.setEntryDate);
+  const [entry, setEntry] = useState<string>(savedEntry ?? "");
 
   const update = (next: OptionProfile) => {
     setDraft(next);
@@ -21,6 +26,7 @@ export default function ProfileForm() {
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     setProfile(draft);
+    setEntryDate(entry || null);
     setStatus("saved");
   };
 
@@ -87,6 +93,47 @@ export default function ProfileForm() {
               onChange={(v) => update({ ...draft, social: { ...draft.social, [k]: v } })}
             />
           ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="rounded-2xl bg-white p-4 shadow-sm">
+        <legend className="px-1 text-lg font-bold">입학일 (선택)</legend>
+        <p className="text-stone-600">고르면 펫 방에 &ldquo;입학까지 N밤&rdquo;이 나와요. 아이와 밤마다 스티커를 붙이며 기다려요. 비워 두면 나오지 않아요.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            type="date"
+            value={entry}
+            onChange={(e) => {
+              setEntry(e.target.value);
+              setStatus("idle");
+            }}
+            aria-label="입학일"
+            className="min-h-14 rounded-xl border-2 border-stone-200 px-3 text-lg"
+          />
+          {!entry && (
+            <button
+              type="button"
+              onClick={() => {
+                setEntry(suggestEntry(localDateKey()));
+                setStatus("idle");
+              }}
+              className="min-h-14 rounded-xl bg-amber-100 px-4 font-semibold"
+            >
+              3월 2일로 넣기
+            </button>
+          )}
+          {entry && (
+            <button
+              type="button"
+              onClick={() => {
+                setEntry("");
+                setStatus("idle");
+              }}
+              className="min-h-14 rounded-xl bg-stone-100 px-4 font-semibold"
+            >
+              비우기
+            </button>
+          )}
         </div>
       </fieldset>
 

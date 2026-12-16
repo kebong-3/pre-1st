@@ -11,6 +11,7 @@ import GameScene from "./GameScene";
 import Pet from "./Pet";
 import PetPlayground from "./PetPlayground";
 import Shelf from "./Shelf";
+import Countdown from "./Countdown";
 import VillageScreen from "@/components/village/VillageScreen";
 import { SpeakButton } from "@/components/ui";
 import { DAILY_MISSIONS, localDateKey, PALETTES, STAGES, STARTER_COLORS, stageFromXp, type PetColor } from "@/lib/pet";
@@ -212,6 +213,8 @@ export function PetHome() {
         마을로 나가기
       </Link>
       <PetPlayground />
+
+      <Countdown petName={pet.name} />
 
       <MoodCheckin />
 

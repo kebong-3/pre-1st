@@ -10,6 +10,7 @@ import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
 import { CONSTELLATION_BY_ID } from "./stars";
+import { addSticker, isDateKey } from "./countdown";
 import { EMPTY_LETTER, LETTER_BY_ID, todayLetter, type Letter, type LetterState } from "./letters";
 import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./errand";
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
@@ -155,6 +156,10 @@ export type PersistedState = {
   /** 이웃 편지함: 오늘 온 편지, 읽은 편지 */
   letter: LetterState;
   lettersRead: string[];
+  /** 보호자가 고른 입학일(선택, YYYY-MM-DD) */
+  entryDate: string | null;
+  /** 입학까지 밤 스티커를 붙인 날 */
+  nightStickers: string[];
 };
 
 type Actions = {
@@ -178,6 +183,9 @@ type Actions = {
   openLetter: () => Letter;
   /** 편지 속 낱말을 찾음. 이 편지를 처음 다 읽었으면 true */
   readLetter: (id: string) => boolean;
+  setEntryDate: (d: string | null) => void;
+  /** 오늘 밤 스티커. 오늘 처음 붙였으면 true */
+  stickNight: () => boolean;
   /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
   errandDid: (what: PlayWhat) => void;
   /** 오늘의 부탁을 들었다고 적기 */
@@ -251,6 +259,8 @@ const INITIAL: PersistedState = {
   starsFound: [],
   letter: EMPTY_LETTER,
   lettersRead: [],
+  entryDate: null,
+  nightStickers: [],
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -306,6 +316,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const dayStr = z.string().max(20).catch("");
   const starsFound = strArr.safeParse(obj.starsFound);
   const lettersRead = strArr.safeParse(obj.lettersRead);
+  const nightStickers = strArr.safeParse(obj.nightStickers);
   const letter = z.object({ day: dayStr, id: z.string().max(40).catch(""), found: z.boolean().catch(false) }).safeParse(obj.letter);
   const errand = z
     .object({
@@ -345,6 +356,8 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     starsFound: starsFound.success ? [...new Set(starsFound.data.filter((id) => CONSTELLATION_BY_ID.has(id)))] : [],
     lettersRead: lettersRead.success ? [...new Set(lettersRead.data.filter((id) => LETTER_BY_ID.has(id)))] : [],
     letter: letter.success && LETTER_BY_ID.has(letter.data.id) ? letter.data : EMPTY_LETTER,
+    entryDate: isDateKey(obj.entryDate) ? obj.entryDate : null,
+    nightStickers: nightStickers.success ? [...new Set(nightStickers.data.filter(isDateKey))].slice(-60) : [],
     errand: errand.success
       ? { ...errand.data, did: [...new Set(errand.data.did.filter((d) => d === "goal" || d === "xylo" || d === "swing"))] }
       : EMPTY_ERRAND,
@@ -656,6 +669,14 @@ export const useAppStore = create<AppState>()(
         set({ lettersRead: [...st.lettersRead, id], ...withXp(get(), XP.letterFirst, "이웃 편지") });
         return true;
       },
+      setEntryDate: (d) => set({ entryDate: d && isDateKey(d) ? d : null }),
+      stickNight: () => {
+        const st = get();
+        const next = addSticker(st.nightStickers, localDateKey());
+        if (next === st.nightStickers) return false;
+        set({ nightStickers: next });
+        return true;
+      },
       errandDid: (what) => {
         const e = errandToday(get().errand, localDateKey());
         if (!e.did.includes(what)) set({ errand: { ...e, did: [...e.did, what] } });
@@ -721,6 +742,8 @@ export const useAppStore = create<AppState>()(
         starsFound: s.starsFound,
         letter: s.letter,
         lettersRead: s.lettersRead,
+        entryDate: s.entryDate,
+        nightStickers: s.nightStickers,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },
