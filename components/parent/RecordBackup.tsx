@@ -13,6 +13,7 @@ function summarize(s: PersistedState): string {
     s.garden.bloomed ? `해바라기 ${s.garden.bloomed}송이` : "",
     s.errand.total ? `부탁 ${s.errand.total}번` : "",
     s.starsFound.length ? `별자리 ${s.starsFound.length}개` : "",
+    s.lettersRead.length ? `편지 ${s.lettersRead.length}통` : "",
   ].filter(Boolean);
   return [`${pet} · 별 ${s.progress.stars}개 · 해 본 이야기 ${s.progress.completedScenarioIds.length}개`, ...village].join(" · ");
 }

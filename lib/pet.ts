@@ -96,6 +96,8 @@ export const XP = {
   errand: 5,
   /** 별자리를 처음 이음 */
   starFirst: 4,
+  /** 이웃 편지를 처음 끝까지 읽음 */
+  letterFirst: 3,
 } as const;
 
 /* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */

@@ -22,6 +22,7 @@ import { BUILDING_BY_ID, BUILDINGS, findPath, PLACES, type Building, type Place 
 import Basket from "./Basket";
 import ErrandChip from "./ErrandChip";
 import StarSky from "./StarSky";
+import LetterCard from "./LetterCard";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -258,6 +259,7 @@ export default function VillageScreen() {
       <TabBar />
       <StoryDialog />
       <StarSky />
+      <LetterCard />
       <ChapterReward />
     </div>
   );

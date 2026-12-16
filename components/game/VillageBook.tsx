@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SpeakButton } from "@/components/ui";
 import { CHARACTERS } from "@/lib/cast";
 import { playSfx } from "@/lib/sfx";
+import { letterBookLine, LETTERS, senderName } from "@/lib/letters";
 import { CONSTELLATIONS } from "@/lib/stars";
 import { useAppStore } from "@/lib/store";
 import { speak } from "@/lib/tts";
@@ -15,6 +16,7 @@ export default function VillageBook() {
   const garden = useAppStore((s) => s.garden);
   const errand = useAppStore((s) => s.errand);
   const stars = useAppStore((s) => s.starsFound);
+  const lettersRead = useAppStore((s) => s.lettersRead);
   const [open, setOpen] = useState<string | null>(null);
   const cards = neighborCards(garden);
   const intro = villageIntro(garden, errand);
@@ -93,6 +95,38 @@ export default function VillageBook() {
                 {got ? c.emoji : "❔"}
               </span>
               <span className="font-display text-center text-[13px] leading-tight">{got ? c.name : "???"}</span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <h3 className="font-display mt-3 text-base text-slate-600">💌 받은 편지</h3>
+      <p className="font-display mt-1 text-base text-slate-600">{letterBookLine(lettersRead)}</p>
+      <ul className="mt-1 grid grid-cols-4 gap-2">
+        {LETTERS.map((l) => {
+          const got = lettersRead.includes(l.id);
+          return (
+            <li key={l.id}>
+              {got ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx("pop");
+                    speak(`${senderName(l)}의 편지. ${l.text}`);
+                  }}
+                  aria-label={`${senderName(l)}의 편지 다시 듣기`}
+                  className="flex min-h-[72px] w-full flex-col items-center justify-center rounded-2xl bg-rose-50 p-1 shadow"
+                >
+                  <span className="text-3xl" aria-hidden>
+                    {l.emoji}
+                  </span>
+                  <span className="font-display text-center text-[13px] leading-tight text-slate-600">{l.word}</span>
+                </button>
+              ) : (
+                <span className="flex min-h-[72px] items-center justify-center rounded-2xl bg-slate-200/70 text-3xl opacity-40" aria-label="아직 안 온 편지">
+                  ✉️
+                </span>
+              )}
             </li>
           );
         })}

@@ -290,6 +290,10 @@ export const SNOW_STAND: Vec2 = [3.7, 2.1];
 export const TELESCOPE: Vec2 = [6.2, 25];
 export const TELESCOPE_STAND: Vec2 = [5.1, 23.8];
 
+/** 우리 집 앞 우체통(문 오른쪽). 펫은 앞(남서쪽)에 선다 */
+export const MAILBOX: Vec2 = [3.8, 10.2];
+export const MAILBOX_STAND: Vec2 = [2.8, 11.5];
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
@@ -298,6 +302,7 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: GARDEN.pos, r: 4.4 },
   { pos: SNOW_SPOT, r: 1.6 },
   { pos: TELESCOPE, r: 1.6 },
+  { pos: MAILBOX, r: 1.2 },
 ];
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
@@ -367,6 +372,7 @@ function makeScenery(): Obstacle[] {
     play("trampoline", PLAY.trampoline, 1),
     play("snowman", SNOW_SPOT, 0.6),
     play("telescope", TELESCOPE, 0.5),
+    play("mailbox", MAILBOX, 0.35),
   ];
   const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });

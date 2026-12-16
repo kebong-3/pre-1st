@@ -10,6 +10,7 @@ import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
 import { CONSTELLATION_BY_ID } from "./stars";
+import { EMPTY_LETTER, LETTER_BY_ID, todayLetter, type Letter, type LetterState } from "./letters";
 import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./errand";
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
 import { CHARACTERS, type CastId } from "./cast";
@@ -151,6 +152,9 @@ export type PersistedState = {
   errand: ErrandState;
   /** 이어 본 별자리 */
   starsFound: string[];
+  /** 이웃 편지함: 오늘 온 편지, 읽은 편지 */
+  letter: LetterState;
+  lettersRead: string[];
 };
 
 type Actions = {
@@ -170,6 +174,10 @@ type Actions = {
   tendPlot: (i: number) => TendResult;
   /** 별자리를 다 이음. 처음이면 true */
   foundStars: (id: string) => boolean;
+  /** 우체통에서 오늘 편지를 꺼냄(오늘 편지를 돌려준다) */
+  openLetter: () => Letter;
+  /** 편지 속 낱말을 찾음. 이 편지를 처음 다 읽었으면 true */
+  readLetter: (id: string) => boolean;
   /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
   errandDid: (what: PlayWhat) => void;
   /** 오늘의 부탁을 들었다고 적기 */
@@ -241,6 +249,8 @@ const INITIAL: PersistedState = {
   garden: EMPTY_GARDEN,
   errand: EMPTY_ERRAND,
   starsFound: [],
+  letter: EMPTY_LETTER,
+  lettersRead: [],
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -295,6 +305,8 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     .transform((r) => Object.fromEntries(Object.entries(r).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) >= 0)));
   const dayStr = z.string().max(20).catch("");
   const starsFound = strArr.safeParse(obj.starsFound);
+  const lettersRead = strArr.safeParse(obj.lettersRead);
+  const letter = z.object({ day: dayStr, id: z.string().max(40).catch(""), found: z.boolean().catch(false) }).safeParse(obj.letter);
   const errand = z
     .object({
       day: dayStr,
@@ -331,6 +343,8 @@ export function sanitizePersisted(raw: unknown): PersistedState {
         }
       : EMPTY_GARDEN,
     starsFound: starsFound.success ? [...new Set(starsFound.data.filter((id) => CONSTELLATION_BY_ID.has(id)))] : [],
+    lettersRead: lettersRead.success ? [...new Set(lettersRead.data.filter((id) => LETTER_BY_ID.has(id)))] : [],
+    letter: letter.success && LETTER_BY_ID.has(letter.data.id) ? letter.data : EMPTY_LETTER,
     errand: errand.success
       ? { ...errand.data, did: [...new Set(errand.data.did.filter((d) => d === "goal" || d === "xylo" || d === "swing"))] }
       : EMPTY_ERRAND,
@@ -626,6 +640,22 @@ export const useAppStore = create<AppState>()(
         set({ starsFound: [...st.starsFound, id], ...withXp(st, XP.starFirst, "별자리") });
         return true;
       },
+      openLetter: () => {
+        const st = get();
+        const today = localDateKey();
+        const l = todayLetter(st.letter, today, st.lettersRead);
+        if (st.letter.day !== today || st.letter.id !== l.id) set({ letter: { day: today, id: l.id, found: false } });
+        return l;
+      },
+      readLetter: (id) => {
+        const st = get();
+        if (!LETTER_BY_ID.has(id)) return false;
+        const today = localDateKey();
+        if (st.letter.day === today && st.letter.id === id && !st.letter.found) set({ letter: { ...st.letter, found: true } });
+        if (st.lettersRead.includes(id)) return false;
+        set({ lettersRead: [...st.lettersRead, id], ...withXp(get(), XP.letterFirst, "이웃 편지") });
+        return true;
+      },
       errandDid: (what) => {
         const e = errandToday(get().errand, localDateKey());
         if (!e.did.includes(what)) set({ errand: { ...e, did: [...e.did, what] } });
@@ -689,6 +719,8 @@ export const useAppStore = create<AppState>()(
         garden: s.garden,
         errand: s.errand,
         starsFound: s.starsFound,
+        letter: s.letter,
+        lettersRead: s.lettersRead,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

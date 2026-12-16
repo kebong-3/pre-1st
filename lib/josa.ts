@@ -1,4 +1,4 @@
-function hasBatchim(word: string): boolean {
+export function hasBatchim(word: string): boolean {
   const ch = word.trim().slice(-1);
   const code = ch.charCodeAt(0);
   if (code < 0xac00 || code > 0xd7a3) return false;
