@@ -249,6 +249,43 @@
     "answerIndex": 0
   },
   {
+    "id": "mg-order-umbrella",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "비에 젖은 우산을 정리해 볼까? 순서대로 눌러 봐.",
+    "praise": "털고, 접고, 꽂고! 복도가 미끄럽지 않게 잘 정리했어.",
+    "steps": [
+      {
+        "label": "밖에서 물기 톡톡 털기",
+        "emoji": "💧"
+      },
+      {
+        "label": "우산 접어서 묶기",
+        "emoji": "🌂"
+      },
+      {
+        "label": "우산꽂이에 꽂기",
+        "emoji": "🧺"
+      }
+    ]
+  },
+  {
+    "id": "mg-odd-rain",
+    "kind": "odd",
+    "area": "life",
+    "level": 1,
+    "prompt": "비 오는 날 학교 갈 때 필요 없는 물건이 하나 있어. 어떤 걸까?",
+    "praise": "맞아, 풍선은 놀 때 쓰지! 우산이랑 장화가 있으면 비가 와도 끄떡없어.",
+    "items": [
+      "☂️ 우산",
+      "🎈 풍선",
+      "🥾 장화"
+    ],
+    "oddIndex": 1,
+    "reason": "우산과 장화는 비 오는 날 몸이 젖지 않게 지켜 줘요."
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",

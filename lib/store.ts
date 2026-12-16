@@ -128,6 +128,8 @@ export type PersistedState = {
   dayProgress: DayProgress | null;
   /** 하루 완주 도장 수 */
   dayStamps: number;
+  /** 한 번이라도 끝까지 해 본 하루(id) */
+  daysDone: string[];
   /** 하루 한 번 기분 체크인 */
   moods: MoodEntry[];
   radioDone: string[];
@@ -242,6 +244,7 @@ const INITIAL: PersistedState = {
   levelUp: null,
   dayProgress: null,
   dayStamps: 0,
+  daysDone: [],
   moods: [],
   radioDone: [],
   booksRead: [],
@@ -293,6 +296,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     .safeParse(obj.levelUp);
   const dayProgress = DayProgressSchema.safeParse(obj.dayProgress);
   const dayStamps = z.number().int().min(0).safeParse(obj.dayStamps);
+  const daysDone = strArr.safeParse(obj.daysDone);
   const moods = z.array(z.unknown()).safeParse(obj.moods);
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
@@ -395,6 +399,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     levelUp: levelUp.success && levelUp.data.to > levelUp.data.from ? (levelUp.data as LevelUp) : null,
     dayProgress: dayProgress.success ? dayProgress.data : null,
     dayStamps: dayStamps.success ? dayStamps.data : 0,
+    daysDone: daysDone.success ? [...new Set(daysDone.data)].slice(-20) : [],
     moods: moods.success
       ? moods.data
           .flatMap((m) => {
@@ -556,6 +561,7 @@ export const useAppStore = create<AppState>()(
         set({
           dayProgress: null,
           dayStamps: st.dayStamps + 1,
+          daysDone: st.daysDone.includes(dayId) ? st.daysDone : [...st.daysDone, dayId],
           activity: pushLog(st.activity, { kind: "day", id: dayId, at: nowIso(), stars: 0, xp: XP.dayComplete }),
           ...withXp(st, XP.dayComplete, "하루 완주"),
         });
@@ -725,6 +731,7 @@ export const useAppStore = create<AppState>()(
         levelUp: s.levelUp,
         dayProgress: s.dayProgress,
         dayStamps: s.dayStamps,
+        daysDone: s.daysDone,
         moods: s.moods,
         radioDone: s.radioDone,
         booksRead: s.booksRead,

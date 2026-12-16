@@ -94,7 +94,7 @@ export function TabBar() {
   );
 }
 
-export default function GameShell({ children, hud = true, scene = "day" }: { children: ReactNode; hud?: boolean; scene?: "day" | "sunset" }) {
+export default function GameShell({ children, hud = true, scene = "day" }: { children: ReactNode; hud?: boolean; scene?: "day" | "sunset" | "rain" }) {
   return (
     <div className="relative flex min-h-dvh flex-1 flex-col">
       <GameScene variant={scene} />

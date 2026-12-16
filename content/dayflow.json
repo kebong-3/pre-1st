@@ -2,6 +2,8 @@
   {
     "id": "day-1",
     "title": "1학년의 하루",
+    "emoji": "🎒",
+    "intro": "아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까? 장소마다 작은 일이 기다리고 있어.",
     "scenes": [
       {
         "id": "d1-goodbye",
@@ -75,6 +77,88 @@
         "title": "하교",
         "narration": "교문에서 가족을 만나기로 했어. 그런데 아직 안 보이네?",
         "activity": { "type": "scenario", "id": "after-meet-spot" }
+      }
+    ]
+  },
+  {
+    "id": "day-rain",
+    "title": "비 오는 날의 하루",
+    "emoji": "☔",
+    "weather": "rain",
+    "intro": "오늘은 하루 종일 비가 와. 우산도 챙기고, 교실 놀이도 하고, 나랑 같이 비 오는 날을 보내 볼까?",
+    "scenes": [
+      {
+        "id": "d2-ready",
+        "place": "home",
+        "time": { "hour": 8, "minute": 0 },
+        "title": "현관 앞",
+        "narration": "창밖에서 토독토독 빗소리가 들려. 오늘은 비 오는 날이야! 무엇을 챙길까?",
+        "activity": { "type": "minigame", "id": "mg-odd-rain" }
+      },
+      {
+        "id": "d2-umbrella",
+        "place": "gate",
+        "time": { "hour": 8, "minute": 30 },
+        "title": "우산꽂이",
+        "narration": "학교에 도착했어. 건물에 들어가기 전에 젖은 우산부터 정리하자.",
+        "activity": { "type": "minigame", "id": "mg-order-umbrella" }
+      },
+      {
+        "id": "d2-bag",
+        "place": "classroom",
+        "time": { "hour": 9, "minute": 0 },
+        "title": "교실 도착",
+        "narration": "비옷이랑 가방이 조금 젖었어. 하나씩 차근차근 정리해 볼까?",
+        "activity": { "type": "scenario", "id": "classroom-bag-hook" }
+      },
+      {
+        "id": "d2-class",
+        "place": "classroom",
+        "time": { "hour": 10, "minute": 0 },
+        "title": "빗소리 수업",
+        "narration": "창밖에서 빗소리가 계속 들려. 수업 시간이 길게 느껴지는 날이야.",
+        "activity": { "type": "scenario", "id": "classroom-sit-still" }
+      },
+      {
+        "id": "d2-indoor",
+        "place": "classroom",
+        "time": { "hour": 10, "minute": 30 },
+        "title": "교실 놀이",
+        "narration": "비가 와서 오늘은 운동장에 못 나가. 쉬는 시간엔 교실에서 놀아 보자.",
+        "activity": { "type": "scenario", "id": "friends-join-play" }
+      },
+      {
+        "id": "d2-lunch",
+        "place": "lunchroom",
+        "time": { "hour": 12, "minute": 0 },
+        "title": "급식실",
+        "narration": "비 오는 날 점심이야. 따뜻한 국 옆에 처음 보는 반찬도 있어.",
+        "activity": { "type": "scenario", "id": "lunch-new-food" }
+      },
+      {
+        "id": "d2-aftercare",
+        "place": "after",
+        "time": { "hour": 1, "minute": 0 },
+        "title": "돌봄교실로",
+        "narration": "복도로 가면 비 맞지 않고 돌봄교실에 갈 수 있어. 가는 길 기억하지?",
+        "activity": { "type": "scenario", "id": "after-aftercare" },
+        "conditions": [{ "field": "afterSchool", "equals": "aftercare" }]
+      },
+      {
+        "id": "d2-meet",
+        "place": "gate",
+        "time": { "hour": 1, "minute": 30 },
+        "title": "하교",
+        "narration": "하교 시간이야. 우산 쓴 사람이 많아서 가족 얼굴이 잘 안 보여.",
+        "activity": { "type": "scenario", "id": "after-meet-spot" }
+      },
+      {
+        "id": "d2-home",
+        "place": "home",
+        "time": { "hour": 7, "minute": 0 },
+        "title": "저녁",
+        "narration": "집에 왔어. 젖은 우산은 펼쳐서 말려 두고, 내일 준비를 해 볼까?",
+        "activity": { "type": "scenario", "id": "adapt-tomorrow-bag" }
       }
     ]
   }

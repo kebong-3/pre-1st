@@ -332,7 +332,17 @@ export const DayScene = z.object({
 });
 export type DayScene = z.infer<typeof DayScene>;
 
-export const DayFlowSchema = z.object({ id: text, title: text, scenes: z.array(DayScene).min(2) });
+export const DayFlowSchema = z.object({
+  id: text,
+  title: text,
+  /** 하루 고르기 카드 그림 */
+  emoji: text.optional(),
+  /** 시작 화면에서 펫이 들려주는 소개 */
+  intro: text.optional(),
+  /** 비 오는 날이면 배경에 빗줄기 */
+  weather: z.enum(["clear", "rain"]).optional(),
+  scenes: z.array(DayScene).min(2),
+});
 export type DayFlow = z.infer<typeof DayFlowSchema>;
 
 /* ---------- 펫 라디오 ---------- */

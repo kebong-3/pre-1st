@@ -9,15 +9,18 @@ import AnalogClock from "@/components/minigame/AnalogClock";
 import ScenarioPlayer from "@/components/play/ScenarioPlayer";
 import { BigButton, Card, Speakable } from "@/components/ui";
 import { dayflows, minigameById, scenarioById } from "@/lib/content";
+import { eul } from "@/lib/josa";
 import { PLACE_META, resumeIndex, scenesFor } from "@/lib/day";
 import { stageFromXp, XP, type Pet as PetData } from "@/lib/pet";
 import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
-import type { DayScene } from "@/lib/schema";
+import type { DayFlow, DayScene } from "@/lib/schema";
 
-type View = { screen: "intro" } | { screen: "scene"; index: number } | { screen: "done" };
+type View = { screen: "pick" } | { screen: "intro" } | { screen: "scene"; index: number } | { screen: "done" };
 
-const FLOW = dayflows[0];
+/** 하루가 하나뿐이면 고르기 화면 없이 바로 시작 화면 */
+const FIRST: View = dayflows.length > 1 ? { screen: "pick" } : { screen: "intro" };
+const introOf = (flow: DayFlow) => flow.intro ?? "아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까? 장소마다 작은 일이 기다리고 있어.";
 
 export default function DayClient() {
   const hydrated = useHydrated();
@@ -28,14 +31,16 @@ export default function DayClient() {
   const dayStamps = useAppStore((s) => s.dayStamps);
   const saveDayProgress = useAppStore((s) => s.saveDayProgress);
   const completeDay = useAppStore((s) => s.completeDay);
-  const [view, setView] = useState<View>({ screen: "intro" });
+  const daysDone = useAppStore((s) => s.daysDone);
+  const [view, setView] = useState<View>(FIRST);
+  const [flowId, setFlowId] = useState(dayflows[0].id);
   /** 같은 장면에서 "다음"이 두 번 불려도 한 번만 처리(완주 도장 중복 방지) */
   const advanced = useRef(-1);
 
   useLayoutEffect(
     () => () => {
       stopSpeaking();
-      setView({ screen: "intro" });
+      setView(FIRST);
     },
     [],
   );
@@ -48,8 +53,61 @@ export default function DayClient() {
     );
   }
 
+  const FLOW = dayflows.find((f) => f.id === flowId) ?? dayflows[0];
   const scenes = scenesFor(FLOW, profile);
   const stage = stageFromXp(xp);
+  const shell = (place: DayScene["place"] | null) => (FLOW.weather === "rain" ? "rain" : place === "after" ? "sunset" : "day");
+
+  const pickAgain = () => {
+    stopSpeaking();
+    setView({ screen: "pick" });
+    window.scrollTo({ top: 0 });
+  };
+
+  if (view.screen === "pick") {
+    return (
+      <GameShell>
+        <div className="flex flex-1 flex-col items-center gap-5">
+          <Speakable as="h1" text="🗓️ 어떤 하루를 보낼까?" speakText="어떤 하루를 보낼까? 하나를 골라 봐." className="font-display text-3xl text-slate-700" />
+          {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={130} />}
+          <ul className="flex w-full flex-col gap-3">
+            {dayflows.slice(0, 3).map((f) => {
+              const resume = dayProgress?.dayId === f.id && resumeIndex(f, profile, dayProgress.sceneId) > 0;
+              const done = daysDone.includes(f.id);
+              return (
+                <li key={f.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopSpeaking();
+                      setFlowId(f.id);
+                      setView({ screen: "intro" });
+                      window.scrollTo({ top: 0 });
+                    }}
+                    className={`glass flex min-h-[88px] w-full items-center gap-3 rounded-[28px] p-4 text-left shadow-[0_8px_24px_rgba(40,30,90,.12)] active:scale-[.98] ${f.weather === "rain" ? "bg-sky-100/80" : "bg-amber-50/80"}`}
+                  >
+                    <span className="text-5xl" aria-hidden>
+                      {f.emoji ?? "🎒"}
+                    </span>
+                    <span className="flex flex-1 flex-col gap-1">
+                      <span className="font-display text-2xl text-slate-700">{f.title}</span>
+                      <span className="flex flex-wrap gap-1 text-base">
+                        {resume && <span className="rounded-full bg-amber-200 px-2 text-amber-900">▶ 하던 곳부터</span>}
+                        {done && <span className="rounded-full bg-emerald-100 px-2 text-emerald-800">🏅 해 봤어</span>}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="font-display rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600" role="img" aria-label={`하루 완주 도장 ${dayStamps}개`}>
+            🏅 하루 완주 도장 {dayStamps}개
+          </p>
+        </div>
+      </GameShell>
+    );
+  }
 
   const goTo = (index: number) => {
     advanced.current = -1;
@@ -75,16 +133,16 @@ export default function DayClient() {
   if (view.screen === "intro") {
     const resumable = dayProgress?.dayId === FLOW.id ? resumeIndex(FLOW, profile, dayProgress.sceneId) : 0;
     return (
-      <GameShell>
+      <GameShell scene={shell(null)}>
         <div className="flex flex-1 flex-col items-center gap-5">
-          <Speakable as="h1" text={`🎒 ${FLOW.title}`} speakText={`${FLOW.title}. 아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까?`} className="font-display text-3xl text-slate-700" />
+          <Speakable as="h1" text={`${FLOW.emoji ?? "🎒"} ${FLOW.title}`} speakText={`${FLOW.title}. ${introOf(FLOW)}`} className="font-display text-3xl text-slate-700" />
           {pet && (
             <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.6 }}>
               <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={180} />
             </motion.div>
           )}
           <Card className="w-full">
-            <Speakable text="아침부터 집에 갈 때까지, 나랑 같이 하루를 보내 볼까? 장소마다 작은 일이 기다리고 있어." className="text-xl leading-relaxed" />
+            <Speakable text={introOf(FLOW)} className="text-xl leading-relaxed" />
             <ol className="mt-3 flex flex-wrap gap-1" aria-label="오늘 갈 곳">
               {scenes.map((s) => (
                 <li key={s.id} className="rounded-full bg-white px-2 py-1 text-xl" title={s.title} aria-label={s.title}>
@@ -93,9 +151,11 @@ export default function DayClient() {
               ))}
             </ol>
           </Card>
-          <p className="font-display rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600" role="img" aria-label={`하루 완주 도장 ${dayStamps}개`}>
-            🏅 하루 완주 도장 {dayStamps}개
-          </p>
+          {dayflows.length === 1 && (
+            <p className="font-display rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600" role="img" aria-label={`하루 완주 도장 ${dayStamps}개`}>
+              🏅 하루 완주 도장 {dayStamps}개
+            </p>
+          )}
           <div className="flex w-full flex-col gap-3">
             {resumable > 0 ? (
               <>
@@ -111,6 +171,11 @@ export default function DayClient() {
                 출발! ▶
               </BigButton>
             )}
+            {dayflows.length > 1 && (
+              <BigButton className="justify-center" onClick={pickAgain}>
+                🗓️ 다른 하루 고르기
+              </BigButton>
+            )}
           </div>
         </div>
       </GameShell>
@@ -119,8 +184,9 @@ export default function DayClient() {
 
   if (view.screen === "done") {
     return (
-      <GameShell scene="sunset">
+      <GameShell scene={FLOW.weather === "rain" ? "day" : "sunset"}>
         <div className="flex flex-1 flex-col items-center gap-5 text-center">
+          {FLOW.weather === "rain" && <Speakable text="🌈 비가 그치고 무지개가 떴어!" className="font-display rounded-full bg-white/80 px-4 py-1 text-xl text-sky-700" />}
           <motion.div
             initial={{ scale: 2.4, rotate: -30, opacity: 0 }}
             animate={{ scale: 1, rotate: -8, opacity: 1 }}
@@ -135,7 +201,7 @@ export default function DayClient() {
               <span className="text-5xl">🏅</span>
             </span>
           </motion.div>
-          <Speakable as="h1" text="1학년의 하루를 끝까지 해냈어!" className="font-display text-3xl text-slate-700" />
+          <Speakable as="h1" text={`${eul(FLOW.title)} 끝까지 해냈어!`} className="font-display text-3xl text-slate-700" />
           {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="cheer" size={150} />}
           <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 +{XP.dayComplete} 성장 · 도장 {dayStamps}개</p>
           <Card className="w-full">
@@ -148,6 +214,11 @@ export default function DayClient() {
             <BigButton className="justify-center" onClick={() => goTo(0)}>
               하루 다시 하기
             </BigButton>
+            {dayflows.length > 1 && (
+              <BigButton className="justify-center" onClick={pickAgain}>
+                🗓️ 다른 하루 고르기
+              </BigButton>
+            )}
           </div>
         </div>
       </GameShell>
@@ -158,7 +229,7 @@ export default function DayClient() {
   const scene = scenes[index];
   const last = index + 1 >= scenes.length;
   return (
-    <GameShell scene={scene.place === "after" ? "sunset" : "day"}>
+    <GameShell scene={shell(scene.place)}>
       <div className="flex flex-1 flex-col gap-4">
         <ol className="flex justify-center gap-1" aria-label={`${scenes.length}곳 중 ${index + 1}번째`}>
           {scenes.map((s, i) => (

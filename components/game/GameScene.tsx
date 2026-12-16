@@ -7,7 +7,11 @@ const SKY = {
   evening: ["#FFD9B8", "#FFC4D6", "#C9B8FF"],
   // 밤도 너무 어둡지 않게: 하늘 위 글씨가 읽히도록 파스텔 남색
   night: ["#5A62B5", "#9A9EE0", "#E4D8FF"],
+  // 비 오는 날: 어둡지 않은 회청색(글씨가 잘 보이게)
+  rain: ["#A9BCD6", "#C9D6E6", "#EEF1F6"],
 };
+/** 빗줄기: [왼쪽 %, 지연 s, 길이 px] — 매번 같은 자리(렌더 중 무작위 없음) */
+const DROPS = Array.from({ length: 28 }, (_, i) => [(i * 37) % 100, ((i * 13) % 20) / 10, 14 + ((i * 7) % 3) * 4] as const);
 const STARS = [
   [40, 60, 2.2],
   [96, 120, 1.6],
@@ -23,12 +27,13 @@ const STARS = [
   [70, 300, 1.4],
 ] as const;
 
-/** 게임 배경: 하늘·구름·언덕 위 학교. 화면 뒤에 고정. 기기 시계에 따라 낮·저녁·밤 하늘 */
-export default function GameScene({ variant = "day" }: { variant?: "day" | "sunset" }) {
+/** 게임 배경: 하늘·구름·언덕 위 학교. 화면 뒤에 고정. 기기 시계에 따라 낮·저녁·밤 하늘, 비 오는 날은 빗줄기 */
+export default function GameScene({ variant = "day" }: { variant?: "day" | "sunset" | "rain" }) {
   const clock = useDayPart();
   const part = variant === "sunset" && clock === "day" ? "evening" : clock;
   const night = part === "night";
-  const sky = SKY[part];
+  const rain = variant === "rain";
+  const sky = rain && !night ? SKY.rain : SKY[part];
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice">
@@ -70,7 +75,7 @@ export default function GameScene({ variant = "day" }: { variant?: "day" | "suns
             <circle cx="318" cy="130" r="28" fill="#FFF3C4" />
             <circle cx="330" cy="122" r="25" fill={sky[0]} opacity="0.96" />
           </g>
-        ) : (
+        ) : rain ? null : (
           <>
             <circle cx="318" cy="130" r="90" fill="url(#sun)" opacity={part === "evening" ? 0.8 : 1} />
             <circle cx="318" cy={part === "evening" ? 150 : 130} r="30" fill={part === "evening" ? "#FFD08A" : "#FFF3B0"} />
@@ -163,6 +168,7 @@ export default function GameScene({ variant = "day" }: { variant?: "day" | "suns
         )}
 
         {part === "day" &&
+          !rain &&
           [
             [70, 560, "#FF9EC4", 0],
             [330, 600, "#FFD43B", 1.3],
@@ -188,11 +194,20 @@ export default function GameScene({ variant = "day" }: { variant?: "day" | "suns
         { top: "30%", dur: "80s", delay: "-30s", scale: 0.85 },
       ].map((c, i) => (
         <div key={i} className="cloud-drift absolute left-0 w-full" style={{ top: c.top, animationDuration: c.dur, animationDelay: c.delay, opacity: night ? 0.35 : 1 }}>
-          <svg width={140 * c.scale} height={60 * c.scale} viewBox="0 0 140 60" className="-translate-x-full">
-            <path d="M24 52 C6 52 4 30 22 28 C22 12 44 6 54 18 C62 2 92 2 98 22 C116 16 132 30 124 44 C134 52 124 58 112 52Z" fill="#fff" opacity="0.92" />
+          <svg width={140 * c.scale * (rain ? 1.4 : 1)} height={60 * c.scale * (rain ? 1.4 : 1)} viewBox="0 0 140 60" className="-translate-x-full">
+            <path d="M24 52 C6 52 4 30 22 28 C22 12 44 6 54 18 C62 2 92 2 98 22 C116 16 132 30 124 44 C134 52 124 58 112 52Z" fill={rain ? "#E3E9F2" : "#fff"} opacity="0.92" />
           </svg>
         </div>
       ))}
+
+      {rain &&
+        DROPS.map(([left, delay, len], i) => (
+          <span
+            key={i}
+            className="rain-fall absolute top-0 w-0.5 rounded-full bg-sky-500/40"
+            style={{ left: `${left}%`, top: `${(i * 29) % 40}%`, height: len, animationDuration: `${1.1 + (i % 4) * 0.15}s`, animationDelay: `-${delay}s`, rotate: "12deg" }}
+          />
+        ))}
     </div>
   );
 }
