@@ -281,6 +281,7 @@ export const PLACES: Place[] = [
   { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [10, 27.5] },
   { id: "stars", emoji: "🔭", label: "별 망원경", stand: [5.1, 23.8] },
   { id: "news", emoji: "📰", label: "마을 소식판", stand: [3.2, 0.2] },
+  { id: "mailbox", emoji: "💌", label: "우리 집 우체통", stand: [2.8, 11.5] },
 ];
 
 /** 눈사람 자리(겨울), 다른 계절엔 꽃 화분. 펫은 앞(남서쪽)에 선다 */

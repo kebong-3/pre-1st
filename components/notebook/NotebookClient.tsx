@@ -71,7 +71,7 @@ function Pager<T>({ items, render }: { items: T[]; render: (item: T, i: number) 
           <button type="button" onClick={() => go(-1)} aria-label="앞 장" className="chunky font-display grid min-h-14 w-20 place-items-center rounded-2xl bg-white text-2xl text-slate-600 [--chunky:#e2e8f0]">
             ◀
           </button>
-          <div className="flex flex-1 justify-center gap-1.5" aria-label={`${pages}장 중 ${p + 1}장`}>
+          <div className="flex flex-1 justify-center gap-1.5" role="img" aria-label={`${pages}장 중 ${p + 1}장`}>
             {Array.from({ length: pages }, (_, i) => (
               <span key={i} className={`size-3 rounded-full ${i === p ? "bg-amber-400" : "bg-white/80"}`} />
             ))}
@@ -90,7 +90,7 @@ function Stamps() {
   return (
     <>
       {/* 한눈에 보는 도장 8칸(누르는 곳 아님) */}
-      <div className="glass mt-4 flex justify-between rounded-3xl px-3 py-2 shadow" aria-label={`도장 8개 중 ${done.length}개`}>
+      <div className="glass mt-4 flex justify-between rounded-3xl px-3 py-2 shadow" role="img" aria-label={`도장 8개 중 ${done.length}개`}>
         {CHAPTERS.map((c) => (
           <span key={c.id} className={`text-2xl ${done.includes(c.id) ? "" : "opacity-30 grayscale"}`} aria-hidden>
             {done.includes(c.id) ? c.stamp.icon : "🌱"}

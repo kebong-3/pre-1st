@@ -50,10 +50,10 @@ export function Hud() {
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-1">
-          <span className="font-display flex items-center gap-1 rounded-full bg-amber-100 px-2 text-base text-amber-700" aria-label={`별 ${stars}개`}>
+          <span className="font-display flex items-center gap-1 rounded-full bg-amber-100 px-2 text-base text-amber-700" role="img" aria-label={`별 ${stars}개`}>
             ⭐ {hydrated ? stars : 0}
           </span>
-          <span className="font-display flex items-center gap-1 rounded-full bg-pink-100 px-2 text-base text-pink-600" aria-label={`하트 ${hearts}개`}>
+          <span className="font-display flex items-center gap-1 rounded-full bg-pink-100 px-2 text-base text-pink-700" role="img" aria-label={`하트 ${hearts}개`}>
             💗 {hydrated ? hearts : 0}
           </span>
         </div>

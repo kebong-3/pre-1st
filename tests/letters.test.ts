@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { arriveLine, EMPTY_LETTER, findLine, replyLine, hasNewLetter, letterBookLine, letterOf, LETTERS, piecesOf, todayLetter, wordTap } from "@/lib/letters";
 import { XP } from "@/lib/pet";
 import { sanitizePersisted, useAppStore } from "@/lib/store";
-import { blocked, BUILDING_BY_ID, doorOf, DOOR_NEAR, dist, findPath, MAILBOX, MAILBOX_STAND, reachablePoint, SPAWN } from "@/lib/village";
+import { blocked, BUILDING_BY_ID, doorOf, DOOR_NEAR, dist, findPath, MAILBOX, MAILBOX_STAND, PLACES, reachablePoint, SPAWN } from "@/lib/village";
 import { NEIGHBORS } from "@/lib/villageBook";
 
 const st = () => useAppStore.getState();
@@ -115,5 +115,6 @@ describe("이웃 편지함", () => {
     const start = reachablePoint(SPAWN, SPAWN);
     expect(findPath(start, MAILBOX_STAND).length).toBeGreaterThan(0);
     expect(dist(MAILBOX_STAND, doorOf(BUILDING_BY_ID.get("home")!))).toBeGreaterThan(DOOR_NEAR + 0.5);
+    expect(PLACES.find((p) => p.id === "mailbox")?.stand).toEqual(MAILBOX_STAND);
   });
 });

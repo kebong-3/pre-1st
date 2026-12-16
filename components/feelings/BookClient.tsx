@@ -126,7 +126,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
       <div className="flex flex-1 flex-col gap-3">
         <div className="font-display flex items-center justify-between text-lg text-slate-600">
           <span className="rounded-full bg-white/80 px-3">📖 {book.title}</span>
-          <span className="rounded-full bg-white/80 px-3" aria-label={`${book.pages.length}쪽 중 ${page + 1}쪽`}>
+          <span className="rounded-full bg-white/80 px-3" role="img" aria-label={`${book.pages.length}쪽 중 ${page + 1}쪽`}>
             {page + 1} / {book.pages.length}
           </span>
         </div>

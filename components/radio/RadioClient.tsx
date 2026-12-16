@@ -56,7 +56,7 @@ export default function RadioClient() {
                 <span className="font-display text-2xl">{e.title}</span>
               </span>
               {radioDone.includes(e.id) && (
-                <span className="text-lg text-slate-500" aria-label="들었어">
+                <span className="text-lg text-slate-500" role="img" aria-label="들었어">
                   ✅
                 </span>
               )}

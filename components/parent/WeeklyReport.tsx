@@ -62,7 +62,7 @@ export default function WeeklyReport() {
                   <span className="w-20 shrink-0 font-semibold">
                     {AREA_LABEL[a].emoji} {AREA_LABEL[a].label}
                   </span>
-                  <span className="text-lg tracking-tight" aria-label={`${r.counts[a]}번 해 봤어요`}>
+                  <span className="text-lg tracking-tight" role="img" aria-label={`${r.counts[a]}번 해 봤어요`}>
                     {"🌱".repeat(Math.min(7, r.counts[a]))}
                     {r.counts[a] > 7 ? " +" : ""}
                   </span>

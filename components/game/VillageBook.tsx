@@ -36,7 +36,7 @@ export default function VillageBook() {
       <p className="mt-1 text-base text-slate-500">{intro}</p>
 
       <h3 className="font-display mt-3 text-base text-slate-600">🌻 피운 해바라기</h3>
-      <div className="mt-1 flex min-h-12 flex-wrap items-center gap-1 rounded-2xl bg-white/70 px-3 py-2" aria-label={`피운 해바라기 ${garden.bloomed}송이`}>
+      <div className="mt-1 flex min-h-12 flex-wrap items-center gap-1 rounded-2xl bg-white/70 px-3 py-2" role="img" aria-label={`피운 해바라기 ${garden.bloomed}송이`}>
         {flowers ? (
           <>
             {Array.from({ length: flowers }, (_, i) => (
@@ -123,7 +123,7 @@ export default function VillageBook() {
                   <span className="font-display text-center text-[13px] leading-tight text-slate-600">{l.word}</span>
                 </button>
               ) : (
-                <span className="flex min-h-[72px] items-center justify-center rounded-2xl bg-slate-200/70 text-3xl opacity-40" aria-label="아직 안 온 편지">
+                <span className="flex min-h-[72px] items-center justify-center rounded-2xl bg-slate-200/70 text-3xl opacity-40" role="img" aria-label="아직 안 온 편지">
                   ✉️
                 </span>
               )}

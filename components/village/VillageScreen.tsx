@@ -25,6 +25,7 @@ import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
 import NewsSheet from "./NewsSheet";
 import { goNewsBoard } from "./NewsBoard";
+import { goMailbox } from "./Mailbox";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -281,7 +282,9 @@ const MAP_SPOTS: MapSpot[] = [
     go:
       p.id === "news"
         ? goNewsBoard
-        : () => {
+        : p.id === "mailbox"
+          ? goMailbox
+          : () => {
             walkTo(findPath(player.pos, p.stand));
             useVillageUi.getState().setNear(null);
           },

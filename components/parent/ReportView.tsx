@@ -20,7 +20,8 @@ export default function ReportView() {
   const [tab, setTab] = useState<"today" | "week">("today");
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2 print:hidden" role="tablist" aria-label="리포트 기간">
+      <div className="flex items-center gap-2 print:hidden">
+        <div className="flex flex-1 gap-2" role="tablist" aria-label="리포트 기간">
         {(
           [
             ["today", "오늘"],
@@ -38,6 +39,7 @@ export default function ReportView() {
             {label}
           </button>
         ))}
+        </div>
         <button type="button" onClick={() => window.print()} className="min-h-14 rounded-2xl bg-white px-4 text-lg shadow-sm" aria-label="인쇄하기">
           🖨️
         </button>

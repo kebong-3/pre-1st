@@ -318,7 +318,7 @@ export default function PetPlayground() {
             </span>
             <span className="text-xs">꾸미기</span>
             {unseen > 0 && (
-              <span className="absolute -top-1 -right-1 grid min-w-6 place-items-center rounded-full bg-pink-500 px-1 text-xs text-white shadow ring-2 ring-white" aria-hidden>
+              <span className="absolute -top-1 -right-1 grid min-w-6 place-items-center rounded-full bg-pink-600 px-1 text-xs text-white shadow ring-2 ring-white" aria-hidden>
                 {unseen}
               </span>
             )}

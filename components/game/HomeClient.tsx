@@ -265,7 +265,7 @@ export function PetHome() {
                 </span>
                 <span className={`font-display flex-1 text-lg ${ok ? "text-emerald-700" : "text-slate-700"}`}>{m.title}</span>
                 <span className={`rounded-full px-2 text-xs font-bold ${m.who === "kid" ? "bg-sky-100 text-sky-700" : "bg-amber-100 text-amber-700"}`}>{m.who === "kid" ? "나" : "어른"}</span>
-                <span className={`grid size-8 place-items-center rounded-full text-lg ${ok ? "bg-emerald-400 text-white" : "bg-slate-200 text-transparent"}`} aria-label={ok ? "완료" : "아직"}>
+                <span className={`grid size-8 place-items-center rounded-full text-lg ${ok ? "bg-emerald-400 text-white" : "bg-slate-200 text-transparent"}`} role="img" aria-label={ok ? "완료" : "아직"}>
                   ✓
                 </span>
               </li>

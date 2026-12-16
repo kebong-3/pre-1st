@@ -45,7 +45,7 @@ export default function ChecklistView() {
             {doneCount} / {items.length} ({pct}%)
           </span>
         </div>
-        <div className="mt-2 h-3 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount}>
+        <div className="mt-2 h-3 overflow-hidden rounded-full bg-stone-200" role="progressbar" aria-label="체크리스트 진행" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount}>
           <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${pct}%` }} />
         </div>
         {!profile && (

@@ -191,7 +191,7 @@ export function QuestTracker() {
             className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-amber-100 text-3xl"
           >
             <span aria-hidden>{icon}</span>
-            <span className="font-display absolute -top-1 -left-1 rounded-full bg-violet-500 px-1.5 text-xs text-white" aria-hidden>
+            <span className="font-display absolute -top-1 -left-1 rounded-full bg-violet-600 px-1.5 text-xs text-white" aria-hidden>
               {pos.chapter.no}장
             </span>
           </button>
@@ -216,7 +216,7 @@ export function QuestTracker() {
 
 function Leaves({ n }: { n: number }) {
   return (
-    <span className="flex shrink-0 items-center gap-0.5" aria-label={`새싹 잎 8장 중 ${n}장`}>
+    <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label={`새싹 잎 8장 중 ${n}장`}>
       {Array.from({ length: 8 }, (_, i) => (
         <span key={i} className={`text-sm ${i < n ? "" : "opacity-25 grayscale"}`} aria-hidden>
           🌱

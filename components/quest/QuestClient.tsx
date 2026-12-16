@@ -197,7 +197,7 @@ export default function QuestClient() {
           <span>
             <span aria-hidden>{meta.emoji}</span> {meta.label} 놀이
           </span>
-          <span aria-label={`${view.items.length}개 중 ${view.index + 1}번째`} className="flex gap-1">
+          <span role="img" aria-label={`${view.items.length}개 중 ${view.index + 1}번째`} className="flex gap-1">
             {view.items.map((it, i) => (
               <span
                 key={roundItemId(it)}

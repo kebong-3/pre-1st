@@ -131,7 +131,7 @@ export default function PlayClient() {
                       </span>
                       {meta.label}
                     </span>
-                    <span className="text-xl font-semibold text-gray-600" aria-label={`${list.length}개 중 ${done}개 했어요`}>
+                    <span className="text-xl font-semibold text-gray-600" role="img" aria-label={`${list.length}개 중 ${done}개 했어요`}>
                       {"⭐".repeat(done)}
                       {"☆".repeat(list.length - done)}
                     </span>

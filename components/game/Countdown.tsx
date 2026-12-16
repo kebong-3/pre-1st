@@ -59,12 +59,12 @@ export default function Countdown({ petName }: { petName: string }) {
           🎒
         </span>
         <h2 className="font-display flex-1 text-2xl text-slate-700">
-          입학까지 <span className="text-4xl text-amber-500">{c.nights}</span>밤
+          입학까지 <span className="text-4xl text-amber-700">{c.nights}</span>밤
         </h2>
         <SpeakButton text={c.line} />
       </div>
       <p className="font-display mt-1 text-lg leading-snug text-slate-600">{c.line}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-1 rounded-2xl bg-indigo-950/85 px-3 py-2" aria-label={`남은 밤 ${c.nights}개`}>
+      <div className="mt-2 flex flex-wrap items-center gap-1 rounded-2xl bg-indigo-950/85 px-3 py-2" role="img" aria-label={`남은 밤 ${c.nights}개`}>
         {Array.from({ length: c.moons }, (_, i) => (
           <motion.span
             key={i}
@@ -79,7 +79,7 @@ export default function Countdown({ petName }: { petName: string }) {
         {c.nights > c.moons && <span className="font-display ml-1 text-lg text-indigo-100">…더 많아요</span>}
       </div>
       {stickers.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1" aria-label={`붙인 스티커 ${stickers.length}장`}>
+        <div className="mt-2 flex flex-wrap gap-1" role="img" aria-label={`붙인 스티커 ${stickers.length}장`}>
           {stickers.slice(-21).map((d) => (
             <span key={d} className="grid size-9 place-items-center rounded-xl bg-white/80 text-xl shadow-sm" aria-hidden>
               {stickerOf(d)}

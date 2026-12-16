@@ -272,7 +272,7 @@ function Body({ game, api, en }: { game: MiniGame; api: Api; en: boolean }) {
       return (
         <>
           <Stage>
-            <span className={`text-8xl transition ${api.solved ? "" : "[filter:brightness(0)_opacity(.55)]"}`} aria-label="그림자">
+            <span className={`text-8xl transition ${api.solved ? "" : "[filter:brightness(0)_opacity(.55)]"}`} role="img" aria-label="그림자">
               {game.target}
             </span>
           </Stage>

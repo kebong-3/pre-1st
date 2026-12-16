@@ -138,18 +138,17 @@ export default function ClosetClient() {
         </div>
 
         {/* 칸: 3개 + 더 보기 */}
-        <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="꾸밀 곳">
+        <div className="grid grid-cols-4 gap-2" role="group" aria-label="꾸밀 곳">
           {tabsShown.map((t) => (
             <button
               key={t.key}
               type="button"
-              role="tab"
-              aria-selected={tab === t.key}
+              aria-pressed={tab === t.key}
               onClick={() => {
                 setTab(t.key);
                 setPage(0);
               }}
-              className={`font-display flex min-h-16 flex-col items-center justify-center rounded-2xl text-base leading-tight ${tab === t.key ? "bg-violet-500 text-white shadow" : "bg-white/80 text-slate-600"}`}
+              className={`font-display flex min-h-16 flex-col items-center justify-center rounded-2xl text-base leading-tight ${tab === t.key ? "bg-violet-600 text-white shadow" : "bg-white/80 text-slate-600"}`}
             >
               <span className="text-2xl" aria-hidden>
                 {t.emoji}
@@ -181,17 +180,17 @@ export default function ClosetClient() {
               onClick={it.pick}
               aria-pressed={it.on}
               aria-label={`${it.label}${it.earned ? (it.on ? ", 하고 있어요" : it.fresh ? ", 새로 받았어요" : "") : ", 아직이에요"}`}
-              className={`chunky relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-3xl px-1 [--chunky:#e2e8f0] ${it.on ? "bg-amber-100 ring-4 ring-amber-300" : "bg-white"} ${it.earned ? "" : "opacity-50 grayscale"}`}
+              className={`chunky relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-3xl px-1 [--chunky:#e2e8f0] ${it.on ? "bg-amber-100 ring-4 ring-amber-300" : it.earned ? "bg-white" : "bg-slate-50"}`}
             >
               {it.fresh && it.earned && (
-                <span className="font-display absolute -top-2 -right-1 rounded-full bg-pink-500 px-2 text-xs text-white shadow" aria-hidden>
+                <span className="font-display absolute -top-2 -right-1 rounded-full bg-pink-600 px-2 text-xs text-white shadow" aria-hidden>
                   새것!
                 </span>
               )}
-              <span className="grid h-[72px] place-items-center" aria-hidden>
+              <span className={`grid h-[72px] place-items-center ${it.earned ? "" : "opacity-40 grayscale"}`} aria-hidden>
                 {it.node}
               </span>
-              <span className="font-display text-sm leading-tight text-slate-700">{it.earned ? it.label : "🌱 아직"}</span>
+              <span className={`font-display text-sm leading-tight ${it.earned ? "text-slate-700" : "text-slate-600"}`}>{it.earned ? it.label : "🌱 아직"}</span>
             </button>
           ))}
         </div>

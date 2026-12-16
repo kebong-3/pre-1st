@@ -126,7 +126,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
             {game.emoji} {game.title}
           </p>
           {phase === "play" && (
-            <div className="mt-1 flex gap-1" aria-label={`${game.steps.length}단계 중 ${Math.min(flow.step + 1, game.steps.length)}단계`}>
+            <div className="mt-1 flex gap-1" role="img" aria-label={`${game.steps.length}단계 중 ${Math.min(flow.step + 1, game.steps.length)}단계`}>
               {game.steps.map((_, i) => (
                 <span key={i} className={`h-2.5 flex-1 rounded-full transition-colors ${i < flow.step ? "bg-emerald-400" : i === flow.step ? "bg-amber-400" : "bg-white/80"}`} />
               ))}

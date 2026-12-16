@@ -93,7 +93,7 @@ export default function DayClient() {
               ))}
             </ol>
           </Card>
-          <p className="font-display rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600" aria-label={`하루 완주 도장 ${dayStamps}개`}>
+          <p className="font-display rounded-full bg-white/80 px-4 py-1 text-lg text-slate-600" role="img" aria-label={`하루 완주 도장 ${dayStamps}개`}>
             🏅 하루 완주 도장 {dayStamps}개
           </p>
           <div className="flex w-full flex-col gap-3">
@@ -197,7 +197,7 @@ function PlaceBanner({ scene, pet, stage }: { scene: DayScene; pet: PetData | nu
           <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={84} animate={false} />
         </motion.div>
       )}
-      <div className="rounded-full bg-white/70 p-1" aria-label={`${scene.time.hour}시${scene.time.minute ? " 30분" : ""}`}>
+      <div className="rounded-full bg-white/70 p-1" role="img" aria-label={`${scene.time.hour}시${scene.time.minute ? " 30분" : ""}`}>
         <AnalogClock hour={scene.time.hour} minute={scene.time.minute} size={64} />
       </div>
     </motion.section>

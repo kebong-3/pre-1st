@@ -23,7 +23,7 @@ export default function ParentStoryCard() {
         아이는 수줍은 병아리 친구 &lsquo;포포&rsquo;에게 학교생활을 알려 주는 역할을 해요. 게임을 잘하는 것이 목표가 아니라, 학교에서 서툴러도 &ldquo;선생님께 말하면 돼&rdquo;를 아는 것으로 충분해요.
         &ldquo;포포에게 어떻게 알려 줬어?&rdquo; 하고 물어봐 주세요.
       </p>
-      <div className="mt-3 flex items-center gap-1 text-xl" aria-label={`새싹 잎 8장 중 ${pos.leaves}장`}>
+      <div className="mt-3 flex items-center gap-1 text-xl" role="img" aria-label={`새싹 잎 8장 중 ${pos.leaves}장`}>
         {Array.from({ length: 8 }, (_, i) => (
           <span key={i} className={i < pos.leaves ? "" : "opacity-25 grayscale"} aria-hidden>
             🌱

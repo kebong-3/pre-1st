@@ -15,7 +15,7 @@ export default function MoodWeek({ moods }: { moods: MoodEntry[] }) {
         {days.map((d) => (
           <li key={d} className="flex flex-col items-center rounded-xl bg-stone-50 py-1">
             <span className="text-xs text-stone-500">{Number(d.slice(8))}일</span>
-            <span className="text-2xl" aria-label={byDate.get(d) ?? "기록 없음"}>
+            <span className="text-2xl" role="img" aria-label={byDate.get(d) ?? "기록 없음"}>
               {byDate.has(d) ? MOOD_ICON[byDate.get(d)!] : "·"}
             </span>
           </li>

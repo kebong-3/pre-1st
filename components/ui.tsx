@@ -119,7 +119,7 @@ export function StarCount() {
   const hydrated = useHydrated();
   const stars = useAppStore((s) => s.progress.stars);
   return (
-    <span className="inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-4 text-2xl font-bold shadow-sm" aria-label={`모은 별 ${hydrated ? stars : 0}개`}>
+    <span className="inline-flex min-h-14 items-center gap-2 rounded-full bg-white px-4 text-2xl font-bold shadow-sm" role="img" aria-label={`모은 별 ${hydrated ? stars : 0}개`}>
       <span aria-hidden>⭐</span>
       {hydrated ? stars : "·"}
     </span>
