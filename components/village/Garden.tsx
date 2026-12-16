@@ -10,14 +10,20 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { BLOOM_DAYS, plotStage, PLOTS, seedsLeft, tendLine, type Plot } from "@/lib/garden";
+import { weatherOf } from "@/lib/nature";
 import { localDateKey } from "@/lib/pet";
+import { precipOf } from "@/lib/season";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { dist, findPath, GARDEN, plotPos, plotStand } from "@/lib/village";
 import { useNatureUi } from "./natureUi";
+import { SEASON } from "./seasonNow";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import { labelTexture, Toon } from "./toon";
+
+/** 오늘 하늘: 비·눈이면 하늘이 텃밭에 물을 준다 */
+const SKY = precipOf(SEASON, weatherOf(localDateKey()));
 
 /** 매 프레임 읽는 효과(React 상태 아님) */
 const fx = { waterAt: -1, plot: -1, growAt: Array.from({ length: PLOTS }, () => -1) };
@@ -42,7 +48,7 @@ function tendNow(i: number) {
       fx.growAt[i] = now;
       playSfx("sparkle");
     } else playSfx("pop");
-    setTimeout(() => useStoryUi.getState().open({ lines: [{ who: "pet", text: tendLine(r.kind, r.stage) }] }), r.kind === "water" || r.kind === "plant" ? 1300 : 400);
+    setTimeout(() => useStoryUi.getState().open({ lines: [{ who: "pet", text: tendLine(r.kind, r.stage, SKY) }] }), r.kind === "water" || r.kind === "plant" ? 1300 : 400);
   };
   if (dist(player.pos, stand) < 0.6) act();
   else walkTo(findPath(player.pos, stand), act);

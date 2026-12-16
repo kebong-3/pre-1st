@@ -23,6 +23,11 @@ import { Toon } from "./toon";
 /** 오늘의 눈사람(React 상태 아님: 매 프레임 읽는다) */
 const snow = { day: "", stage: 0, popAt: -1, hello: 0, doneAt: -1 };
 
+/** 오늘 눈사람을 다 만들었는지(펫 말풍선이 눈 더미를 가리키지 않게) */
+export function snowmanBuilt() {
+  return snow.day === localDateKey() && snow.stage >= SNOWMAN_PARTS;
+}
+
 function tapSnow() {
   if (player.act || useNatureUi.getState().busy) return;
   const today = localDateKey();

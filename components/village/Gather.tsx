@@ -10,12 +10,14 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { DayPart } from "@/lib/daypart";
+import type { EmoteTarget } from "@/lib/emote";
 import { foundLine, NATURE_BY_ID, REACH, spotsFor, standPoint, takenToday, type Spot } from "@/lib/nature";
 import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { dist, findPath, TREES } from "@/lib/village";
 import { natureFx, useNatureUi } from "./natureUi";
+import PetEmote, { FIXED_TARGETS } from "./PetEmote";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { Toon } from "./toon";
 
@@ -107,8 +109,17 @@ export default function Gather({ part, reduce }: { part: DayPart; reduce: boolea
   const today = useMemo(() => localDateKey(), []);
   const spots = useMemo(() => spotsFor(today, part), [today, part]);
   const taken = useMemo(() => takenToday(nature, today), [nature, today]);
+  // 펫 말풍선 대상: 오늘 남은 작은 친구·보물(과일은 나무가 크게 보여서 뺀다)
+  const targets = useMemo<EmoteTarget[]>(
+    () => [
+      ...spots.filter((s) => s.kind !== "fruit" && !taken.has(s.id)).map((s) => ({ key: s.id, kind: "find" as const, pos: s.pos, r: 2.4 })),
+      ...FIXED_TARGETS,
+    ],
+    [spots, taken],
+  );
   return (
     <>
+      <PetEmote targets={targets} reduce={reduce} />
       {spots
         .filter((s) => !taken.has(s.id))
         .map((s) => {

@@ -7,7 +7,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { isBgmMuted, playBgm, setBgmMuted, subscribeBgmMuted } from "@/lib/bgm";
 import { LIFE_BY_ID } from "@/lib/life";
 import { localDateKey } from "@/lib/pet";
-import { SEASON_LINE, seasonOf } from "@/lib/season";
+import { rainLine } from "@/lib/garden";
+import { weatherOf } from "@/lib/nature";
+import { precipOf, SEASON_LINE, seasonOf } from "@/lib/season";
 import { storyPos } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 import { ChapterReward, QuestTracker, StoryDialog, useStoryAutoStart } from "./StoryHud";
@@ -47,6 +49,8 @@ function hasWebGL() {
 const noop = () => () => {};
 /** 계절 인사는 마을에 처음 들어올 때 한 번(15초) */
 let seasonGreeted = false;
+/** 오늘 하늘이 텃밭에 물을 준 소식(한 번만 알려 준다) */
+let rainNews: { day: string; n: number; shown: boolean } | null = null;
 
 /** 홈: 펫이 되어 걸어 다니는 3D 새싹 마을 */
 export default function VillageScreen() {
@@ -70,9 +74,18 @@ export default function VillageScreen() {
   useStoryAutoStart();
   const [seasonHint, setSeasonHint] = useState<string | null>(null);
   useEffect(() => {
-    if (seasonGreeted) return;
-    seasonGreeted = true;
-    const show = setTimeout(() => setSeasonHint(SEASON_LINE[seasonOf(localDateKey())]), 400);
+    // 비·눈 오는 날은 하늘이 텃밭에 물을 준다(하루 한 번이라 여러 번 불러도 같다)
+    const today = localDateKey();
+    const sky = precipOf(seasonOf(today), weatherOf(today));
+    const rained = sky ? useAppStore.getState().rainWater() : 0;
+    if (rained) rainNews = { day: today, n: rained, shown: false };
+    const news = rainNews && rainNews.day === today && !rainNews.shown ? rainNews : null;
+    if (seasonGreeted && !news) return;
+    const show = setTimeout(() => {
+      seasonGreeted = true;
+      if (news) news.shown = true;
+      setSeasonHint(sky && news ? rainLine(sky, news.n) : SEASON_LINE[seasonOf(today)]);
+    }, 400);
     const hide = setTimeout(() => setSeasonHint(null), 15400);
     return () => {
       clearTimeout(show);

@@ -9,7 +9,7 @@ import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type
 import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
-import { EMPTY_GARDEN, giveFruit, PLOTS, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
+import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
 import { CHARACTERS, type CastId } from "./cast";
 import {
   OptionProfileSchema,
@@ -163,6 +163,8 @@ type Actions = {
   giftFruit: (id: CastId) => GiftResult | null;
   /** 텃밭 칸 돌보기: 심기·물 주기·씨앗 받기 */
   tendPlot: (i: number) => TendResult;
+  /** 비·눈 오는 날 텃밭에 물 주기. 물 준 칸 수 */
+  rainWater: () => number;
   /** 시나리오 완료. 처음이면 별 1개. 받은 별 개수를 돌려준다 */
   completeScenario: (id: string) => number;
   /** 퀘스트 한 판 결과 저장. 한 판 끝까지 하면 별 1개 */
@@ -588,6 +590,12 @@ export const useAppStore = create<AppState>()(
         const r = tendGardenPlot(st.nature, st.garden, localDateKey(), i);
         if (r.next !== st.garden) set({ garden: r.next, ...(r.firstBloom ? withXp(st, XP.bloomFirst, "해바라기") : {}) });
         return r;
+      },
+      rainWater: () => {
+        const st = get();
+        const r = rainGarden(st.garden, localDateKey());
+        if (r.n) set({ garden: r.next });
+        return r.n;
       },
       markStorySeen: (id) => {
         const seen = get().storySeen;

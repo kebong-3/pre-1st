@@ -176,9 +176,32 @@ export function tendPlot(n: NatureState, g: GardenState, today: string, i: numbe
   return { next: { ...g, plots }, kind: "water", stage: plotStage(np), firstBloom: false };
 }
 
+/**
+ * 비·눈 오는 날: 심어 둔 칸에 하늘이 물을 준다(아직 안 핀 칸만, 하루 한 번).
+ * 물 준 칸이 없으면 같은 객체를 돌려준다.
+ */
+export function rainWater(g: GardenState, today: string): { next: GardenState; n: number } {
+  let n = 0;
+  const plots = g.plots.map((p) => {
+    if (!p || plotStage(p) >= BLOOM_DAYS || p.watered.includes(today)) return p;
+    n++;
+    return { planted: p.planted, watered: [...p.watered, today].slice(-BLOOM_DAYS) };
+  });
+  return n ? { next: { ...g, plots }, n } : { next: g, n: 0 };
+}
+
+export type Sky = "rain" | "snow" | null;
+
+/** 마을에 들어왔을 때 하늘이 물을 준 칸이 있으면 한 줄 */
+export function rainLine(sky: Exclude<Sky, null>, n: number): string {
+  return sky === "snow"
+    ? `눈이 소복소복 녹아서 텃밭 ${n}칸에 물을 줬어. 해바라기가 쑥 자랐을 거야!`
+    : `비가 와서 텃밭 ${n}칸에 물을 듬뿍 줬어. 해바라기가 쑥 자랐을 거야!`;
+}
+
 const STAGE_NAME = ["", "작은 싹", "초록 잎", "꽃봉오리", "해바라기"];
 
-export function tendLine(kind: TendKind, stage: number): string {
+export function tendLine(kind: TendKind, stage: number, sky: Sky = null): string {
   switch (kind) {
     case "plant":
       return "씨앗을 콕 심고 물을 줬어. 벌써 작은 싹이 났어! 내일 또 물 주러 오자.";
@@ -187,6 +210,8 @@ export function tendLine(kind: TendKind, stage: number): string {
         ? "와아, 해바라기가 활짝 피었어! 톡 하면 씨앗을 받을 수 있어."
         : `물을 주니까 쑥 자랐어! 이제 ${STAGE_NAME[stage]}${stage === 3 ? "가 맺혔어" : "이 생겼어"}. 내일 또 만나!`;
     case "rested":
+      if (sky === "rain") return "오늘은 비가 와서 물을 듬뿍 마셨대. 내일 또 보러 오자!";
+      if (sky === "snow") return "오늘은 눈이 녹아서 물을 마셨대. 내일 또 보러 오자!";
       return "오늘은 물을 충분히 마셨대. 내일 또 물 주러 오자!";
     case "noSeed":
       return "씨앗이 없네. 반짝이는 땅을 파 보거나, 이웃에게 과일을 선물하면 씨앗을 받을 수 있어.";
