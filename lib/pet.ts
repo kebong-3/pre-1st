@@ -94,6 +94,8 @@ export const XP = {
   bloomFirst: 6,
   /** 이웃의 오늘의 부탁을 들어줌(하루 한 번) */
   errand: 5,
+  /** 별자리를 처음 이음 */
+  starFirst: 4,
 } as const;
 
 /* ---------- 펫 대사: 조사 내용 기반 꿀팁 ---------- */

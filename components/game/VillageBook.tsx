@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SpeakButton } from "@/components/ui";
 import { CHARACTERS } from "@/lib/cast";
 import { playSfx } from "@/lib/sfx";
+import { CONSTELLATIONS } from "@/lib/stars";
 import { useAppStore } from "@/lib/store";
 import { speak } from "@/lib/tts";
 import { neighborCards, neighborLine, sunflowerRow, villageIntro, type NeighborCard } from "@/lib/villageBook";
@@ -13,6 +14,7 @@ import Pet from "./Pet";
 export default function VillageBook() {
   const garden = useAppStore((s) => s.garden);
   const errand = useAppStore((s) => s.errand);
+  const stars = useAppStore((s) => s.starsFound);
   const [open, setOpen] = useState<string | null>(null);
   const cards = neighborCards(garden);
   const intro = villageIntro(garden, errand);
@@ -76,6 +78,25 @@ export default function VillageBook() {
           {neighborLine(opened)}
         </p>
       )}
+
+      <h3 className="font-display mt-3 text-base text-slate-600">✨ 이어 본 별자리</h3>
+      <ul className="mt-1 grid grid-cols-4 gap-2">
+        {CONSTELLATIONS.map((c) => {
+          const got = stars.includes(c.id);
+          return (
+            <li
+              key={c.id}
+              className={`flex min-h-[80px] flex-col items-center justify-center rounded-2xl p-1 ${got ? "bg-indigo-900 text-yellow-200 shadow" : "bg-slate-200/70 text-slate-500"}`}
+              aria-label={got ? `${c.name} 별자리` : "아직 못 이은 별자리"}
+            >
+              <span className={`text-3xl ${got ? "" : "opacity-30 grayscale"}`} aria-hidden>
+                {got ? c.emoji : "❔"}
+              </span>
+              <span className="font-display text-center text-[13px] leading-tight">{got ? c.name : "???"}</span>
+            </li>
+          );
+        })}
+      </ul>
 
       <h3 className="font-display mt-3 text-base text-slate-600">📮 들어준 부탁</h3>
       <p className="font-display mt-1 rounded-2xl bg-white/70 px-3 py-2 text-lg text-slate-700">

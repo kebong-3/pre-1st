@@ -42,6 +42,7 @@ import Pet3D from "./Pet3D";
 import Garden from "./Garden";
 import { PAL, SEASON } from "./seasonNow";
 import Winter from "./Winter";
+import Telescope from "./Telescope";
 import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
 import Scenery, { onGroundTap } from "./Scenery";
@@ -99,6 +100,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Playthings night={night} reduce={reduce} />
       <Garden reduce={reduce} />
       <Winter reduce={reduce} />
+      <Telescope reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <Player />
       <TapMarker />

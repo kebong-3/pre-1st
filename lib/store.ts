@@ -9,6 +9,7 @@ import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type
 import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
+import { CONSTELLATION_BY_ID } from "./stars";
 import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./errand";
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
 import { CHARACTERS, type CastId } from "./cast";
@@ -148,6 +149,8 @@ export type PersistedState = {
   /** 마을 살이: 이웃 선물·학교 텃밭 */
   garden: GardenState;
   errand: ErrandState;
+  /** 이어 본 별자리 */
+  starsFound: string[];
 };
 
 type Actions = {
@@ -165,6 +168,8 @@ type Actions = {
   giftFruit: (id: CastId) => GiftResult | null;
   /** 텃밭 칸 돌보기: 심기·물 주기·씨앗 받기 */
   tendPlot: (i: number) => TendResult;
+  /** 별자리를 다 이음. 처음이면 true */
+  foundStars: (id: string) => boolean;
   /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
   errandDid: (what: PlayWhat) => void;
   /** 오늘의 부탁을 들었다고 적기 */
@@ -235,6 +240,7 @@ const INITIAL: PersistedState = {
   nature: EMPTY_NATURE,
   garden: EMPTY_GARDEN,
   errand: EMPTY_ERRAND,
+  starsFound: [],
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -288,6 +294,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     .catch({})
     .transform((r) => Object.fromEntries(Object.entries(r).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) >= 0)));
   const dayStr = z.string().max(20).catch("");
+  const starsFound = strArr.safeParse(obj.starsFound);
   const errand = z
     .object({
       day: dayStr,
@@ -323,6 +330,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
           }),
         }
       : EMPTY_GARDEN,
+    starsFound: starsFound.success ? [...new Set(starsFound.data.filter((id) => CONSTELLATION_BY_ID.has(id)))] : [],
     errand: errand.success
       ? { ...errand.data, did: [...new Set(errand.data.did.filter((d) => d === "goal" || d === "xylo" || d === "swing"))] }
       : EMPTY_ERRAND,
@@ -612,6 +620,12 @@ export const useAppStore = create<AppState>()(
         if (r.next !== st.garden) set({ garden: r.next, ...(r.firstBloom ? withXp(st, XP.bloomFirst, "해바라기") : {}) });
         return r;
       },
+      foundStars: (id) => {
+        const st = get();
+        if (!CONSTELLATION_BY_ID.has(id) || st.starsFound.includes(id)) return false;
+        set({ starsFound: [...st.starsFound, id], ...withXp(st, XP.starFirst, "별자리") });
+        return true;
+      },
       errandDid: (what) => {
         const e = errandToday(get().errand, localDateKey());
         if (!e.did.includes(what)) set({ errand: { ...e, did: [...e.did, what] } });
@@ -674,6 +688,7 @@ export const useAppStore = create<AppState>()(
         nature: s.nature,
         garden: s.garden,
         errand: s.errand,
+        starsFound: s.starsFound,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },
