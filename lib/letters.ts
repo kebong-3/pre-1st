@@ -18,6 +18,8 @@ export type Letter = {
   emoji: string;
   /** 같이 톡 할 수 있는 다른 낱말 2개 */
   others: [string, string];
+  /** 보호자 리포트: 이 편지를 읽은 뒤 집에서 나눌 질문 */
+  ask: string;
 };
 
 export const LETTERS: Letter[] = [
@@ -28,6 +30,7 @@ export const LETTERS: Letter[] = [
     word: "꽃",
     emoji: "🌸",
     others: ["교실", "화분"],
+    ask: "교실에 화분이 있다면 어떤 꽃을 키우고 싶어?",
   },
   {
     id: "popo-1",
@@ -36,6 +39,7 @@ export const LETTERS: Letter[] = [
     word: "가방",
     emoji: "🎒",
     others: ["오늘", "혼자"],
+    ask: "가방을 챙길 때 무엇부터 넣으면 좋을까?",
   },
   {
     id: "tori-1",
@@ -44,6 +48,7 @@ export const LETTERS: Letter[] = [
     word: "줄넘기",
     emoji: "🪢",
     others: ["운동장", "연습"],
+    ask: "처음엔 잘 안 됐는데 연습해서 된 게 있어?",
   },
   {
     id: "nuri-1",
@@ -52,6 +57,7 @@ export const LETTERS: Letter[] = [
     word: "초록불",
     emoji: "🟢",
     others: ["건널목", "손"],
+    ask: "건널목에서는 어떻게 건너기로 했지?",
   },
   {
     id: "nabi-1",
@@ -60,6 +66,7 @@ export const LETTERS: Letter[] = [
     word: "당근",
     emoji: "🥕",
     others: ["급식", "카레"],
+    ask: "급식에 어떤 반찬이 나오면 좋겠어?",
   },
   {
     id: "ttaeng-1",
@@ -68,6 +75,7 @@ export const LETTERS: Letter[] = [
     word: "망원경",
     emoji: "🔭",
     others: ["밤하늘", "별자리"],
+    ask: "밤하늘에서 무엇을 봤어?",
   },
   {
     id: "bori-2",
@@ -76,6 +84,7 @@ export const LETTERS: Letter[] = [
     word: "연필",
     emoji: "✏️",
     others: ["책상", "바구니"],
+    ask: "학교에 물건을 깜빡하고 가면 어떻게 하면 될까?",
   },
   {
     id: "popo-2",
@@ -84,6 +93,7 @@ export const LETTERS: Letter[] = [
     word: "우유",
     emoji: "🥛",
     others: ["오늘", "급식"],
+    ask: "우유갑은 어떻게 여는 거야? 보여 줄래?",
   },
   {
     id: "tori-2",
@@ -92,6 +102,7 @@ export const LETTERS: Letter[] = [
     word: "우산",
     emoji: "☂️",
     others: ["학교", "현관"],
+    ask: "비 오는 날 학교에 가면 우산은 어디에 둘까?",
   },
   {
     id: "nuri-2",
@@ -100,6 +111,7 @@ export const LETTERS: Letter[] = [
     word: "조개",
     emoji: "🐚",
     others: ["바다", "구경"],
+    ask: "바닷가에 가면 뭘 하고 싶어?",
   },
   {
     id: "nabi-2",
@@ -108,6 +120,7 @@ export const LETTERS: Letter[] = [
     word: "밥",
     emoji: "🍚",
     others: ["선생님", "조금"],
+    ask: "밥을 다 못 먹을 것 같으면 뭐라고 말하면 될까?",
   },
   {
     id: "ttaeng-2",
@@ -116,6 +129,7 @@ export const LETTERS: Letter[] = [
     word: "해바라기",
     emoji: "🌻",
     others: ["텃밭", "물"],
+    ask: "해바라기는 얼마나 크게 자랄까?",
   },
 ];
 

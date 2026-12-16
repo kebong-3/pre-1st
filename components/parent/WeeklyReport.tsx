@@ -8,6 +8,7 @@ import { lastDays } from "@/lib/pet";
 import { AREA_LABEL, areaCounts, recommendAreas } from "@/lib/recommend";
 import { nextWeekChecklist, weeklyQuestions } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
+import { villageReport } from "@/lib/villageBook";
 import type { Area } from "@/lib/schema";
 
 /** 부모 주간 리포트: 잘 자란 영역·기분 흐름·대화 질문·다음 주 체크리스트. 비교·점수 없음 */
@@ -17,6 +18,11 @@ export default function WeeklyReport() {
   const profile = useAppStore((s) => s.profile);
   const doneIds = useAppStore((s) => s.progress.checklistDoneIds);
   const dayStamps = useAppStore((s) => s.dayStamps);
+  const garden = useAppStore((s) => s.garden);
+  const errand = useAppStore((s) => s.errand);
+  const starsFound = useAppStore((s) => s.starsFound);
+  const lettersRead = useAppStore((s) => s.lettersRead);
+  const village = villageReport({ garden, errand, starsFound, lettersRead });
 
   const r = useMemo(() => {
     const days = lastDays(7);
@@ -78,6 +84,23 @@ export default function WeeklyReport() {
         </ol>
         <p className="mt-2 text-sm text-stone-600">정답을 확인하기보다, 아이가 고른 말을 그대로 들어 주세요.</p>
       </section>
+
+      {village.lines.length > 0 && (
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold">🏡 지금까지의 마을 살이</h2>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {village.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          {village.ask && (
+            <p className="mt-3 rounded-xl bg-amber-50 p-3">
+              최근 읽은 {village.ask.from}의 편지 이야기로 물어보세요: <strong>“{village.ask.text}”</strong>
+            </p>
+          )}
+          <p className="mt-2 text-sm text-stone-600">마을 놀이는 기다리기·차례 지키기·도와주기를 놀이로 겪어 보는 곳이에요. 많이 했는지보다 아이가 고른 이야기를 들어 주세요.</p>
+        </section>
+      )}
 
       <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold">🗓️ 다음 주에 해 볼 만한 준비</h2>

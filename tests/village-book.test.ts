@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_ERRAND } from "@/lib/errand";
 import { EMPTY_GARDEN } from "@/lib/garden";
-import { neighborCards, neighborLine, NEIGHBORS, sunflowerRow, villageIntro } from "@/lib/villageBook";
+import { neighborCards, neighborLine, NEIGHBORS, sunflowerRow, villageIntro, villageReport } from "@/lib/villageBook";
 import { CHARACTERS } from "@/lib/cast";
 
 describe("마을 살이 기록", () => {
@@ -29,5 +29,15 @@ describe("마을 살이 기록", () => {
     const all = villageIntro({ ...EMPTY_GARDEN, bloomed: 1, gifts: { nabi: 1, nuri: 3 } }, { ...EMPTY_ERRAND, total: 4 });
     expect(all).toBe("해바라기 1송이를 피웠고, 이웃 2명에게 선물했고, 부탁을 4번 들어줬어. 멋진 마을 친구야!");
     expect(villageIntro({ ...EMPTY_GARDEN, gifts: { nabi: 1 } }, EMPTY_ERRAND)).toContain("이웃 1명에게 선물했어.");
+  });
+});
+
+describe("보호자 리포트 마을 살이", () => {
+  it("기록이 없으면 비어 있고, 있으면 한 줄씩 + 최근 편지 질문", () => {
+    expect(villageReport({ garden: EMPTY_GARDEN, errand: EMPTY_ERRAND, starsFound: [], lettersRead: [] })).toEqual({ lines: [], ask: null });
+    const r = villageReport({ garden: { ...EMPTY_GARDEN, bloomed: 1, gifts: { tori: 2 } }, errand: { ...EMPTY_ERRAND, total: 3 }, starsFound: ["heart"], lettersRead: ["bori-1", "popo-2"] });
+    expect(r.lines).toHaveLength(5);
+    expect(r.lines.join(" ")).not.toMatch(/평균|친구들보다|순위|점수/);
+    expect(r.ask).toEqual({ from: "포포", text: "우유갑은 어떻게 여는 거야? 보여 줄래?" });
   });
 });

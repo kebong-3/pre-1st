@@ -6,6 +6,7 @@
 import { CHARACTERS, type CastId } from "./cast";
 import type { ErrandState } from "./errand";
 import { FAVORITE, type GardenState } from "./garden";
+import { LETTER_BY_ID } from "./letters";
 import { NATURE_BY_ID } from "./nature";
 
 export const NEIGHBORS: CastId[] = ["bori", "popo", "tori", "nuri", "nabi", "ttaeng"];
@@ -45,4 +46,22 @@ export function villageIntro(g: GardenState, e: ErrandState): string {
   const last = parts.length - 1;
   parts[last] = parts[last].replace(/피웠고$/, "피웠어").replace(/선물했고$/, "선물했어");
   return `${parts.join(", ")}. 멋진 마을 친구야!`;
+}
+
+/* ---------- 보호자 리포트: 마을 살이 ---------- */
+
+export type VillageReport = { lines: string[]; ask: { from: string; text: string } | null };
+
+/** 지금까지 마을에서 한 일(내 기록만) + 최근 편지에서 나온 집 대화 질문 */
+export function villageReport(s: { garden: GardenState; errand: ErrandState; starsFound: string[]; lettersRead: string[] }): VillageReport {
+  const friends = NEIGHBORS.filter((id) => (s.garden.gifts[id] ?? 0) > 0).length;
+  const lines = [
+    s.lettersRead.length ? `💌 이웃 편지 ${s.lettersRead.length}통을 읽고 편지 속 낱말을 찾아봤어요.` : "",
+    s.errand.total ? `📮 이웃의 부탁을 ${s.errand.total}번 들어줬어요.` : "",
+    friends ? `🍎 이웃 ${friends}명에게 과일을 선물했어요.` : "",
+    s.garden.bloomed ? `🌻 텃밭에서 해바라기 ${s.garden.bloomed}송이를 피웠어요(며칠 동안 물을 주며 기다렸어요).` : "",
+    s.starsFound.length ? `✨ 별자리 ${s.starsFound.length}개를 번호 순서대로 이어 봤어요.` : "",
+  ].filter(Boolean);
+  const last = LETTER_BY_ID.get(s.lettersRead.at(-1) ?? "");
+  return { lines, ask: last ? { from: CHARACTERS[last.from].name, text: last.ask } : null };
 }
