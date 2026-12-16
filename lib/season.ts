@@ -139,9 +139,9 @@ export function inSeason(itemId: string, season: Season): boolean {
 
 /** 계절마다 마을에 처음 들어왔을 때 알려 주는 말 */
 export const SEASON_LINE: Record<Season, string> = {
-  spring: "🌸 봄이 왔어! 벚꽃잎이 살랑살랑 날려.",
-  summer: "🌻 여름이야! 반딧불이가 밤에 반짝반짝.",
-  autumn: "🍁 가을이 왔어! 나뭇잎이 알록달록 물들었어.",
+  spring: "🌸 봄이 왔어! 광장 옆 꽃 화분을 톡 해 봐. 꽃잎이 팔랑팔랑!",
+  summer: "🌻 여름이야! 광장 옆 물놀이 분수를 톡 하면 물보라가 촤아!",
+  autumn: "🍁 가을이 왔어! 광장 옆 낙엽 더미를 톡 하면 폴짝 뛰어들 수 있어.",
   winter: "⛄ 겨울이야! 광장 옆 눈 더미를 톡 하면 눈사람을 만들 수 있어.",
 };
 
@@ -160,4 +160,20 @@ export function snowmanTap(stage: number, hello = 0): { stage: number; line: str
   if (stage >= SNOWMAN_PARTS) return { stage, line: SNOWMAN_HELLO[hello % SNOWMAN_HELLO.length], built: false, done: true };
   const next = stage + 1;
   return { stage: next, line: SNOWMAN_LINES[stage], built: next === SNOWMAN_PARTS, done: next === SNOWMAN_PARTS };
+}
+
+/* ---------- 눈사람 자리의 다른 계절 놀이 ---------- */
+
+export type WarmSeason = Exclude<Season, "winter">;
+
+/** 톡 할 때마다 돌아가며 하는 말 */
+export const SEASON_PLAY: Record<WarmSeason, { name: string; lines: string[] }> = {
+  spring: { name: "꽃 화분", lines: ["킁킁, 꽃 냄새가 달콤해!", "꽃잎이 팔랑팔랑 날아올랐어!", "꽃에 물을 주면 더 활짝 웃어."] },
+  summer: { name: "물놀이 분수", lines: ["촤아! 물보라가 시원해!", "물방울이 반짝반짝, 무지개 같아!", "앗 차가워! 그래도 신나!"] },
+  autumn: { name: "낙엽 더미", lines: ["폴짝! 낙엽 더미에 쏙 들어갔어!", "부스럭부스럭, 낙엽 소리가 재밌어.", "낙엽이 하늘로 훨훨 날아올랐어!"] },
+};
+
+export function seasonPlayLine(season: WarmSeason, n: number): string {
+  const l = SEASON_PLAY[season].lines;
+  return l[((n % l.length) + l.length) % l.length];
 }

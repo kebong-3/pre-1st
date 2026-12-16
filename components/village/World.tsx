@@ -946,7 +946,10 @@ function Player() {
       player.ry += diff * Math.min(1, dt * 12);
     }
     if (g.current) {
-      g.current.position.set(player.pos[0], groundY(player.pos), player.pos[1]);
+      // 제자리 폴짝
+      const hk = (performance.now() - player.hopAt) / 600;
+      const hop = player.hopAt > 0 && hk >= 0 && hk < 1 ? Math.sin(hk * Math.PI) * 0.9 : 0;
+      g.current.position.set(player.pos[0], groundY(player.pos) + hop, player.pos[1]);
       g.current.rotation.y = player.ry;
     }
     if (shadow.current) shadow.current.position.set(player.pos[0], groundY(player.pos) + 0.03, player.pos[1]);

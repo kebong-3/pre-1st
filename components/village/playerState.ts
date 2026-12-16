@@ -15,6 +15,8 @@ export const player = {
   keys: new Set<string>(),
   /** 그네·미끄럼틀·트램펄린 타는 중(끝나면 exit 자리로) */
   act: null as Act | null,
+  /** 제자리 폴짝(낙엽 더미 등) 시작 시각 */
+  hopAt: -1,
 };
 
 export function walkTo(path: Vec2[], onArrive: (() => void) | null = null) {

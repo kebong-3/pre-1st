@@ -85,3 +85,17 @@ describe("눈사람 만들기", () => {
     expect(dist(SNOW_STAND, SNOW_SPOT)).toBeLessThan(2);
   });
 });
+
+describe("다른 계절 놀이", () => {
+  it("봄·여름·가을마다 말이 돌아가며 나온다", async () => {
+    const { SEASON_PLAY, seasonPlayLine } = await import("@/lib/season");
+    for (const s of ["spring", "summer", "autumn"] as const) {
+      const lines = SEASON_PLAY[s].lines;
+      expect(lines.length).toBeGreaterThanOrEqual(3);
+      expect(seasonPlayLine(s, 0)).toBe(lines[0]);
+      expect(seasonPlayLine(s, lines.length)).toBe(lines[0]);
+      expect(seasonPlayLine(s, -1)).toBe(lines[lines.length - 1]);
+      expect(SEASON_LINE[s]).toContain(SEASON_PLAY[s].name);
+    }
+  });
+});
