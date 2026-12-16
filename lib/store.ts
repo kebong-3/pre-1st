@@ -9,6 +9,7 @@ import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type
 import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
+import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./errand";
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
 import { CHARACTERS, type CastId } from "./cast";
 import {
@@ -146,6 +147,7 @@ export type PersistedState = {
   nature: NatureState;
   /** 마을 살이: 이웃 선물·학교 텃밭 */
   garden: GardenState;
+  errand: ErrandState;
 };
 
 type Actions = {
@@ -163,6 +165,12 @@ type Actions = {
   giftFruit: (id: CastId) => GiftResult | null;
   /** 텃밭 칸 돌보기: 심기·물 주기·씨앗 받기 */
   tendPlot: (i: number) => TendResult;
+  /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
+  errandDid: (what: PlayWhat) => void;
+  /** 오늘의 부탁을 들었다고 적기 */
+  errandAsked: () => void;
+  /** 다 한 부탁을 알려 주기: 씨앗 하나와 경험치. 이미 했으면 false */
+  finishErrand: () => boolean;
   /** 비·눈 오는 날 텃밭에 물 주기. 물 준 칸 수 */
   rainWater: () => number;
   /** 시나리오 완료. 처음이면 별 1개. 받은 별 개수를 돌려준다 */
@@ -226,6 +234,7 @@ const INITIAL: PersistedState = {
   pendingReward: null,
   nature: EMPTY_NATURE,
   garden: EMPTY_GARDEN,
+  errand: EMPTY_ERRAND,
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -279,6 +288,15 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     .catch({})
     .transform((r) => Object.fromEntries(Object.entries(r).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) >= 0)));
   const dayStr = z.string().max(20).catch("");
+  const errand = z
+    .object({
+      day: dayStr,
+      did: strArr.catch([]),
+      asked: z.boolean().catch(false),
+      done: z.boolean().catch(false),
+      total: count,
+    })
+    .safeParse(obj.errand);
   const plot = z.object({ planted: z.string().max(20), watered: z.array(z.string().max(20)).max(10) }).nullable().catch(null);
   const garden = z
     .object({
@@ -305,6 +323,9 @@ export function sanitizePersisted(raw: unknown): PersistedState {
           }),
         }
       : EMPTY_GARDEN,
+    errand: errand.success
+      ? { ...errand.data, did: [...new Set(errand.data.did.filter((d) => d === "goal" || d === "xylo" || d === "swing"))] }
+      : EMPTY_ERRAND,
     nature: nature.success
       ? {
           day: nature.data.day,
@@ -591,6 +612,25 @@ export const useAppStore = create<AppState>()(
         if (r.next !== st.garden) set({ garden: r.next, ...(r.firstBloom ? withXp(st, XP.bloomFirst, "해바라기") : {}) });
         return r;
       },
+      errandDid: (what) => {
+        const e = errandToday(get().errand, localDateKey());
+        if (!e.did.includes(what)) set({ errand: { ...e, did: [...e.did, what] } });
+      },
+      errandAsked: () => {
+        const e = errandToday(get().errand, localDateKey());
+        if (!e.asked) set({ errand: { ...e, asked: true } });
+      },
+      finishErrand: () => {
+        const st = get();
+        const e = errandToday(st.errand, localDateKey());
+        if (e.done) return false;
+        set({
+          errand: { ...e, asked: true, done: true, total: e.total + 1 },
+          garden: { ...st.garden, seedsGot: st.garden.seedsGot + 1 },
+          ...withXp(st, XP.errand, "오늘의 부탁"),
+        });
+        return true;
+      },
       rainWater: () => {
         const st = get();
         const r = rainGarden(st.garden, localDateKey());
@@ -633,6 +673,7 @@ export const useAppStore = create<AppState>()(
         pendingReward: s.pendingReward,
         nature: s.nature,
         garden: s.garden,
+        errand: s.errand,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

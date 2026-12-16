@@ -63,10 +63,10 @@ export default function PetEmote({ targets, reduce }: { targets: EmoteTarget[]; 
   );
 }
 
-const COLOR: Record<Emote, string> = { find: "#F59F00", heart: "#F06595", note: "#7950F2", snow: "#4DABF7" };
+const COLOR: Record<Emote, string> = { find: "#F59F00", heart: "#F06595", note: "#7950F2", snow: "#4DABF7", ready: "#37B24D" };
 
 const texCache = new Map<Emote, THREE.CanvasTexture>();
-function emoteTexture(kind: Emote) {
+export function emoteTexture(kind: Emote) {
   const hit = texCache.get(kind);
   if (hit) return hit;
   const c = document.createElement("canvas");
@@ -111,6 +111,15 @@ function emoteTexture(kind: Emote) {
     g.lineTo(59, 30);
     g.lineTo(95, 22);
     g.lineTo(95, 68);
+    g.stroke();
+  } else if (kind === "ready") {
+    g.lineWidth = 13;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(40, 58);
+    g.lineTo(58, 76);
+    g.lineTo(90, 38);
     g.stroke();
   } else {
     // 눈송이: 바퀴살 6개와 작은 가지

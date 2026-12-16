@@ -37,6 +37,7 @@ import {
   type Ball,
 } from "@/lib/playthings";
 import { playSfx } from "@/lib/sfx";
+import { useAppStore } from "@/lib/store";
 import { speak } from "@/lib/tts";
 import { blocked, dist, findPath, FOUNTAIN, GOAL, PLAY, reachablePoint, SCENERY, type Vec2 } from "@/lib/village";
 import { useNatureUi } from "./natureUi";
@@ -80,6 +81,7 @@ function startAct(kind: ActKind) {
   goThen(stand, () => {
     if (player.act) return;
     player.act = { kind, start: performance.now(), dur: ACT_MS[kind], exit: stand };
+    if (kind === "swing") useAppStore.getState().errandDid("swing");
     playSfx(kind === "bounce" ? "boing" : "whoosh");
     if (kind === "bounce") for (let i = 1; i < 5; i++) setTimeout(() => playSfx(i === 4 ? "jump" : "boing"), (ACT_MS.bounce / 5) * i);
     if (kind === "slide") setTimeout(() => playSfx("whoosh"), ACT_MS.slide * 0.5);
@@ -291,6 +293,7 @@ const xylo = { hitAt: XYLO_BARS.map(() => -1), history: [] as number[], lastUnde
 function ringBar(i: number) {
   playSfx("piano", i);
   xylo.hitAt[i] = performance.now();
+  useAppStore.getState().errandDid("xylo");
   xylo.history = [...xylo.history, i].slice(-16);
   if (songDone(xylo.history)) {
     xylo.history = [];
@@ -426,6 +429,7 @@ function BallToy() {
     // 골인! 잠깐 뒤 공은 제자리로
     if (goalFx.at < 0 && inGoal(ball.pos)) {
       goalFx.at = now;
+      useAppStore.getState().errandDid("goal");
       playSfx("song");
       burst.at = now;
       burst.pos = GOAL_AIM;

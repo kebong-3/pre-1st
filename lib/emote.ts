@@ -9,7 +9,8 @@
 
 import type { Vec2 } from "./village";
 
-export type Emote = "find" | "heart" | "note" | "snow";
+/** ready: 이웃 머리 위, 부탁을 다 해서 알려 주러 갈 때(초록 체크) */
+export type Emote = "find" | "heart" | "note" | "snow" | "ready";
 export type EmoteTarget = { key: string; kind: Emote; pos: Vec2; r: number };
 
 /** 말풍선이 떠 있는 시간(ms) */

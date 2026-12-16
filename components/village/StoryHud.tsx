@@ -9,10 +9,11 @@ import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
 import { CHARACTERS } from "@/lib/cast";
 import { LIFE_BY_ID } from "@/lib/life";
+import { errandOf, thanksLines } from "@/lib/errand";
 import { canGift, giftButton, giftLines, pickGift } from "@/lib/garden";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
-import { CHAPTER_BY_ID, CHAPTERS, storyPos, type Line } from "@/lib/story";
+import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID } from "@/lib/village";
@@ -68,7 +69,12 @@ export function StoryDialog() {
     if (!r) return;
     playSfx("sparkle");
     stopSpeaking();
-    useStoryUi.getState().open({ lines: giftLines(talk.gift, r.fruit, r.favorite) });
+    // 오늘의 부탁이 이 이웃에게 과일 갖다 주기였다면 고맙다는 말까지
+    const st = useAppStore.getState();
+    const e = errandOf(localDateKey(), metPopo(st.chapterDone));
+    const errandDone = e.who === talk.gift && e.want.kind === "fruit" && st.finishErrand();
+    const lines = giftLines(talk.gift, r.fruit, r.favorite);
+    useStoryUi.getState().open({ lines: errandDone ? [lines[0], ...thanksLines(e, 2)] : lines });
   };
   const giftBtn = last && giftable ? giftButton(giftable) : null;
 

@@ -12,12 +12,16 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CHARACTERS, type CastId } from "@/lib/cast";
+import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
-import { NPC_OFFSET, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
+import type { Emote } from "@/lib/emote";
+import { errandMet, errandOf, errandToday } from "@/lib/errand";
+import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
 import { blocked, BUILDING_BY_ID, doorOf, findPath, seeded, type Vec2 } from "@/lib/village";
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
+import { emoteTexture } from "./PetEmote";
 import { useStoryUi } from "./storyUi";
 import { labelTexture, Toon } from "./toon";
 
@@ -50,6 +54,14 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
   const storyStep = useAppStore((s) => s.storyStep);
   const pos = useMemo(() => storyPos(chapterDone, storyStep), [chapterDone, storyStep]);
   const flags = useMemo(() => villageFlags(chapterDone), [chapterDone]);
+  // 오늘의 부탁: 부탁한 이웃 머리 위에 느낌표(다 하면 초록 체크)
+  const today = localDateKey();
+  const errand = useMemo(() => errandOf(today, metPopo(chapterDone)), [today, chapterDone]);
+  const errandMark = useAppStore((s): Emote | null => {
+    const es = errandToday(s.errand, today);
+    if (es.done) return null;
+    return errandMet(errand, es, s.nature, s.garden, today) ? "ready" : "find";
+  });
 
   // 목표 표시 자리
   const goal = useMemo((): [number, number, number] | null => {
@@ -72,7 +84,8 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
         if (!at) return null;
         const p = npcSpot(id, at);
         const focus = pos.step?.type === "talk" && pos.step.npc === id;
-        return <Npc key={id} id={id} at={at} pos={p} phase={i * 0.7} focus={focus} />;
+        const mark = !focus && errand.who === id ? errandMark : null;
+        return <Npc key={id} id={id} at={at} pos={p} phase={i * 0.7} focus={focus} mark={mark} reduce={reduce} />;
       })}
       {goal && <GoalMarker pos={goal} reduce={reduce} />}
       <Bell leaves={pos.leaves} night={night} reduce={reduce} />
@@ -91,11 +104,12 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
 
 /* ---------- 이웃 ---------- */
 
-function Npc({ id, at, pos, phase, focus }: { id: CastId; at: string; pos: Vec2; phase: number; focus: boolean }) {
+function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: string; pos: Vec2; phase: number; focus: boolean; mark: Emote | null; reduce: boolean }) {
   const c = CHARACTERS[id];
   const tex = useMemo(() => labelTexture(c.name, focus ? "#FFF3BF" : "#FFFFFF"), [c.name, focus]);
   const g = useRef<THREE.Group>(null);
   const float = id === "ttaeng";
+  const markRef = useRef<THREE.Sprite>(null);
   useFrame(({ clock }) => {
     const o = g.current;
     if (!o) return;
@@ -107,6 +121,7 @@ function Npc({ id, at, pos, phase, focus }: { id: CastId; at: string; pos: Vec2;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     o.rotation.y += diff * 0.08;
     if (float) o.position.y = 1.1 + Math.sin(clock.elapsedTime * 2 + phase) * 0.25;
+    if (markRef.current) markRef.current.position.y = (float ? 4.3 : 4) + (reduce ? 0 : Math.abs(Math.sin(clock.elapsedTime * 3)) * 0.25);
   });
   const onTap = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 12) return;
@@ -128,6 +143,11 @@ function Npc({ id, at, pos, phase, focus }: { id: CastId; at: string; pos: Vec2;
       <sprite position={[0, float ? 3.3 : 3, 0]} scale={[2.4, 0.75, 1]} onClick={onTap}>
         <spriteMaterial map={tex} depthWrite={false} />
       </sprite>
+      {mark && (
+        <sprite ref={markRef} position={[0, float ? 4.3 : 4, 0]} scale={[1.1, 1.1, 1]} onClick={onTap}>
+          <spriteMaterial map={emoteTexture(mark)} depthWrite={false} />
+        </sprite>
+      )}
       {!float && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <circleGeometry args={[0.8, 20]} />

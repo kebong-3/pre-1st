@@ -20,6 +20,7 @@ import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
 import { BUILDING_BY_ID, BUILDINGS, findPath, PLACES, type Building, type Place } from "@/lib/village";
 import Basket from "./Basket";
+import ErrandChip from "./ErrandChip";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -141,8 +142,9 @@ export default function VillageScreen() {
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
           {!b && !found && (
-            <div className="mb-2 flex justify-start">
+            <div className="mb-2 flex flex-wrap justify-start gap-2">
               <Basket />
+              <ErrandChip />
             </div>
           )}
           <AnimatePresence>
