@@ -4,6 +4,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BigButton, Card, Speakable } from "@/components/ui";
 import GameShell from "@/components/game/GameShell";
 import RewardPanel from "@/components/game/RewardPanel";
+import { feedbackMood, sceneOf } from "@/lib/scene";
+import SceneArt from "./SceneArt";
 import { CATEGORY_META, CATEGORY_ORDER, scenarioById, scenarios } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
 import { stopSpeaking } from "@/lib/tts";
@@ -195,6 +197,7 @@ export default function PlayClient() {
       <GameShell>
                 <div className="flex flex-1 flex-col gap-5">
           {header}
+          <SceneArt scene={sceneOf(scenario.id, scenario.category)} />
           <Card className={meta.color}>
             <Speakable text={scenario.situation} className="text-2xl leading-relaxed font-semibold" />
           </Card>
@@ -240,6 +243,7 @@ export default function PlayClient() {
     <GameShell>
             <div className="flex flex-1 flex-col gap-5">
         {header}
+        <SceneArt scene={sceneOf(scenario.id, scenario.category)} mood={feedbackMood(choice.isRecommended)} />
         <Card className={choice.isRecommended ? "bg-amber-50" : "bg-sky-50"}>
           <p className="mb-3 text-xl font-semibold text-gray-600">
             <span aria-hidden>{choice.isRecommended ? "😊 " : "🤔 "}</span>
