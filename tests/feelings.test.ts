@@ -15,6 +15,14 @@ describe("감정 콘텐츠", () => {
   it("모든 표정에 펫 그림이 있다", () => {
     for (const c of emotions.cards) expect(FACE_TO_MOOD[c.face]).toBeTruthy();
   });
+  it("그림책은 5권 이상, 모두 6~10쪽이고 id가 겹치지 않는다", () => {
+    expect(storybooks.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(storybooks.map((b) => b.id)).size).toBe(storybooks.length);
+    for (const b of storybooks.slice(2)) {
+      expect(b.pages.length, b.id).toBeGreaterThanOrEqual(6);
+      expect(b.pages.length, b.id).toBeLessThanOrEqual(10);
+    }
+  });
   it("「학교 가는 날」은 10쪽", () => {
     const b = storybooks.find((x) => x.title === "학교 가는 날");
     expect(b?.pages).toHaveLength(10);

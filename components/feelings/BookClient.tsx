@@ -13,11 +13,16 @@ import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { Storybook } from "@/lib/schema";
 
+/** 한 화면에 책 3권까지 */
+const PER = 3;
+const SHELVES = Math.ceil(storybooks.length / PER);
+
 /** 그림책: 쪽마다 🔊, ◀▶ 버튼·키보드 화살표·옆으로 밀기로 넘긴다 */
 export default function BookClient() {
   const hydrated = useHydrated();
   const booksRead = useAppStore((s) => s.booksRead);
   const [bookId, setBookId] = useState<string | null>(null);
+  const [shelf, setShelf] = useState(0);
 
   useLayoutEffect(
     () => () => {
@@ -43,11 +48,11 @@ export default function BookClient() {
       <div className="flex flex-1 flex-col gap-4">
         <Speakable as="h1" text="📖 그림책" speakText="그림책. 어떤 책을 읽어 볼까?" className="font-display text-3xl text-slate-700" />
         <div className="flex flex-col gap-3" role="group" aria-label="그림책 고르기">
-          {storybooks.slice(0, 3).map((b) => (
+          {storybooks.slice(shelf * PER, shelf * PER + PER).map((b) => (
             <BigButton key={b.id} onClick={() => setBookId(b.id)} className="min-h-24 justify-between">
               <span className="flex items-center gap-3">
                 <span className="text-4xl" aria-hidden>
-                  {PLACE_META[b.pages[0].place].emoji}
+                  {b.cover ?? PLACE_META[b.pages[0].place].emoji}
                 </span>
                 <span className="font-display text-2xl">{b.title}</span>
               </span>
@@ -55,6 +60,29 @@ export default function BookClient() {
             </BigButton>
           ))}
         </div>
+        {SHELVES > 1 && (
+          <nav className="mt-auto flex items-center justify-between gap-3" aria-label="책장 넘기기">
+            <button
+              type="button"
+              onClick={() => setShelf((p) => Math.max(0, p - 1))}
+              disabled={shelf === 0}
+              className="min-h-14 min-w-28 rounded-full bg-white px-5 text-xl font-bold shadow-sm disabled:opacity-30"
+            >
+              ◀ 앞
+            </button>
+            <span className="text-lg text-gray-600">
+              {shelf + 1} / {SHELVES}
+            </span>
+            <button
+              type="button"
+              onClick={() => setShelf((p) => Math.min(SHELVES - 1, p + 1))}
+              disabled={shelf >= SHELVES - 1}
+              className="min-h-14 min-w-28 rounded-full bg-white px-5 text-xl font-bold shadow-sm disabled:opacity-30"
+            >
+              다음 ▶
+            </button>
+          </nav>
+        )}
       </div>
     </GameShell>
   );

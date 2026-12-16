@@ -354,7 +354,7 @@ export const PetFaceSchema = z.enum(["happy", "excited", "worried", "sad", "shy"
 export type PetFace = z.infer<typeof PetFaceSchema>;
 
 export const StoryPageSchema = z.object({ text, place: PlaceSchema, face: PetFaceSchema });
-export const StorybookSchema = z.object({ id: text, title: text, pages: z.array(StoryPageSchema).min(2).max(12) });
+export const StorybookSchema = z.object({ id: text, title: text, /** 책 고르기 화면 표지(없으면 첫 쪽 장소) */ cover: emoji.optional(), pages: z.array(StoryPageSchema).min(2).max(12) });
 export type Storybook = z.infer<typeof StorybookSchema>;
 
 /* ---------- 감정 ---------- */

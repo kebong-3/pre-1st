@@ -5,6 +5,12 @@ import { DECOR, needHint } from "@/lib/decor";
 import { PET_TIPS, STAGE_LINES } from "@/lib/pet";
 import { REC_META } from "@/lib/recommend";
 import { FORBIDDEN_WORDS } from "@/lib/schema";
+import { arriveLine, findLine, LETTERS, REPLIES, replyLine, wordTap } from "@/lib/letters";
+import { shelfItems } from "@/lib/shelf";
+import { countdownOf } from "@/lib/countdown";
+import { EMPTY_GARDEN } from "@/lib/garden";
+import { EMPTY_NATURE } from "@/lib/nature";
+import { EMPTY_ERRAND } from "@/lib/errand";
 
 /** 아이 화면에 나오는 모든 문장 */
 function childTexts(): string[] {
@@ -23,6 +29,13 @@ function childTexts(): string[] {
   t.push(...DECOR.flatMap((d) => [d.label, needHint(d, "말랑이"), needHint(d, "콩콩")]));
   t.push(...PET_TIPS, ...Object.values(STAGE_LINES).flat());
   t.push(...Object.values(REC_META).flatMap((r) => [r.title, r.line]));
+  // 마을: 편지·답장·도감·선반·카운트다운
+  for (const l of LETTERS) t.push(l.text, l.ask, arriveLine(l), findLine(l), ...[l.word, ...l.others].map((w) => wordTap(l, w).line), ...REPLIES.map((r) => replyLine(l, r.label)));
+  t.push(...shelfItems({ garden: EMPTY_GARDEN, nature: EMPTY_NATURE, errand: EMPTY_ERRAND, starsFound: [], lettersRead: [] }).map((i) => i.line));
+  for (const d of ["2027-02-01", "2027-03-01", "2027-03-02", "2027-03-10"]) {
+    const c = countdownOf("2027-03-02", d, "콩콩");
+    if (c) t.push(c.line);
+  }
   return t;
 }
 
