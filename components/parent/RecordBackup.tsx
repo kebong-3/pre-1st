@@ -9,7 +9,12 @@ type Pending = { state: PersistedState; summary: string };
 
 function summarize(s: PersistedState): string {
   const pet = s.pet ? `${s.pet.name}(${STAGES[stageFromXp(s.xp)].title})` : "펫 없음";
-  return `${pet} · 별 ${s.progress.stars}개 · 해 본 이야기 ${s.progress.completedScenarioIds.length}개`;
+  const village = [
+    s.garden.bloomed ? `해바라기 ${s.garden.bloomed}송이` : "",
+    s.errand.total ? `부탁 ${s.errand.total}번` : "",
+    s.starsFound.length ? `별자리 ${s.starsFound.length}개` : "",
+  ].filter(Boolean);
+  return [`${pet} · 별 ${s.progress.stars}개 · 해 본 이야기 ${s.progress.completedScenarioIds.length}개`, ...village].join(" · ");
 }
 
 /** 기록 저장·불러오기: 기기를 바꾸거나 브라우저를 정리하기 전에 파일로 옮긴다 */

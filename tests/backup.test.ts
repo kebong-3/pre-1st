@@ -8,6 +8,24 @@ const snapshot = () => useAppStore.persist.getOptions().partialize!(st()) as Per
 beforeEach(() => st().resetAll());
 
 describe("기록 저장·불러오기", () => {
+  it("마을 살이(텃밭·선물·부탁·별자리)도 함께 옮겨진다", () => {
+    useAppStore.setState({
+      nature: { day: "2026-12-16", taken: ["shell:1"], found: { apple: 3, seed: 2 } },
+      garden: { given: { apple: 1 }, gifts: { tori: 1 }, giftDay: "2026-12-16", giftedToday: ["tori"], seedsGot: 3, seedsUsed: 1, bloomed: 2, plots: [{ planted: "2026-12-15", watered: ["2026-12-15", "2026-12-16"] }, null, null, null, null, null] },
+      errand: { day: "2026-12-16", did: ["goal"], asked: true, done: true, total: 4 },
+      starsFound: ["heart", "fish"],
+    });
+    const r = parseBackup(makeBackup(snapshot(), "2026-12-16T00:00:00Z"));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.state.garden.bloomed).toBe(2);
+    expect(r.state.garden.gifts).toEqual({ tori: 1 });
+    expect(r.state.garden.plots[0]?.watered).toHaveLength(2);
+    expect(r.state.errand.total).toBe(4);
+    expect(r.state.starsFound).toEqual(["heart", "fish"]);
+    expect(r.state.nature.found.apple).toBe(3);
+  });
+
   it("저장한 파일을 불러오면 같은 기록", () => {
     st().createPet("초코", "cocoa", "puppy");
     st().setOutfit("bag", "bag-dots");
