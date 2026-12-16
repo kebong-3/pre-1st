@@ -35,6 +35,7 @@ export const ITEM_COLOR: Record<string, string> = {
   marble: "#74C0FC",
   seed: "#FFD43B",
   butterfly: "#FFE066",
+  sparrow: "#B08968",
   ladybug: "#FA5252",
   bee: "#FCC419",
   snail: "#E8B87A",
@@ -323,6 +324,8 @@ function FindModel({ id, color }: { id: string; color: string }) {
 /* ---------- 작은 친구(곤충) ---------- */
 
 const FLYING = new Set(["butterfly", "bee", "firefly"]);
+/** 땅에서 콩콩 뛰는 친구 */
+const HOPPING = new Set(["cricket", "sparrow"]);
 
 function Bug({ spot, reduce, night }: { spot: Spot; reduce: boolean; night: boolean }) {
   const g = useRef<THREE.Group>(null);
@@ -343,7 +346,7 @@ function Bug({ spot, reduce, night }: { spot: Spot; reduce: boolean; night: bool
         x = Math.cos(t * 0.7) * 0.7;
         z = Math.sin(t * 0.9) * 0.5;
         y += Math.sin(t * 2.3) * 0.18;
-      } else if (spot.item === "cricket") {
+      } else if (HOPPING.has(spot.item)) {
         const hop = (t * 0.6) % 1;
         x = Math.sin(Math.floor(t * 0.6)) * 0.4;
         y += hop < 0.25 ? Math.sin((hop / 0.25) * Math.PI) * 0.35 : 0;
@@ -353,7 +356,7 @@ function Bug({ spot, reduce, night }: { spot: Spot; reduce: boolean; night: bool
     }
     if (a >= 0) {
       // 보고 나면 훨훨(땅 친구는 풀숲으로 쏙)
-      if (fly || spot.item === "cricket") {
+      if (fly || HOPPING.has(spot.item)) {
         y += a * a * 4;
         x += a * 2.5;
       } else c.scale.setScalar(Math.max(0.01, 1 - a));
@@ -474,6 +477,36 @@ function Bug({ spot, reduce, night }: { spot: Spot; reduce: boolean; night: bool
                 <Toon color={i === 3 ? "#69DB7C" : col} />
               </mesh>
             ))}
+          {spot.item === "sparrow" && (
+            <group position={[0, 0.1, 0]} scale={1.3}>
+              <mesh scale={[0.09, 0.08, 0.12]}>
+                <sphereGeometry args={[1, 10, 8]} />
+                <Toon color={col} />
+              </mesh>
+              <mesh position={[0, -0.02, 0.02]} scale={[0.07, 0.05, 0.08]}>
+                <sphereGeometry args={[1, 8, 6]} />
+                <Toon color="#F1E3D3" />
+              </mesh>
+              <mesh position={[0, 0.07, 0.08]} scale={0.055}>
+                <sphereGeometry args={[1, 10, 8]} />
+                <Toon color="#7F5539" />
+              </mesh>
+              <mesh position={[0, 0.065, 0.135]} rotation={[Math.PI / 2, 0, 0]}>
+                <coneGeometry args={[0.014, 0.035, 5]} />
+                <Toon color="#495057" />
+              </mesh>
+              {[-1, 1].map((sd) => (
+                <mesh key={sd} position={[sd * 0.025, 0.085, 0.125]} scale={0.009}>
+                  <sphereGeometry args={[1, 6, 4]} />
+                  <meshBasicMaterial color="#212529" />
+                </mesh>
+              ))}
+              <mesh position={[0, 0.02, -0.13]} rotation={[-0.5, 0, 0]} scale={[0.04, 0.012, 0.06]}>
+                <boxGeometry args={[1, 1, 1]} />
+                <Toon color="#7F5539" />
+              </mesh>
+            </group>
+          )}
           {spot.item === "cricket" && (
             <group position={[0, 0.05, 0]}>
               <mesh rotation={[Math.PI / 2, 0, 0]}>

@@ -281,12 +281,17 @@ export const PLACES: Place[] = [
   { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [10, 27.5] },
 ];
 
+/** 눈사람 자리(겨울), 다른 계절엔 꽃 화분. 펫은 앞(남서쪽)에 선다 */
+export const SNOW_SPOT: Vec2 = [5, 1];
+export const SNOW_STAND: Vec2 = [3.7, 2.1];
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
   { pos: PLAY.xylo, r: 2.6 },
   { pos: [12.6, -4.5], r: 3.8 },
   { pos: GARDEN.pos, r: 4.4 },
+  { pos: SNOW_SPOT, r: 1.6 },
 ];
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
@@ -354,6 +359,7 @@ function makeScenery(): Obstacle[] {
     play("slide-mid", [PLAY.slide[0], PLAY.slide[1]], 0.45),
     play("slide-end", [PLAY.slide[0], PLAY.slide[1] + 1.2], 0.4),
     play("trampoline", PLAY.trampoline, 1),
+    play("snowman", SNOW_SPOT, 0.6),
   ];
   const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });

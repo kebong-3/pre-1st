@@ -39,6 +39,8 @@ import Gather from "./Gather";
 import { natureFx } from "./natureUi";
 import Pet3D from "./Pet3D";
 import Garden from "./Garden";
+import { PAL, SEASON } from "./seasonNow";
+import Winter from "./Winter";
 import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
 import Scenery, { onGroundTap } from "./Scenery";
@@ -72,7 +74,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
     <>
       <color attach="background" args={[dull(sky.bg, k)]} />
       <fog attach="fog" args={[dull(sky.fog, k), 38, 90]} />
-      <hemisphereLight args={[sky.hemiSky, sky.hemiGround, sky.hemi]} />
+      <hemisphereLight args={[sky.hemiSky, part === "day" ? PAL.hemiGround : sky.hemiGround, sky.hemi]} />
       <SunLight color={sky.sun} intensity={sky.sunI * (1 - k * 0.6)} offset={sky.sunPos} />
       {night && <Stars />}
       <Ocean night={night} reduce={reduce} />
@@ -85,11 +87,12 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Trees reduce={reduce} />
       <Flowers />
       {!night && <Clouds reduce={reduce} weather={weather} />}
-      {night && <Fireflies reduce={reduce} />}
+      {night && SEASON !== "winter" && <Fireflies reduce={reduce} />}
       <Critters night={night} evening={part === "evening"} weather={weather} reduce={reduce} />
       <Gather part={part} reduce={reduce} />
       <Playthings night={night} reduce={reduce} />
       <Garden reduce={reduce} />
+      <Winter reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <Player />
       <TapMarker />
@@ -235,7 +238,7 @@ function Island() {
       </mesh>
       <mesh position={[0, -0.25, 0]} receiveShadow onClick={onGroundTap}>
         <cylinderGeometry args={[ISLAND_R, ISLAND_R + 0.6, 0.5, 72]} />
-        <Toon color="#8FD776" />
+        <Toon color={PAL.grass} />
       </mesh>
       <mesh geometry={beach} position={[0, 0.012, 0]} receiveShadow onClick={onGroundTap}>
         <Toon color="#FBE3B0" />
@@ -450,6 +453,13 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
         <coneGeometry args={[1, h * 0.56, 4]} />
         <Toon color={b.roof} />
       </mesh>
+      {/* 겨울: 지붕 꼭대기에 쌓인 눈(꼭짓점을 맞춘 작은 지붕) */}
+      {PAL.snow && (
+        <mesh position={[0, h + h * 0.56 - h * 0.56 * 0.55 * 0.5 + 0.03, 0]} rotation={[0, Math.PI / 4, 0]} scale={[((w + 0.9) / Math.SQRT2) * 0.57, 0.55, ((d + 0.9) / Math.SQRT2) * 0.57]}>
+          <coneGeometry args={[1, h * 0.56, 4]} />
+          <Toon color="#F8FBFD" />
+        </mesh>
+      )}
       {/* 문 */}
       <mesh position={[0, 0.85, front + 0.03]}>
         <boxGeometry args={[1.2, 1.7, 0.08]} />
@@ -610,6 +620,13 @@ function Flag({ x, z }: { x: number; z: number }) {
 
 /* ---------- 나무·꽃·풀 ---------- */
 
+/** 나무마다 계절 잎 색을 돌아가며(같은 나무는 늘 같은 색) */
+function leafTone(id: string) {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return h % PAL.leaves.length;
+}
+
 function TreeMesh({ t }: { t: Tree }) {
   if (t.kind === "pine") {
     return (
@@ -621,7 +638,7 @@ function TreeMesh({ t }: { t: Tree }) {
         {[0, 1, 2].map((i) => (
           <mesh key={i} castShadow position={[0, 1.3 + i * 0.8, 0]}>
             <coneGeometry args={[1.3 - i * 0.32, 1.4, 10]} />
-            <Toon color={i === 2 ? "#5BBF6A" : "#3FA65A"} />
+            <Toon color={i === 2 ? PAL.pine[1] : PAL.pine[0]} />
           </mesh>
         ))}
       </group>
@@ -635,11 +652,11 @@ function TreeMesh({ t }: { t: Tree }) {
       </mesh>
       <mesh castShadow position={[0, 2.1, 0]}>
         <sphereGeometry args={[1.15, 18, 14]} />
-        <Toon color={t.kind === "fruit" ? "#5CC46B" : "#6BCB77"} />
+        <Toon color={t.kind === "fruit" ? PAL.fruitLeaf : PAL.leaves[leafTone(t.id)]} />
       </mesh>
       <mesh castShadow position={[0.55, 2.6, 0.3]}>
         <sphereGeometry args={[0.7, 14, 10]} />
-        <Toon color="#7ED98A" />
+        <Toon color={t.kind === "fruit" && !PAL.snow ? PAL.fruitLeaf : PAL.leafTop[leafTone(t.id)]} />
       </mesh>
     </group>
   );
@@ -711,11 +728,11 @@ function Flowers() {
   }, [spots]);
   return (
     <>
-      <instancedMesh ref={grass} args={[undefined, undefined, spots.g.length]}>
+      <instancedMesh ref={grass} args={[undefined, undefined, spots.g.length]} visible={PAL.tuft !== null}>
         <coneGeometry args={[0.12, 0.3, 4]} />
-        <Toon color="#5DBB63" />
+        <Toon color={PAL.tuft ?? "#5DBB63"} />
       </instancedMesh>
-      <instancedMesh ref={heads} args={[undefined, undefined, spots.f.length]}>
+      <instancedMesh ref={heads} args={[undefined, undefined, spots.f.length]} visible={PAL.flowers}>
         <sphereGeometry args={[0.13, 8, 6]} />
         <meshToonMaterial />
       </instancedMesh>

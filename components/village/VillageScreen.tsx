@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { isBgmMuted, playBgm, setBgmMuted, subscribeBgmMuted } from "@/lib/bgm";
 import { LIFE_BY_ID } from "@/lib/life";
+import { localDateKey } from "@/lib/pet";
+import { SEASON_LINE, seasonOf } from "@/lib/season";
 import { storyPos } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 import { ChapterReward, QuestTracker, StoryDialog, useStoryAutoStart } from "./StoryHud";
@@ -43,6 +45,8 @@ function hasWebGL() {
   return webgl;
 }
 const noop = () => () => {};
+/** 계절 인사는 마을에 처음 들어올 때 한 번(15초) */
+let seasonGreeted = false;
 
 /** 홈: 펫이 되어 걸어 다니는 3D 새싹 마을 */
 export default function VillageScreen() {
@@ -64,6 +68,17 @@ export default function VillageScreen() {
   const more = useVillageUi((s) => s.more);
   const storyPlay = storyGame && !more ? storyGame : undefined;
   useStoryAutoStart();
+  const [seasonHint, setSeasonHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (seasonGreeted) return;
+    seasonGreeted = true;
+    const show = setTimeout(() => setSeasonHint(SEASON_LINE[seasonOf(localDateKey())]), 400);
+    const hide = setTimeout(() => setSeasonHint(null), 15400);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
+  }, []);
 
   // 마을 음악: 시간대에 맞춰(대화 중에는 이야기 음악)
   useEffect(() => {
@@ -93,7 +108,7 @@ export default function VillageScreen() {
     );
   }
 
-  const hint = !walked ? "👆 땅을 톡 누르면 펫이 걸어가!" : !foundAny ? "🍎 열매 달린 나무나 ✨ 반짝이는 걸 톡 눌러 봐!" : "";
+  const hint = !walked ? "👆 땅을 톡 누르면 펫이 걸어가!" : !foundAny ? "🍎 열매 달린 나무나 ✨ 반짝이는 걸 톡 눌러 봐!" : (seasonHint ?? "");
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-sky-200">

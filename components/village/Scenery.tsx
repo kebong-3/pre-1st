@@ -28,6 +28,7 @@ import {
   type Vec2,
 } from "@/lib/village";
 import { player, useVillageUi, walkTo } from "./playerState";
+import { PAL } from "./seasonNow";
 import { Toon } from "./toon";
 
 export function onGroundTap(e: ThreeEvent<MouseEvent>) {
@@ -52,8 +53,8 @@ export default function Scenery({ night, reduce }: { night: boolean; reduce: boo
       <Sailboat reduce={reduce} />
       <Fences />
       <Props />
-      <PetalFlowers />
-      <Mushrooms />
+      {PAL.flowers && <PetalFlowers />}
+      {PAL.flowers && <Mushrooms />}
     </>
   );
 }
@@ -87,7 +88,7 @@ function GroundPatches() {
   const list = useMemo(() => {
     const rnd = seeded(41);
     const out: { p: [number, number, number]; r: [number, number, number]; s: [number, number, number]; c: string }[] = [];
-    const tones = ["#7FCF69", "#9BE07F", "#86D46E", "#A6E38A", "#78C964"];
+    const tones = PAL.patches;
     for (let i = 0; i < 400 && out.length < 70; i++) {
       const a = rnd() * Math.PI * 2;
       const r = Math.sqrt(rnd()) * (ISLAND_R - 3);
@@ -164,13 +165,13 @@ function Pond({ night, reduce }: { night: boolean; reduce: boolean }) {
     <group>
       <mesh position={[px, 0.02, pz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[POND.r + 0.15, 40]} />
-        <meshToonMaterial color={night ? "#3F63C8" : "#5EC4EE"} />
+        <meshToonMaterial color={PAL.frozen ? (night ? "#8FA3D8" : "#D3EEF9") : night ? "#3F63C8" : "#5EC4EE"} />
       </mesh>
       <mesh position={[px, 0.025, pz]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[POND.r - 0.25, POND.r + 0.15, 40]} />
         <meshBasicMaterial color="#9EE0F7" transparent opacity={0.5} />
       </mesh>
-      <mesh ref={ripple} position={[px - 0.5, 0.035, pz - 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={ripple} position={[px - 0.5, 0.035, pz - 0.2]} rotation={[-Math.PI / 2, 0, 0]} visible={!PAL.frozen}>
         <ringGeometry args={[0.45, 0.5, 28]} />
         <meshBasicMaterial color="#ffffff" transparent opacity={0.4} />
       </mesh>
@@ -178,7 +179,8 @@ function Pond({ night, reduce }: { night: boolean; reduce: boolean }) {
         <dodecahedronGeometry args={[1, 0]} />
         <Toon color="#ffffff" />
       </instancedMesh>
-      {pads.map(([x, z, r], i) => (
+      {PAL.frozen && <IceShine x={px} z={pz} />}
+      {!PAL.frozen && pads.map(([x, z, r], i) => (
         <group key={i} position={[x, 0.05, z]} rotation={[0, i * 2.1, 0]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[r, 20, 0.4, Math.PI * 2 - 0.5]} />
@@ -220,6 +222,24 @@ function Pond({ night, reduce }: { night: boolean; reduce: boolean }) {
             </group>
           ))}
         </group>
+      ))}
+    </group>
+  );
+}
+
+/** 얼어붙은 연못 위 반짝이는 줄 */
+function IceShine({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0.03, z]} rotation={[-Math.PI / 2, 0, 0]}>
+      {[
+        [-0.6, 0.3, 1.2, 0.5],
+        [0.5, -0.4, 0.8, 0.5],
+        [0.1, 0.9, 0.6, 0.5],
+      ].map(([dx, dy, w, a], i) => (
+        <mesh key={i} position={[dx, dy, 0]} rotation={[0, 0, a]}>
+          <planeGeometry args={[w, 0.08]} />
+          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.85} />
+        </mesh>
       ))}
     </group>
   );
@@ -447,9 +467,9 @@ function Bushes({ list }: { list: Obstacle[] }) {
       parts.forEach(([x, y, z, r], k) => {
         const c = Math.cos(o.rot);
         const sn = Math.sin(o.rot);
-        ballList.push({ p: [o.pos[0] + (x * c - z * sn) * s, y * s, o.pos[1] + (x * sn + z * c) * s], s: [r * s, r * s * 0.9, r * s], c: k === 3 ? "#6CC872" : k % 2 ? "#4FAF5C" : "#58B865" });
+        ballList.push({ p: [o.pos[0] + (x * c - z * sn) * s, y * s, o.pos[1] + (x * sn + z * c) * s], s: [r * s, r * s * 0.9, r * s], c: k === 3 ? PAL.bush[2] : k % 2 ? PAL.bush[1] : PAL.bush[0] });
       });
-      if (i % 2 === 0) {
+      if (i % 2 === 0 && PAL.flowers) {
         const col = BUSH_FLOWER[i % BUSH_FLOWER.length];
         for (let k = 0; k < 5; k++) {
           const a = o.rot + k * 1.3;

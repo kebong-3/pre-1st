@@ -2,29 +2,33 @@
 
 /**
  * 마을이 살아 있게: 나비·갈매기·연못 개구리·바닷가 게·바다 물고기 그림자·굴뚝 연기·날리는 꽃잎,
- * 날씨(보슬비·무지개). 누를 수는 없고 보기만 한다. 움직임 줄이기 설정이면 멈춘다.
+ * 계절(봄 꽃잎·가을 단풍잎·겨울 눈, 겨울엔 나비와 개구리가 쉼), 날씨(보슬비·무지개). 누를 수는 없고 보기만 한다. 움직임 줄이기 설정이면 멈춘다.
  */
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Weather } from "@/lib/nature";
+import { precipOf } from "@/lib/season";
 import { BEACH_Z, BUILDING_BY_ID, ISLAND_R, POND, seeded } from "@/lib/village";
 import { player } from "./playerState";
+import { PAL, SEASON } from "./seasonNow";
 import { Toon } from "./toon";
 
 export default function Critters({ night, evening, weather, reduce }: { night: boolean; evening: boolean; weather: Weather; reduce: boolean }) {
+  const precip = precipOf(SEASON, weather);
   return (
     <>
-      {!night && <Butterflies reduce={reduce} count={weather === "drizzle" ? 2 : 5} />}
+      {!night && SEASON !== "winter" && <Butterflies reduce={reduce} count={weather === "drizzle" || SEASON === "autumn" ? 2 : 5} />}
       {!night && <Gulls reduce={reduce} />}
-      <Frog reduce={reduce} />
+      {!PAL.frozen && <Frog reduce={reduce} />}
       <Crabs reduce={reduce} />
       <SeaFish reduce={reduce} />
       <ChimneySmoke reduce={reduce} />
-      {!night && !evening && weather !== "drizzle" && <Petals reduce={reduce} />}
-      {weather === "drizzle" && !night && <Rain reduce={reduce} />}
-      {weather === "drizzle" && !night && <Rainbow />}
+      {!night && !evening && weather !== "drizzle" && PAL.drift && <Petals reduce={reduce} colors={PAL.drift.colors} size={PAL.drift.size} />}
+      {precip === "rain" && !night && <Rain reduce={reduce} />}
+      {precip === "rain" && !night && <Rainbow />}
+      {precip === "snow" && <Snow reduce={reduce} heavy={weather === "drizzle"} />}
     </>
   );
 }
@@ -266,7 +270,8 @@ function ChimneySmoke({ reduce }: { reduce: boolean }) {
 
 /* ---------- 바람에 날리는 꽃잎 ---------- */
 
-function Petals({ reduce }: { reduce: boolean }) {
+/** 봄엔 벚꽃잎, 가을엔 단풍잎 */
+function Petals({ reduce, colors, size }: { reduce: boolean; colors: string[]; size: number }) {
   const g = useRef<THREE.Group>(null);
   const seeds = useMemo(() => {
     const rnd = seeded(3);
@@ -286,9 +291,9 @@ function Petals({ reduce }: { reduce: boolean }) {
   return (
     <group ref={g}>
       {seeds.map((_, i) => (
-        <mesh key={i} scale={[0.09, 0.06, 0.01]}>
+        <mesh key={i} scale={[0.09 * size, 0.06 * size, 0.01]}>
           <sphereGeometry args={[1, 6, 4]} />
-          <meshBasicMaterial color={i % 3 ? "#FFC9DE" : "#FFFFFF"} />
+          <meshBasicMaterial color={colors[i % colors.length]} side={THREE.DoubleSide} />
         </mesh>
       ))}
     </group>
@@ -319,6 +324,33 @@ function Rain({ reduce }: { reduce: boolean }) {
     <instancedMesh ref={ref} args={[undefined, undefined, drops.length]} frustumCulled={false}>
       <boxGeometry args={[0.03, 0.45, 0.03]} />
       <meshBasicMaterial color="#D0EBFF" transparent opacity={0.55} />
+    </instancedMesh>
+  );
+}
+
+/** 겨울 눈: 천천히 흔들리며 내린다. 눈 오는 날(흐림)은 조금, 펑펑 오는 날은 많이 */
+function Snow({ reduce, heavy }: { reduce: boolean; heavy: boolean }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const flakes = useMemo(() => {
+    const rnd = seeded(31);
+    return Array.from({ length: heavy ? 260 : 120 }, () => [rnd() * 36 - 18, rnd() * 12, rnd() * 30 - 18, 0.6 + rnd() * 0.8, rnd() * 6] as [number, number, number, number, number]);
+  }, [heavy]);
+  const m = useMemo(() => new THREE.Matrix4(), []);
+  useFrame(({ clock }) => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const t = reduce ? 0 : clock.elapsedTime;
+    flakes.forEach(([x, y, z, s, p], i) => {
+      const yy = (((y - t * 1.1 * s) % 12) + 12) % 12;
+      m.makeScale(s, s, s).setPosition(player.pos[0] + x + Math.sin(t * 0.8 + p) * 0.5, yy, player.pos[1] + z + Math.cos(t * 0.6 + p) * 0.3);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, flakes.length]} frustumCulled={false}>
+      <sphereGeometry args={[0.07, 6, 4]} />
+      <meshBasicMaterial color="#FFFFFF" />
     </instancedMesh>
   );
 }

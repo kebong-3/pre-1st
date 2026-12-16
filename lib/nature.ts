@@ -5,6 +5,7 @@
 
 import type { DayPart } from "./daypart";
 import { eul, iGa } from "./josa";
+import { inSeason, seasonOf } from "./season";
 import { BEACH_Z, blocked, dist, ISLAND_R, nearPath, PIER, POND, reachablePoint, RIVER, seeded, TREES, type Vec2 } from "./village";
 
 export type NatureKind = "fruit" | "shell" | "treasure" | "bug" | "fish";
@@ -46,6 +47,7 @@ export const NATURE_ITEMS: NatureItem[] = [
   { id: "caterpillar", kind: "bug", name: "애벌레", emoji: "🐛", fact: "애벌레는 잎을 냠냠 먹고 자라서 나비가 돼.", when: { day: 2, evening: 1.5, night: 0.5 } },
   { id: "firefly", kind: "bug", name: "반딧불이", emoji: "✨", fact: "반딧불이는 밤에 꽁무니에서 빛이 나. 낮에는 잎 뒤에서 쉬어.", when: { day: 0.6, evening: 2, night: 4 } },
   { id: "cricket", kind: "bug", name: "귀뚜라미", emoji: "🦗", fact: "귀뚜라미는 날개를 비벼서 귀뚤귀뚤 노래해.", when: { day: 0.8, evening: 2, night: 3 } },
+  { id: "sparrow", kind: "bug", name: "참새", emoji: "🐦", fact: "참새는 겨울에도 마을에 남아. 깃털을 동그랗게 부풀려서 몸을 따뜻하게 해.", when: { day: 2.5, evening: 1.5, night: 0 } },
   // 물고기·물속 친구(보고 놓아준다)
   { id: "minnow", kind: "fish", name: "송사리", emoji: "🐟", fact: "송사리는 맑은 냇물에 떼 지어 살아.", water: "river" },
   { id: "chub", kind: "fish", name: "피라미", emoji: "🐟", fact: "피라미는 몸이 반짝반짝 은색이야.", water: "river" },
@@ -151,7 +153,9 @@ export function spotsFor(dateKey: string, part: DayPart): Spot[] {
 
   // 곤충은 하루 때마다 새로(아침에 본 나비와 저녁의 잠자리는 다른 친구)
   const rb = seeded(daySeed(dateKey, 3 + ["day", "evening", "night"].indexOf(part)));
-  const bugs = items("bug");
+  // 계절에 맞는 친구만(겨울엔 나비·꿀벌·반딧불이는 쉬고 참새·무당벌레가 나온다)
+  const season = seasonOf(dateKey);
+  const bugs = items("bug").filter((b) => inSeason(b.id, season));
   const taken = out.map((s) => s.pos);
   spread(rb, 3, grassPoint, taken, 5).forEach((p, i) =>
     out.push({ id: `bug:${part}:${i}`, kind: "bug", pos: p, item: pickWeighted(rb, bugs, (b) => b.when?.[part] ?? 0).id, count: 1 }),
