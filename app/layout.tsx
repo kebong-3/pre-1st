@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Jua } from "next/font/google";
 import "./globals.css";
 import GlobalOverlays from "@/components/game/GlobalOverlays";
+import ServiceWorker from "@/components/ServiceWorker";
 
 const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua", display: "swap", preload: false });
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <GlobalOverlays />
+        <ServiceWorker />
       </body>
     </html>
   );
