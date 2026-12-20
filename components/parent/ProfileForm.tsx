@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAppStore } from "@/lib/store";
 import { suggestEntry } from "@/lib/countdown";
 import { localDateKey } from "@/lib/pet";
@@ -17,6 +17,30 @@ export default function ProfileForm() {
   const savedEntry = useAppStore((s) => s.entryDate);
   const setEntryDate = useAppStore((s) => s.setEntryDate);
   const [entry, setEntry] = useState<string>(savedEntry ?? "");
+  // 처음 설정할 때는 아무것도 미리 골라 두지 않는다(보호자가 직접 고르게)
+  const [picked, setPicked] = useState<EnumKey[]>(saved ? (Object.keys(ENUM_OPTIONS) as EnumKey[]) : []);
+  const missing = (Object.keys(ENUM_OPTIONS) as EnumKey[]).filter((k) => !picked.includes(k));
+  const dirty = (saved ? JSON.stringify(draft) !== JSON.stringify(saved) : picked.length > 0) || entry !== (savedEntry ?? "");
+
+  // 저장하지 않고 나가려 하면 한 번 묻는다(새로고침·탭 닫기·메뉴 링크)
+  useEffect(() => {
+    if (!dirty) return;
+    const before = (e: BeforeUnloadEvent) => e.preventDefault();
+    const click = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]");
+      if (!a) return;
+      if (!window.confirm("바꾼 설정을 아직 저장하지 않았어요. 저장하지 않고 나갈까요?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", before);
+    document.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("beforeunload", before);
+      document.removeEventListener("click", click, true);
+    };
+  }, [dirty]);
 
   const update = (next: OptionProfile) => {
     setDraft(next);
@@ -25,6 +49,7 @@ export default function ProfileForm() {
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
+    if (missing.length) return;
     setProfile(draft);
     setEntryDate(entry || null);
     setStatus("saved");
@@ -44,7 +69,7 @@ export default function ProfileForm() {
           <legend className="px-1 text-lg font-bold">{ENUM_LABELS[key]}</legend>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {ENUM_OPTIONS[key].map((opt) => {
-              const checked = draft[key] === opt.value;
+              const checked = picked.includes(key) && draft[key] === opt.value;
               return (
                 <label
                   key={opt.value}
@@ -57,7 +82,10 @@ export default function ProfileForm() {
                     name={key}
                     value={opt.value}
                     checked={checked}
-                    onChange={() => update({ ...draft, [key]: opt.value } as OptionProfile)}
+                    onChange={() => {
+                      setPicked((p) => (p.includes(key) ? p : [...p, key]));
+                      update({ ...draft, [key]: opt.value } as OptionProfile);
+                    }}
                     className="sr-only"
                   />
                   {opt.label}
@@ -138,11 +166,17 @@ export default function ProfileForm() {
       </fieldset>
 
       <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t border-stone-200 bg-stone-50/95 p-4">
-        <button type="submit" className="min-h-14 flex-1 rounded-2xl bg-amber-300 text-xl font-bold">
+        <button type="submit" disabled={missing.length > 0} className="min-h-14 flex-1 rounded-2xl bg-amber-300 text-xl font-bold disabled:opacity-50">
           저장하기
         </button>
         <p className="min-w-32 text-stone-600" role="status">
-          {status === "saved" ? "✅ 저장했어요" : saved ? "" : "아직 저장 전"}
+          {missing.length > 0
+            ? `${missing.length}개 더 골라 주세요`
+            : status === "saved" && !dirty
+              ? "✅ 저장했어요"
+              : dirty
+                ? "바꾼 내용이 있어요"
+                : ""}
         </p>
       </div>
     </form>

@@ -41,6 +41,8 @@ export default function PlayClient() {
   const lock = useRef(false);
   /** 이 장면에서 처음 고른 것을 이미 적었는지(다시 고르기는 세지 않음) */
   const firstPick = useRef<string | null>(null);
+  /** 이 장면에서 이미 골라 본 덜 좋은 선택(다시 고를 때 살짝 표시) */
+  const [tried, setTried] = useState<string[]>([]);
 
   // 다른 화면으로 갔다가 돌아오면 카테고리 선택부터 다시
   useLayoutEffect(
@@ -72,6 +74,7 @@ export default function PlayClient() {
     stopSpeaking();
     lock.current = false;
     firstPick.current = null;
+    setTried([]);
     setView({ screen: "scenario", id, order: shuffle(s.choices.map((c) => c.id)), phase: "situation" });
     window.scrollTo({ top: 0 });
   };
@@ -92,6 +95,7 @@ export default function PlayClient() {
       const sc = scenarioById.get(view.id);
       if (!choice.isRecommended && sc) useAppStore.getState().notePractice(SCENARIO_AREA[sc.category], "pick");
     }
+    if (!choice.isRecommended) setTried((t) => (t.includes(choice.id) ? t : [...t, choice.id]));
     const earned = choice.isRecommended ? completeScenario(view.id) : 0;
     setView({ ...view, phase: "feedback", choiceId: choice.id, earned });
   };
@@ -213,18 +217,25 @@ export default function PlayClient() {
           </Card>
           <Speakable
             as="h2"
-            text="너라면 어떻게 할까?"
-            speakText={`너라면 어떻게 할까? ${orderedChoices.map((c, i) => `${i + 1}번, ${c.label}`).join(". ")}`}
+            text={tried.length ? "이번에는 다른 걸 골라 볼까?" : "너라면 어떻게 할까?"}
+            speakText={`${tried.length ? "이번에는 다른 걸 골라 볼까?" : "너라면 어떻게 할까?"} ${orderedChoices.map((c, i) => `${i + 1}번, ${c.label}`).join(". ")}`}
             className="text-2xl font-bold"
           />
           <div className="flex flex-col gap-4">
             {orderedChoices.map((c, i) => (
               <div key={c.id} className="flex items-center gap-3">
-                <BigButton onClick={() => choose(c)} className="flex-1 justify-start">
+                <BigButton
+                  onClick={() => choose(c)}
+                  color={tried.includes(c.id) ? "bg-stone-100 text-stone-500" : undefined}
+                  className="flex-1 justify-start"
+                >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-200 text-xl" aria-hidden>
                     {i + 1}
                   </span>
-                  <span>{c.label}</span>
+                  <span className="flex flex-col items-start">
+                    {c.label}
+                    {tried.includes(c.id) && <span className="text-base font-semibold">🤔 아까 골라 봤어</span>}
+                  </span>
                 </BigButton>
               </div>
             ))}

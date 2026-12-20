@@ -2,13 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useHydrated } from "@/lib/store";
 
+const GATE_KEY = "tfg-parent-gate";
+
+/** 받아올림이 있는 두 자리 덧셈 — 아이가 우연히 맞히기 어렵게 */
 function makeProblem() {
-  const a = 10 + Math.floor(Math.random() * 40);
-  const b = 10 + Math.floor(Math.random() * 40);
-  return { a, b };
+  const pick = (lo: number, hi: number) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const au = pick(2, 9);
+  const bu = pick(10 - au, 9); // 일의 자리 합이 10 이상
+  return { a: pick(2, 7) * 10 + au, b: pick(1, 3) * 10 + bu };
+}
+
+function readGate() {
+  try {
+    return typeof window !== "undefined" && window.sessionStorage.getItem(GATE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeGate(open: boolean) {
+  try {
+    if (open) window.sessionStorage.setItem(GATE_KEY, "1");
+    else window.sessionStorage.removeItem(GATE_KEY);
+  } catch {
+    /* 저장이 막혀 있으면 이번 화면에서만 열린다 */
+  }
 }
 
 function Gate({ onPass }: { onPass: () => void }) {
@@ -35,7 +56,7 @@ function Gate({ onPass }: { onPass: () => void }) {
           🔐
         </p>
         <h1 className="mt-2 text-3xl font-extrabold">보호자 확인</h1>
-        <p className="mt-2 text-lg text-gray-600">보호자 메뉴는 어른만 들어갈 수 있어요. 아래 덧셈의 답을 입력해 주세요.</p>
+        <p className="mt-2 text-lg text-gray-600">보호자 메뉴는 어른만 들어갈 수 있어요. 아래 덧셈의 답을 입력해 주세요. 한 번 열면 브라우저를 닫을 때까지 다시 묻지 않아요.</p>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-sm">
         <label htmlFor="gate" className="text-center text-4xl font-bold tabular-nums">
@@ -77,15 +98,21 @@ const NAV = [
 export default function ParentShell({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
   const pathname = usePathname();
-  const [unlocked, setUnlocked] = useState(false);
-
-  // 보호자 메뉴를 벗어나면(화면이 숨겨지면) 다시 잠근다
-  useLayoutEffect(() => () => setUnlocked(false), []);
+  // 같은 탭(세션) 안에서는 한 번 통과하면 유지된다. 탭을 닫으면 다시 잠긴다.
+  const [unlocked, setUnlocked] = useState(readGate);
+  const unlock = () => {
+    writeGate(true);
+    setUnlocked(true);
+  };
+  const lock = () => {
+    writeGate(false);
+    setUnlocked(false);
+  };
 
   if (!hydrated) {
     return <main className="flex flex-1 items-center justify-center p-6 text-xl">불러오는 중…</main>;
   }
-  if (!unlocked) return <Gate onPass={() => setUnlocked(true)} />;
+  if (!unlocked) return <Gate onPass={unlock} />;
 
   return (
     <div className="flex flex-1 flex-col bg-stone-50 text-[1.0625rem]">
@@ -108,6 +135,13 @@ export default function ParentShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={lock}
+              className="inline-flex min-h-14 items-center rounded-xl px-3 text-base font-semibold text-stone-600 hover:bg-stone-100"
+            >
+              🔒 잠그기
+            </button>
           </nav>
         </div>
       </header>

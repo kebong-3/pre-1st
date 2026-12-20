@@ -95,6 +95,9 @@ function Stamps() {
   const open = useTaleOpen();
   // 2부(호떡이 이야기)가 열리면 1부 도장 뒤에 이어서
   const items: StampItem[] = [...CHAPTERS.map((c) => ({ part: 1 as const, c })), ...(open ? TALE.map((c) => ({ part: 2 as const, c })) : [])];
+  // 지금 할 차례인 장 하나만 "다음", 그 뒤는 "잠김"으로 보여 준다
+  const nextId = items.find((it) => !(it.part === 1 ? done : taleDone).includes(it.c.id))?.c.id;
+  const stateOf = (id: string, got: boolean): StampState => (got ? "done" : id === nextId ? "next" : "lock");
   return (
     <>
       {/* 한눈에 보는 도장 8칸(누르는 곳 아님) */}
@@ -122,9 +125,10 @@ function Stamps() {
       <Pager
         items={items}
         render={(it, i) => {
-          if (it.part === 2) return <TaleStamp key={it.c.id} c={it.c} got={taleDone.includes(it.c.id)} i={i} />;
+          if (it.part === 2) return <TaleStamp key={it.c.id} c={it.c} got={taleDone.includes(it.c.id)} i={i} state={stateOf(it.c.id, taleDone.includes(it.c.id))} />;
           const c = it.c;
           const got = done.includes(c.id);
+          const state = stateOf(c.id, got);
           const game = LIFE_BY_ID.get(c.game)!;
           return (
             <motion.li key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % PER) * 0.05 }} className={`glass flex items-center gap-3 rounded-3xl p-3 shadow ${got ? "" : "opacity-70"}`}>
@@ -132,7 +136,9 @@ function Stamps() {
                 {got ? c.stamp.icon : "🌱"}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-sm text-violet-600">{c.no}장</p>
+                <p className="font-display text-sm text-violet-600">
+                  {c.no}장 <StateChip state={state} />
+                </p>
                 <p className="font-display text-lg leading-tight text-slate-700">{got ? c.stamp.label : c.title}</p>
               </div>
               {got && (
@@ -148,15 +154,26 @@ function Stamps() {
   );
 }
 
+type StampState = "done" | "next" | "lock";
+
+/** 장 상태 꼬리표: 끝났어요 / 다음 이야기 / 앞 장을 하면 열려요 */
+function StateChip({ state }: { state: StampState }) {
+  if (state === "done") return <span className="ml-1 rounded-full bg-emerald-100 px-2 text-emerald-700">✔ 끝났어요</span>;
+  if (state === "next") return <span className="ml-1 rounded-full bg-amber-200 px-2 text-amber-800">▶ 다음 이야기</span>;
+  return <span className="ml-1 rounded-full bg-slate-100 px-2 text-slate-500">🔒 앞 장을 하면 열려요</span>;
+}
+
 /** 2부 장: 도장 + 끝낸 장은 처음부터 다시 보기 */
-function TaleStamp({ c, got, i }: { c: TaleChapter; got: boolean; i: number }) {
+function TaleStamp({ c, got, i, state }: { c: TaleChapter; got: boolean; i: number; state: StampState }) {
   return (
     <motion.li initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % PER) * 0.05 }} className={`glass flex items-center gap-3 rounded-3xl p-3 shadow ${got ? "" : "opacity-70"}`}>
       <div className={`grid size-16 shrink-0 place-items-center rounded-full border-4 text-4xl ${got ? "border-orange-300 bg-orange-50" : "border-dashed border-slate-300 bg-white grayscale"}`} aria-hidden>
         {got ? c.stamp.icon : c.part === 3 ? "⭐" : "🐯"}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-display text-sm text-orange-700">{chapterLabel(c)}</p>
+        <p className="font-display text-sm text-orange-700">
+          {chapterLabel(c)} <StateChip state={state} />
+        </p>
         <p className="font-display text-lg leading-tight text-slate-700">{got ? c.stamp.label : c.title}</p>
       </div>
       {got && (
