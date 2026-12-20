@@ -118,7 +118,7 @@ export default function TaleWorld({ night, reduce }: { night: boolean; reduce: b
 
   return (
     <>
-      <Cottage night={night} reduce={reduce} open={open} />
+      <Cottage night={night} reduce={reduce} open={open} pounding={taleDone.includes("t3")} />
       <Mound peek={peek} reduce={reduce} />
       {trail && <PawTrail reduce={reduce} />}
       {tp?.step.kind === "fetch" && <TaleItems tp={tp} found={found} reduce={reduce} />}
@@ -186,7 +186,7 @@ function TaleItem({ id, model, pos, found, reduce, onTap, phase }: { id: string;
       <group ref={glow}>
         <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
       </group>
-      <group ref={g}>{model === "bowl" ? <Bowl /> : <Tuft />}</group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : <Tuft />}</group>
       {!found && <SparkleRing reduce={reduce} />}
     </group>
   );
@@ -232,6 +232,36 @@ function Tuft() {
   );
 }
 
+/** 쌀자루(삼베 자루 + 묶은 끈 + 삐죽 나온 벼 이삭) */
+function RiceSack() {
+  return (
+    <group position={[0, -0.1, 0]}>
+      <mesh castShadow position={[0, 0.2, 0]} scale={[1, 1.1, 0.9]}>
+        <sphereGeometry args={[0.25, 14, 12]} />
+        <Toon color="#E3C08D" />
+      </mesh>
+      <mesh position={[0, 0.45, 0]}>
+        <cylinderGeometry args={[0.08, 0.12, 0.12, 10]} />
+        <Toon color="#C9A26B" />
+      </mesh>
+      <mesh position={[0, 0.43, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.1, 0.025, 6, 14]} />
+        <Toon color="#E8505B" />
+      </mesh>
+      {[-0.06, 0, 0.06].map((x, i) => (
+        <mesh key={i} position={[x, 0.6, 0]} rotation={[0, 0, x * 4]}>
+          <capsuleGeometry args={[0.025, 0.18, 3, 6]} />
+          <Toon color="#FFD43B" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.2, 0.225]}>
+        <circleGeometry args={[0.09, 14]} />
+        <meshBasicMaterial color="#FFF9DB" />
+      </mesh>
+    </group>
+  );
+}
+
 /** 하얀 떡국 그릇(빨간 꽃무늬) */
 function Bowl() {
   const geo = useMemo(() => {
@@ -269,14 +299,22 @@ function Bowl() {
 
 /* ---------- 오두막 ---------- */
 
-function Cottage({ night, reduce, open }: { night: boolean; reduce: boolean; open: boolean }) {
+function Cottage({ night, reduce, open, pounding }: { night: boolean; reduce: boolean; open: boolean; pounding: boolean }) {
   const sign = useMemo(() => labelTexture("❄️ 눈꽃 언덕 오두막", "#FFF9DB"), []);
   const smoke = useRef<THREE.Group>(null);
+  const pestle = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    // 3장 뒤: 공이가 쿵덕쿵덕(올라갔다가 콩 떨어짐)
+    if (pestle.current) {
+      const k = pounding && !reduce ? (t * 1.2) % 1 : 0;
+      const up = k < 0.7 ? Math.sin((k / 0.7) * Math.PI * 0.5) : 1 - (k - 0.7) / 0.3;
+      pestle.current.position.y = pounding ? 0.62 + up * 0.45 : 0.82;
+      pestle.current.rotation.z = pounding ? -0.1 : -0.35;
+    }
     const g = smoke.current;
     if (!g) return;
-    const t = clock.elapsedTime;
     g.children.forEach((c, i) => {
       // 굴뚝에서 몽글몽글 올라가며 커졌다가 사라짐
       const k = reduce ? 0.3 + i * 0.22 : (t * 0.28 + i / g.children.length) % 1;
@@ -366,10 +404,38 @@ function Cottage({ night, reduce, open }: { night: boolean; reduce: boolean; ope
           <cylinderGeometry args={[0.2, 0.2, 0.02, 12]} />
           <Toon color={SNOW} />
         </mesh>
-        <mesh position={[0.05, 0.82, 0]} rotation={[0, 0, -0.35]}>
-          <capsuleGeometry args={[0.06, 0.6, 4, 8]} />
-          <Toon color="#D9A877" />
-        </mesh>
+        <group ref={pestle} position={[0.05, 0.82, 0]} rotation={[0, 0, -0.35]}>
+          <mesh>
+            <capsuleGeometry args={[0.06, 0.6, 4, 8]} />
+            <Toon color="#D9A877" />
+          </mesh>
+        </group>
+        {pounding && (
+          <>
+            {/* 절구 속 하얀 떡 + 옆 쟁반에 쌓인 떡 */}
+            <mesh position={[0, 0.58, 0]} scale={[1, 0.45, 1]}>
+              <sphereGeometry args={[0.17, 12, 8]} />
+              <Toon color="#F8F9FA" />
+            </mesh>
+            <group position={[0.55, 0, 0.1]}>
+              <mesh position={[0, 0.06, 0]}>
+                <cylinderGeometry args={[0.3, 0.3, 0.06, 16]} />
+                <Toon color="#C08457" />
+              </mesh>
+              {[
+                [0, 0.14, 0, "#F8F9FA"],
+                [0.13, 0.14, 0.05, "#B2F2BB"],
+                [-0.12, 0.14, 0.06, "#FFC9D6"],
+                [0.02, 0.24, 0.02, "#F8F9FA"],
+              ].map(([x, y, z, c], i) => (
+                <mesh key={i} position={[x as number, y as number, z as number]} scale={[1, 0.6, 1]}>
+                  <sphereGeometry args={[0.09, 10, 8]} />
+                  <Toon color={c as string} />
+                </mesh>
+              ))}
+            </group>
+          </>
+        )}
       </group>
       {/* 2부 전: 문 앞을 막은 눈 */}
       {!open && (

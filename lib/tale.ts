@@ -195,6 +195,91 @@ export const TALE: TaleChapter[] = [
     change: "호떡이가 눈꽃 언덕에 나와 살게 됐어! 마을에서 톡 하면 인사해 줘.",
     parentTip: "먹고 싶거나 빌리고 싶을 때 '해도 돼요?'라고 먼저 묻고, 대답을 기다린 뒤 '고맙습니다'라고 말하는 순서를 역할놀이로 연습해 보세요. 학교에서 친구 물건을 빌릴 때도 똑같이 쓸 수 있어요.",
   },
+  {
+    id: "t3",
+    no: 3,
+    title: "미안해, 그리고 괜찮아",
+    emoji: "🤝",
+    steps: [
+      {
+        kind: "talk",
+        npc: "hotteok",
+        hint: "호떡이가 고민이 있대. 눈꽃 언덕으로 가 보자",
+        lines: [
+          { who: "hotteok", text: "있잖아… 할머니께 미안하다고 말하고 싶어." },
+          { who: "hotteok", text: "그런데 생각만 해도 가슴이 콩닥콩닥, 말이 안 나와." },
+          { who: "kkokkal", text: "포항항! 그럼 먼저 내가 먹은 떡을 다시 만들어 드리자. 망가뜨린 건 고쳐 주는 거래!" },
+          { who: "ttaeng", text: "땡! 떡을 만들려면 쌀이 필요해. 마을 곳곳에 쌀자루가 있을 거야." },
+        ],
+      },
+      {
+        kind: "fetch",
+        hint: "떡을 만들 쌀자루 3개 모으기",
+        item: { emoji: "🌾", name: "쌀자루", model: "rice" },
+        spots: [
+          [13.2, 9.4],
+          [7.6, 22.4],
+          [-10.6, 12.2],
+        ],
+        found: ["쌀자루 하나! 무거워서 영차영차.", "또 찾았다! 고소한 쌀 냄새가 나.", "마지막 쌀자루! 이제 떡을 만들 수 있어."],
+        done: [
+          { who: "pet", text: "쌀자루를 다 모았어! 호떡아, 오두막으로 가자." },
+          { who: "hotteok", text: "고마워… 이제 용기를 내 볼게. 같이 있어 줄 거지?" },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "쌀자루를 들고 오두막으로! 호떡이의 용기를 응원해 줘",
+        beats: [
+          { kind: "line", who: "hotteok", text: "(쌀자루를 꼭 안고) 할, 할머니…" },
+          { kind: "line", who: "ttaeng", text: "땡! 미안할 때는 어떻게 말하면 마음이 잘 전해질까?" },
+          {
+            kind: "choose",
+            who: "ttaeng",
+            prompt: "호떡이가 할머니께 뭐라고 말하면 좋을까?",
+            options: [
+              { emoji: "🙇", label: "눈을 보고 '떡을 먹어서 미안해요' 말하기", ok: true, reply: "맞아! 무엇이 미안한지 또박또박 말하면 마음이 잘 전해져." },
+              { emoji: "🙄", label: "'내가 뭘?' 하고 모르는 척하기", ok: false, reply: "모르는 척하면 할머니 마음이 더 속상해. 다시 골라 볼까?" },
+              { emoji: "🏃", label: "아무 말 없이 도망가기", ok: false, reply: "도망가면 미안한 마음을 전할 수 없어. 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "mini", id: "mg-tale-sorry" },
+          { kind: "line", who: "hotteok", text: "할머니, 몰래 떡을 먹어서 미안해요. 다음엔 꼭 먼저 물어볼게요." },
+          { kind: "line", who: "bangah", text: "(빙그레) 용기 내서 말해 줘서 고맙구나. 괜찮다, 괜찮아." },
+          { kind: "line", who: "bangah", text: "자, 그럼 우리 다 같이 떡을 찧어 볼까? 쿵덕, 쿵덕!" },
+          { kind: "mini", id: "mg-tale-pound" },
+          { kind: "line", who: "kkokkal", text: "(떡메를 휘두르다 호떡이 꼬리를 콩!) 앗! 호떡아, 미안해! 꼬리 아프지?" },
+          {
+            kind: "choose",
+            who: "ttaeng",
+            prompt: "친구가 '미안해' 하고 사과하면 뭐라고 하면 좋을까?",
+            options: [
+              { emoji: "😤", label: "'흥! 이제 너랑 안 놀아'", ok: false, reply: "친구가 용기 내서 사과했는데 그러면 둘 다 슬퍼져. 다시 골라 볼까?" },
+              { emoji: "😊", label: "'괜찮아, 다음엔 조심해 줘'", ok: true, reply: "멋지다! '괜찮아' 한마디면 다시 사이좋게 놀 수 있어." },
+              { emoji: "👊", label: "똑같이 콩 때려 주기", ok: false, reply: "똑같이 하면 또 아파져. 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "hotteok", text: "괜찮아, 꼬깔아! 다음엔 살살 해 줘. 헤헤." },
+          { kind: "line", who: "bangah", text: "떡이 아주 많이 생겼구나. 설날에 이웃들이랑 나눠 먹자꾸나." },
+          { kind: "line", who: "ttaeng", text: "땡! 방아 할머니께 인사하고 가자. 할머니가 할 말이 있대!" },
+        ],
+      },
+      {
+        kind: "talk",
+        npc: "bangah",
+        hint: "방아 할머니에게 인사하기",
+        lines: [
+          { who: "bangah", text: "오늘 정말 고마웠다. 미안하다는 말도, 괜찮다는 말도 참 따뜻했어." },
+          { who: "pet", text: "할머니, 떡 찧는 거 재밌었어요!" },
+          { who: "bangah", text: "그런데 호떡이가 떡을 너무 많이 집어 먹는 것 같던데… 배탈이 나지 않아야 할 텐데." },
+          { who: "hotteok", text: "(배를 쓰다듬으며) 꺼억~ 괜찮아요! …아마도." },
+        ],
+      },
+    ],
+    stamp: { icon: "🤝", label: "화해 도장" },
+    change: "오두막 절구에서 쿵덕쿵덕 떡 찧는 소리가 나! 호떡이 배는 괜찮을까?",
+    parentTip: "사과는 '눈 보기 → 무엇이 미안한지 말하기 → 다음엔 어떻게 할지 약속하기' 순서로, 사과를 받을 때는 '괜찮아, 다음엔 조심해 줘'라고 답하는 연습을 해 보세요. 집에서 어른이 먼저 아이에게 사과하는 모습을 보여 주면 가장 잘 배워요.",
+  },
 ];
 
 export const TALE_BY_ID = new Map(TALE.map((c) => [c.id, c]));

@@ -357,6 +357,47 @@
     ]
   },
   {
+    "id": "mg-tale-sorry",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "미안할 때는 이렇게! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "눈을 보고, 무엇이 미안한지 말하고, 다음 약속까지! 마음이 쏙 전해졌어.",
+    "steps": [
+      {
+        "label": "친구 눈 보기",
+        "emoji": "👀"
+      },
+      {
+        "label": "무엇이 미안한지 말하기",
+        "emoji": "🗣️"
+      },
+      {
+        "label": "다음엔 어떻게 할지 약속하기",
+        "emoji": "🤙"
+      }
+    ]
+  },
+  {
+    "id": "mg-tale-pound",
+    "kind": "pattern",
+    "area": "life",
+    "level": 1,
+    "prompt": "쿵덕쿵덕 떡 찧기! 떡메와 떡이 규칙대로 나와. 다음엔 무엇이 올까?",
+    "praise": "쿵, 덕, 쿵, 덕! 규칙을 찾아서 떡이 쫀득쫀득해졌어.",
+    "unit": [
+      "🔨",
+      "🍡"
+    ],
+    "shownLength": 5,
+    "choices": [
+      "🍡",
+      "🔨",
+      "🌾"
+    ],
+    "answerIndex": 0
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",
