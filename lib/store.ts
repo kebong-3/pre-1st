@@ -15,6 +15,7 @@ import { EMPTY_LETTER, LETTER_BY_ID, todayLetter, type Letter, type LetterState 
 import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./errand";
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
 import { CHARACTERS, type CastId } from "./cast";
+import { nextTale, TALE_BY_ID } from "./tale";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -136,6 +137,9 @@ export type PersistedState = {
   ants: string[];
   /** 2부(호떡이 이야기) 끝낸 장 id */
   taleDone: string[];
+  /** 2부 지금 장의 퀘스트 단계 · 그 단계(모으기)에서 찾은 것 번호 */
+  taleStep: number;
+  taleFound: number[];
   /** 하루 한 번 기분 체크인 */
   moods: MoodEntry[];
   radioDone: string[];
@@ -223,6 +227,10 @@ type Actions = {
   findAnt: (key: string) => boolean;
   /** 2부 한 장을 끝까지: 처음이면 true(별·경험치) */
   completeTale: (id: string) => boolean;
+  /** 2부 퀘스트 단계 하나 끝: "next"(다음 단계) · "done"(장 끝, 별·경험치) · null(지금 단계가 아님) */
+  advanceTale: (id: string, index: number) => "next" | "done" | null;
+  /** 모으기 단계에서 하나 찾기: 찾은 개수(이미 찾았으면 null) */
+  findTaleItem: (i: number) => number | null;
   /** 오늘 기분 기록(하루 1번, 다시 고르면 바꿈) */
   checkinMood: (mood: Mood) => void;
   /** 라디오 한 편 끝: 처음이면 성장 */
@@ -257,6 +265,8 @@ const INITIAL: PersistedState = {
   daysDone: [],
   ants: [],
   taleDone: [],
+  taleStep: 0,
+  taleFound: [],
   moods: [],
   radioDone: [],
   booksRead: [],
@@ -311,6 +321,8 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const daysDone = strArr.safeParse(obj.daysDone);
   const ants = strArr.safeParse(obj.ants);
   const taleDone = strArr.safeParse(obj.taleDone);
+  const taleStep = z.number().int().min(0).max(20).safeParse(obj.taleStep);
+  const taleFound = z.array(z.number().int().min(0).max(20)).safeParse(obj.taleFound);
   const moods = z.array(z.unknown()).safeParse(obj.moods);
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
@@ -416,6 +428,8 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     daysDone: daysDone.success ? [...new Set(daysDone.data)].slice(-20) : [],
     ants: ants.success ? [...new Set(ants.data)].slice(-MAX_ANTS) : [],
     taleDone: taleDone.success ? [...new Set(taleDone.data)].slice(0, 30) : [],
+    taleStep: taleStep.success ? taleStep.data : 0,
+    taleFound: taleFound.success ? [...new Set(taleFound.data)].slice(0, 20) : [],
     moods: moods.success
       ? moods.data
           .flatMap((m) => {
@@ -587,11 +601,33 @@ export const useAppStore = create<AppState>()(
         if (st.taleDone.includes(id)) return false;
         set({
           taleDone: [...st.taleDone, id],
+          taleStep: 0,
+          taleFound: [],
           progress: { ...st.progress, stars: st.progress.stars + 1 },
           activity: pushLog(st.activity, { kind: "story", id: `tale-${id}`, at: nowIso(), stars: 1, xp: XP.chapter }),
           ...withXp(st, XP.chapter, "호떡이 이야기"),
         });
         return true;
+      },
+      advanceTale: (id, index) => {
+        const st = get();
+        const c = nextTale(st.taleDone);
+        if (!c || c.id !== id || st.taleStep !== index) return null;
+        if (index + 1 >= c.steps.length) {
+          get().completeTale(id);
+          return "done";
+        }
+        set({ taleStep: index + 1, taleFound: [], ...withXp(st, 4, "호떡이 이야기") });
+        return "next";
+      },
+      findTaleItem: (i) => {
+        const st = get();
+        const c = nextTale(st.taleDone);
+        const step = c ? TALE_BY_ID.get(c.id)?.steps[st.taleStep] : undefined;
+        if (!step || step.kind !== "fetch" || i < 0 || i >= step.spots.length || st.taleFound.includes(i)) return null;
+        const taleFound = [...st.taleFound, i];
+        set({ taleFound });
+        return taleFound.length;
       },
       findAnt: (key) => {
         const st = get();
@@ -767,6 +803,8 @@ export const useAppStore = create<AppState>()(
         daysDone: s.daysDone,
         ants: s.ants,
         taleDone: s.taleDone,
+        taleStep: s.taleStep,
+        taleFound: s.taleFound,
         moods: s.moods,
         radioDone: s.radioDone,
         booksRead: s.booksRead,

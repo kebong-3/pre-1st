@@ -12,7 +12,7 @@ import { weatherOf } from "@/lib/nature";
 import { precipOf, SEASON_LINE, seasonOf } from "@/lib/season";
 import { storyPos } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { ChapterReward, QuestTracker, StoryDialog, useStoryAutoStart } from "./StoryHud";
+import { ChapterReward, QuestToastView, QuestTracker, StoryDialog, TaleCelebrate, useStoryAutoStart } from "./StoryHud";
 import Prologue from "./Prologue";
 import { useStoryUi } from "./storyUi";
 import { Hud, TabBar } from "@/components/game/GameShell";
@@ -69,10 +69,12 @@ export default function VillageScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const found = useNatureUi((s) => s.found);
   const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
-  const b = near && !found ? BUILDING_BY_ID.get(near) : undefined;
+  const bNear = near && !found ? BUILDING_BY_ID.get(near) : undefined;
   const chapterDone = useAppStore((s) => s.chapterDone);
   const storyStep = useAppStore((s) => s.storyStep);
   const talking = useStoryUi((s) => s.talk !== null);
+  // 이야기 창이 열려 있는 동안엔 건물 안내를 겹쳐 띄우지 않는다
+  const b = bNear && !talking ? bNear : undefined;
   const pos = storyPos(chapterDone, storyStep);
   const storyGame = pos.step?.type === "play" && b && pos.step.at === b.id ? LIFE_BY_ID.get(pos.step.game) : undefined;
   // 선택지는 3개까지: 이야기가 있으면 [이야기 / 다른 놀이 / 그만], "다른 놀이"를 누르면 원래 버튼들
@@ -262,6 +264,8 @@ export default function VillageScreen() {
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <TabBar />
       <StoryDialog />
+      <QuestToastView />
+      <TaleCelebrate />
       <Prologue />
       <StarSky />
       <LetterCard />

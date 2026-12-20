@@ -19,6 +19,7 @@ import type { Emote } from "@/lib/emote";
 import { errandMet, errandOf, errandToday } from "@/lib/errand";
 import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
 import { taleNpcVisible, taleOpen } from "@/lib/tale";
+import { useTalePos } from "./taleState";
 import { BANGAH_SPOT, blocked, BUILDING_BY_ID, doorOf, findPath, HOTTEOK_SPOT, KKOKKAL_SPOT, seeded, type Vec2 } from "@/lib/village";
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -62,7 +63,11 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
   const today = localDateKey();
   const errand = useMemo(() => errandOf(today, metPopo(chapterDone)), [today, chapterDone]);
   const taleDone = useAppStore((s) => s.taleDone);
+  const taleStep = useAppStore((s) => s.taleStep);
   const open = taleOpen(pos.leaves, today);
+  // 2부 퀘스트: 이야기를 들려줄 이웃 머리 위 주황 느낌표
+  const tp = useTalePos();
+  const taleNpc = tp?.step.kind === "talk" && taleNpcVisible(tp.step.npc, open, taleDone, taleStep) ? tp.step.npc : null;
   const errandMark = useAppStore((s): Emote | null => {
     const es = errandToday(s.errand, today);
     if (es.done) return null;
@@ -87,13 +92,14 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
     <>
       {NPC_IDS.map((id, i) => {
         const at = npcBuilding(id, pos);
-        if (!at || !taleNpcVisible(id, open, taleDone)) return null;
+        if (!at || !taleNpcVisible(id, open, taleDone, taleStep)) return null;
         const p = npcSpot(id, at);
         const focus = pos.step?.type === "talk" && pos.step.npc === id;
         const mark = !focus && errand.who === id ? errandMark : null;
         return <Npc key={id} id={id} at={at} pos={p} phase={i * 0.7} focus={focus} mark={mark} reduce={reduce} />;
       })}
       {goal && <GoalMarker pos={goal} reduce={reduce} />}
+      {taleNpc && <TaleMarker id={taleNpc} reduce={reduce} />}
       <Bell leaves={pos.leaves} night={night} reduce={reduce} />
       {flags.has("mailbox") && <Mailbox />}
       {flags.has("sprout-road") && <SproutRoad />}
@@ -207,6 +213,47 @@ function GoalMarker({ pos, reduce }: { pos: [number, number, number]; reduce: bo
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[pos[0], 0.05, pos[2] + 0.3]}>
         <ringGeometry args={[0.7, 0.95, 32]} />
         <meshBasicMaterial color="#FFD43B" transparent opacity={0.5} />
+      </mesh>
+    </>
+  );
+}
+
+/** 2부 퀘스트를 줄 이웃 위: 통통 튀는 주황 느낌표 + 퍼지는 고리 */
+function TaleMarker({ id, reduce }: { id: CastId; reduce: boolean }) {
+  const p = npcSpot(id, "home");
+  const g = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (g.current) {
+      g.current.position.y = 3.7 + (reduce ? 0 : Math.abs(Math.sin(t * 3)) * 0.35);
+      g.current.rotation.y = reduce ? 0 : Math.sin(t * 1.4) * 0.5;
+    }
+    if (ring.current && !reduce) {
+      const s = 1 + (t % 1.4) * 0.8;
+      ring.current.scale.set(s, s, s);
+      (ring.current.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - (t % 1.4) / 1.4);
+    }
+  });
+  return (
+    <>
+      <group ref={g} position={[p[0], 3.7, p[1]]}>
+        <mesh>
+          <sphereGeometry args={[0.42, 18, 14]} />
+          <meshToonMaterial color="#FF922B" emissive="#FF922B" emissiveIntensity={0.45} />
+        </mesh>
+        <mesh position={[0, 0.07, 0.36]}>
+          <capsuleGeometry args={[0.065, 0.2, 4, 8]} />
+          <meshBasicMaterial color="#FFFFFF" />
+        </mesh>
+        <mesh position={[0, -0.2, 0.38]}>
+          <sphereGeometry args={[0.07, 10, 8]} />
+          <meshBasicMaterial color="#FFFFFF" />
+        </mesh>
+      </group>
+      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[p[0], 0.05, p[1] + 0.3]}>
+        <ringGeometry args={[0.7, 0.95, 32]} />
+        <meshBasicMaterial color="#FF922B" transparent opacity={0.5} />
       </mesh>
     </>
   );

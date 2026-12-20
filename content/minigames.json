@@ -320,6 +320,43 @@
     "answerIndex": 1
   },
   {
+    "id": "mg-tale-bowls",
+    "kind": "count",
+    "area": "life",
+    "level": 2,
+    "prompt": "방아 할머니의 떡국 그릇이 모두 몇 개인지 하나씩 톡톡 눌러 세어 봐.",
+    "praise": "하나씩 짚으며 끝까지 셌구나! 열두 개, 딱 맞아.",
+    "item": "🥣",
+    "count": 12,
+    "choices": [
+      10,
+      12,
+      14
+    ]
+  },
+  {
+    "id": "mg-tale-ask",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "먹고 싶은 게 있을 때! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "먼저 묻고, 대답을 듣고, 고맙다고 말하기! 호떡이도 배웠어.",
+    "steps": [
+      {
+        "label": "'먹어도 돼요?' 물어보기",
+        "emoji": "🙋"
+      },
+      {
+        "label": "대답 기다리기",
+        "emoji": "👂"
+      },
+      {
+        "label": "'고맙습니다' 말하기",
+        "emoji": "🙏"
+      }
+    ]
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",

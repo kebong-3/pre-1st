@@ -4,23 +4,23 @@
  * 2부 「배고픈 호떡이와 열두 그릇 떡국」이 마을에 보이는 것(섬 서쪽 눈꽃 언덕).
  * - 방아 할머니의 오두막: 통나무 벽, 눈 덮인 네모 지붕, 굴뚝 연기, 밤엔 동그란 창에 불빛, 문 옆 절구
  * - 2부가 열리기 전엔 문 앞에 눈이 수북(톡 → 언제 열리는지 알려 줌)
- * - 2부가 열리고 1장 전: 광장에서 오두막까지 커다란 발자국(톡 → 꼬깔이가 같이 따라가자고)
- * - 1장 뒤 2장 전: 눈더미 뒤로 줄무늬 꼬리가 살랑살랑
+ * - 1장 동안: 광장에서 오두막까지 커다란 발자국
+ * - 모으기 퀘스트: 마을 곳곳에 반짝이며 통통 뜨는 물건(털 뭉치·꽃무늬 그릇 …). 톡 → 걸어가서 쏙!
+ * - 1장 뒤 호떡이가 나오기 전: 눈더미 뒤로 줄무늬 꼬리가 살랑살랑
  */
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
-import { storyPos } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { taleInvite, taleOpen } from "@/lib/tale";
-import { COTTAGE, PAW_TRAIL, SNOW_MOUND } from "@/lib/village";
+import { sceneAfter, tailPeeks, taleKey, type TaleItemModel, type TalePos } from "@/lib/tale";
+import { COTTAGE, dist, findPath, PAW_TRAIL, reachablePoint, SNOW_MOUND, type Vec2 } from "@/lib/village";
 import { Glow, LightPool } from "./glow";
-import { useVillageUi } from "./playerState";
+import { player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import { walkToNpc } from "./StoryWorld";
+import { talePosNow, useTaleOpen, useTalePos } from "./taleState";
 import { labelTexture, Toon } from "./toon";
 
 /** 오두막 문이 섬 가운데(광장)를 보도록 */
@@ -38,19 +38,12 @@ function tapGuard(e: ThreeEvent<MouseEvent>) {
   return true;
 }
 
-function taleState() {
-  const st = useAppStore.getState();
-  const today = localDateKey();
-  const open = taleOpen(storyPos(st.chapterDone, st.storyStep).leaves, today);
-  return { open, done: st.taleDone };
-}
-
 function tapCottage(e: ThreeEvent<MouseEvent>) {
   if (!tapGuard(e)) return;
-  const { open } = taleState();
-  if (open) {
+  const st = useAppStore.getState();
+  if (talePosNow() || st.taleDone.length) {
     playSfx("tick");
-    walkToNpc("bangah", "library");
+    walkToNpc("bangah", "home");
     return;
   }
   playSfx("pop");
@@ -64,48 +57,213 @@ function tapCottage(e: ThreeEvent<MouseEvent>) {
 
 function tapPaw(e: ThreeEvent<MouseEvent>) {
   if (!tapGuard(e)) return;
-  const { open, done } = taleState();
-  const inv = taleInvite("kkokkal", open, done);
-  if (!inv) return;
-  playSfx("sparkle");
-  useStoryUi.getState().open({
-    lines: [
-      { who: "pet", text: "우와, 엄청 커다란 발자국이다! 누구 발자국일까?" },
-      { who: "kkokkal", text: inv.text },
-    ],
-    go: { href: inv.href, label: inv.label },
-  });
+  const tp = talePosNow();
+  if (!tp) return;
+  playSfx("pop");
+  if (tp.step.kind === "talk" && tp.step.npc === "kkokkal") {
+    useStoryUi.getState().open({ lines: [{ who: "pet", text: "우와, 엄청 커다란 발자국이다! 꼬깔이가 부르는 것 같아. 트리로 가 보자!" }] });
+    return;
+  }
+  const text = tp.step.kind === "fetch" ? "발자국 옆에 반짝이는 게 보여! 톡 해 볼까?" : "발자국이 오두막까지 쭉 이어져 있어.";
+  useStoryUi.getState().open({ lines: [{ who: "pet", text }] });
 }
 
 function tapMound(e: ThreeEvent<MouseEvent>) {
   if (!tapGuard(e)) return;
-  const { done } = taleState();
+  const st = useAppStore.getState();
   playSfx("pop");
-  const peek = done.includes("t1") && !done.includes("t2");
+  const peek = tailPeeks(st.taleDone, st.taleStep);
   useStoryUi.getState().open({
     lines: peek
       ? [
           { who: "kkokkal", text: "쉿! 눈더미 뒤에서 줄무늬 꼬리가 살랑살랑… 부끄러운가 봐." },
-          { who: "ttaeng", text: "땡! 다음 이야기에서 살짝 인사해 보자. 천천히, 다정하게!" },
+          { who: "ttaeng", text: "땡! 방아 할머니를 도와 드리다 보면 만날 수 있을 거야. 천천히, 다정하게!" },
         ]
       : [{ who: "pet", text: "폭신폭신 눈더미야. 차가워!" }],
   });
 }
 
+/** 집은 때(번호 → ms): 쏙 떠오르며 사라지는 모습을 매 프레임 그린다 */
+const picked = new Map<string, number>();
+
+function pickItem(key: string, i: number, spot: Vec2) {
+  const take = () => {
+    const tp = talePosNow();
+    if (!tp || tp.step.kind !== "fetch") return;
+    const s = tp.step;
+    const n = useAppStore.getState().findTaleItem(i);
+    if (n == null) return;
+    picked.set(`${key}:${i}`, performance.now());
+    playSfx("sparkle");
+    player.ry = Math.atan2(spot[0] - player.pos[0], spot[1] - player.pos[1]);
+    const total = s.spots.length;
+    const line = { who: "pet" as const, text: `${s.found[Math.min(n - 1, s.found.length - 1)]} (${n}/${total})` };
+    setTimeout(() => {
+      if (n < total) useStoryUi.getState().open({ lines: [line] });
+      else useStoryUi.getState().open({ lines: [line, ...s.done], key: taleKey(tp), go: sceneAfter(tp) ? { href: `/tale/${tp.chapter.id}`, label: "🎬 이야기 보러 가기" } : undefined });
+    }, 650);
+  };
+  if (dist(player.pos, spot) < 1.7) take();
+  else walkTo(findPath(player.pos, reachablePoint(player.pos, spot)), take);
+}
+
 export default function TaleWorld({ night, reduce }: { night: boolean; reduce: boolean }) {
-  const today = useMemo(() => localDateKey(), []);
-  const leaves = useAppStore((s) => storyPos(s.chapterDone, s.storyStep).leaves);
+  const open = useTaleOpen();
   const taleDone = useAppStore((s) => s.taleDone);
-  const open = taleOpen(leaves, today);
-  const trail = open && !taleDone.includes("t1");
-  const peek = taleDone.includes("t1") && !taleDone.includes("t2");
+  const taleStep = useAppStore((s) => s.taleStep);
+  const found = useAppStore((s) => s.taleFound);
+  const tp = useTalePos();
+  const trail = tp?.chapter.id === "t1";
+  const peek = tailPeeks(taleDone, taleStep);
 
   return (
     <>
       <Cottage night={night} reduce={reduce} open={open} />
       <Mound peek={peek} reduce={reduce} />
       {trail && <PawTrail reduce={reduce} />}
+      {tp?.step.kind === "fetch" && <TaleItems tp={tp} found={found} reduce={reduce} />}
     </>
+  );
+}
+
+/* ---------- 모으기 퀘스트 물건 ---------- */
+
+function TaleItems({ tp, found, reduce }: { tp: TalePos; found: number[]; reduce: boolean }) {
+  const s = tp.step;
+  if (s.kind !== "fetch") return null;
+  const key = `${tp.chapter.id}:${tp.index}`;
+  return (
+    <>
+      {s.spots.map((p, i) => (
+        <TaleItem key={`${key}:${i}`} id={`${key}:${i}`} model={s.item.model} pos={p} found={found.includes(i)} reduce={reduce} onTap={() => pickItem(key, i, p)} phase={i * 1.3} />
+      ))}
+    </>
+  );
+}
+
+function TaleItem({ id, model, pos, found, reduce, onTap, phase }: { id: string; model: TaleItemModel; pos: Vec2; found: boolean; reduce: boolean; onTap: () => void; phase: number }) {
+  const g = useRef<THREE.Group>(null);
+  const glow = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const o = g.current;
+    if (!o) return;
+    const t = clock.elapsedTime + phase;
+    const at = picked.get(id);
+    if (found) {
+      // 방금 집었으면 쏙 떠오르며 빙글 작아지고, 예전에 집은 건 안 보임
+      const k = at ? (performance.now() - at) / 700 : 1;
+      o.visible = k < 1;
+      if (k < 1) {
+        o.position.y = 0.5 + k * 1.8;
+        o.rotation.y += 0.4;
+        o.scale.setScalar(1.3 * (1 - k));
+      }
+      if (glow.current) glow.current.visible = false;
+      return;
+    }
+    o.visible = true;
+    o.position.y = 0.45 + (reduce ? 0 : Math.sin(t * 2.2) * 0.12);
+    o.rotation.y = reduce ? 0.4 : t * 0.9;
+    o.scale.setScalar(1.3);
+    if (glow.current) {
+      glow.current.visible = true;
+      glow.current.scale.setScalar(reduce ? 1 : 0.85 + Math.sin(t * 3) * 0.15);
+    }
+  });
+  const tap = (e: ThreeEvent<MouseEvent>) => {
+    if (!tapGuard(e)) return;
+    playSfx("tick");
+    onTap();
+  };
+  return (
+    <group position={[pos[0], 0, pos[1]]}>
+      {!found && (
+        <mesh position={[0, 0.6, 0]} visible={false} onClick={tap}>
+          <cylinderGeometry args={[0.9, 0.9, 1.4, 10]} />
+          <meshBasicMaterial />
+        </mesh>
+      )}
+      <group ref={glow}>
+        <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
+      </group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : <Tuft />}</group>
+      {!found && <SparkleRing reduce={reduce} />}
+    </group>
+  );
+}
+
+/** 바닥에서 반짝 빛나는 고리(여기 있어!) */
+function SparkleRing({ reduce }: { reduce: boolean }) {
+  const ring = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!ring.current || reduce) return;
+    const t = clock.elapsedTime % 1.6;
+    ring.current.scale.setScalar(0.6 + t * 0.6);
+    (ring.current.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - t / 1.6);
+  });
+  return (
+    <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
+      <ringGeometry args={[0.45, 0.62, 28]} />
+      <meshBasicMaterial color="#FFD43B" transparent opacity={0.6} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/** 주황 털 뭉치(까만 줄무늬 한 가닥) */
+function Tuft() {
+  return (
+    <group>
+      {[
+        [0, 0, 0, 0.22],
+        [0.16, 0.05, 0.05, 0.16],
+        [-0.15, 0.04, -0.04, 0.17],
+        [0.02, 0.16, -0.06, 0.14],
+      ].map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y, z]} castShadow>
+          <sphereGeometry args={[r, 12, 10]} />
+          <Toon color="#FFA94D" />
+        </mesh>
+      ))}
+      <mesh position={[0.02, 0.06, 0.18]} rotation={[0.2, 0, 0.5]}>
+        <capsuleGeometry args={[0.035, 0.2, 4, 6]} />
+        <Toon color="#3B2A20" />
+      </mesh>
+    </group>
+  );
+}
+
+/** 하얀 떡국 그릇(빨간 꽃무늬) */
+function Bowl() {
+  const geo = useMemo(() => {
+    const pts = [
+      [0.0, 0.0],
+      [0.14, 0.0],
+      [0.16, 0.03],
+      [0.24, 0.1],
+      [0.3, 0.22],
+      [0.32, 0.3],
+      [0.29, 0.3],
+      [0.27, 0.22],
+      [0.21, 0.12],
+      [0.0, 0.08],
+    ].map(([x, y]) => new THREE.Vector2(x, y));
+    return new THREE.LatheGeometry(pts, 24);
+  }, []);
+  return (
+    <group position={[0, -0.12, 0]}>
+      <mesh geometry={geo} castShadow>
+        <Toon color="#FFFFFF" />
+      </mesh>
+      {[0, 1, 2, 3, 4].map((k) => {
+        const a = (k / 5) * Math.PI * 2;
+        return (
+          <mesh key={k} position={[Math.cos(a) * 0.285, 0.2, Math.sin(a) * 0.285]}>
+            <sphereGeometry args={[0.045, 8, 6]} />
+            <Toon color="#E8505B" />
+          </mesh>
+        );
+      })}
+    </group>
   );
 }
 

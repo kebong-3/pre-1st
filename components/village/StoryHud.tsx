@@ -15,11 +15,12 @@ import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { nextTale } from "@/lib/tale";
+import { parseTaleKey, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
+import { finishTaleKey, useTalePos, type TaleAdvance } from "./taleState";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
-import { BUILDING_BY_ID } from "@/lib/village";
+import { BUILDING_BY_ID, dist, findPath, reachablePoint, type Vec2 } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
-import { useVillageUi } from "./playerState";
+import { player, useVillageUi, walkTo } from "./playerState";
 import { PROLOGUE_ID } from "./Prologue";
 import { walkToNpc } from "./StoryWorld";
 import { goToBuilding } from "./World";
@@ -62,6 +63,11 @@ export function StoryDialog() {
       return;
     }
     stopSpeaking();
+    if (talk.key && parseTaleKey(talk.key)) {
+      close();
+      announce(finishTaleKey(talk.key));
+      return;
+    }
     if (talk.key) advanceStory(talk.key);
     close();
   };
@@ -120,6 +126,7 @@ export function StoryDialog() {
             onClick={() => {
               playSfx("sparkle");
               stopSpeaking();
+              if (talk.key && parseTaleKey(talk.key)) finishTaleKey(talk.key);
               close();
             }}
             className="chunky btn-shine font-display mt-3 flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl bg-gradient-to-b from-orange-300 to-orange-500 px-5 text-2xl text-white [--chunky:#d9480f]"
@@ -137,6 +144,112 @@ export function StoryDialog() {
             {last ? (go ? "나중에" : "좋아! 👍") : "다음 ▶"}
           </button>
         </div>
+      </motion.div>
+    </div>
+  );
+}
+
+/** 퀘스트가 나아가면: 다음 할 일 알림, 장이 끝났으면 도장 화면 */
+function announce(r: TaleAdvance) {
+  if (!r) return;
+  const ui = useStoryUi.getState();
+  if (r.kind === "done") {
+    playSfx("song");
+    ui.setCelebrate(r.id);
+    return;
+  }
+  playSfx("chime");
+  ui.showToast({ icon: r.icon, title: "새 퀘스트!", text: r.hint });
+  setTimeout(() => speak(`새 퀘스트! ${r.hint}`), 300);
+}
+
+/** 위쪽에 4초 동안 뜨는 퀘스트 알림 */
+export function QuestToastView() {
+  const toast = useStoryUi((s) => s.toast);
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState<number | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t0 = setTimeout(() => setShown(toast.at), 0);
+    const t1 = setTimeout(() => setShown(null), 4200);
+    return () => {
+      clearTimeout(t0);
+      clearTimeout(t1);
+    };
+  }, [toast]);
+  return (
+    <AnimatePresence>
+      {toast && shown === toast.at && (
+        <motion.div
+          key={toast.at}
+          role="status"
+          initial={reduce ? { opacity: 0 } : { y: -40, opacity: 0, scale: 0.9 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, y: reduce ? 0 : -30 }}
+          transition={{ type: "spring", stiffness: 320, damping: 22 }}
+          className="pointer-events-none fixed inset-x-3 top-44 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-[26px] bg-gradient-to-b from-amber-100 to-orange-200 p-3 shadow-2xl ring-4 ring-white"
+        >
+          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-4xl">
+            {toast.icon}
+          </span>
+          <span className="min-w-0">
+            <span className="font-display block text-base text-orange-700">✨ {toast.title}</span>
+            <span className="font-display block text-xl leading-snug text-slate-700">{toast.text}</span>
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** 2부 한 장을 마을에서 끝냈을 때: 도장이 쿵! */
+export function TaleCelebrate() {
+  const id = useStoryUi((s) => s.celebrate);
+  const setCelebrate = useStoryUi((s) => s.setCelebrate);
+  const c = id ? TALE_BY_ID.get(id) : null;
+  useEffect(() => {
+    if (!c) return;
+    const t = setTimeout(() => speak(`${c.stamp.label}을 받았어! ${c.change}`), 500);
+    return () => clearTimeout(t);
+  }, [c]);
+  if (!c) return null;
+  const closeIt = () => {
+    playSfx("pop");
+    stopSpeaking();
+    setCelebrate(null);
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+      <motion.div
+        role="dialog"
+        aria-label={`2부 ${c.no}장 끝`}
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 18 }}
+        className="glass-strong w-full max-w-sm rounded-[32px] p-5 text-center shadow-2xl"
+      >
+        <p className="font-display text-lg text-orange-600">
+          2부 {c.no}장 「{c.title}」 끝!
+        </p>
+        <motion.div
+          aria-hidden
+          className="mx-auto my-3 grid size-32 place-items-center rounded-full bg-gradient-to-b from-amber-200 to-orange-300 text-7xl shadow-xl"
+          initial={{ scale: 2.4, rotate: -25, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 200, damping: 12, delay: 0.25 }}
+        >
+          {c.stamp.icon}
+        </motion.div>
+        <div className="flex items-start gap-2 text-left">
+          <p className="font-display min-w-0 flex-1 text-xl leading-snug text-slate-700">
+            {c.stamp.label}을 받았어! {c.change}
+          </p>
+          <SpeakButton text={`${c.stamp.label}을 받았어! ${c.change}`} />
+        </div>
+        <p className="font-display mt-2 text-lg text-amber-600">⭐ 별 하나와 경험치를 받았어!</p>
+        <button type="button" onClick={closeIt} autoFocus className="chunky btn-shine font-display mt-4 min-h-16 w-full rounded-3xl bg-gradient-to-b from-lime-300 to-emerald-500 text-2xl text-white [--chunky:#2b8a3e]">
+          좋아! 👍
+        </button>
       </motion.div>
     </div>
   );
@@ -171,41 +284,68 @@ function Speaker({ who }: { who: Line["who"] }) {
 const DONE_TEXT = "🌸 새싹 종이 울렸어! 1학년 준비 완료! 수첩에서 다시 해 볼 수 있어.";
 
 /** 화면 위: 장 제목·지금 할 일·새싹 잎. "길 안내"를 누르면 그곳으로 걸어간다 */
+/** 2부 퀘스트 안내 줄: [장 아이콘] 할 일(모은 개수) 🔊 가기 */
+function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
+  const st = tp.step;
+  const hint = taleHint(tp, found.length);
+  const icon = st.kind === "talk" ? "💬" : st.kind === "fetch" ? st.item.emoji : "🎬";
+  const btn = "chunky btn-shine font-display grid min-h-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-500 px-3 text-lg text-white [--chunky:#d9480f]";
+  const go = () => {
+    playSfx("tick");
+    useVillageUi.getState().markWalked();
+    if (st.kind === "talk") walkToNpc(st.npc, "home");
+    else if (st.kind === "fetch") {
+      // 아직 못 찾은 것 가운데 가장 가까운 것 쪽으로(마지막 한 걸음은 아이가 톡!)
+      const left = st.spots.filter((_, i) => !found.includes(i));
+      if (!left.length) return;
+      const near = left.reduce((a, b) => (dist(player.pos, a) < dist(player.pos, b) ? a : b));
+      const d = dist(player.pos, near);
+      const t = d > 1.8 ? 1 - 1.6 / d : 0;
+      const stop: Vec2 = [player.pos[0] + (near[0] - player.pos[0]) * t, player.pos[1] + (near[1] - player.pos[1]) * t];
+      walkTo(findPath(player.pos, reachablePoint(player.pos, stop)));
+    }
+  };
+  return (
+    <div className="mx-auto mt-2 max-w-md px-3">
+      <div className="glass flex items-center gap-2 rounded-[24px] p-1.5 shadow ring-2 ring-orange-200">
+        <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl" aria-label={`2부 ${tp.chapter.no}장 ${tp.chapter.title}`} role="img">
+          <span aria-hidden>{icon}</span>
+          <span className="font-display absolute -top-1 -left-1 rounded-full bg-orange-500 px-1.5 text-xs text-white" aria-hidden>
+            2부 {tp.chapter.no}장
+          </span>
+          {st.kind === "fetch" && (
+            <span className="font-display absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 text-sm text-orange-600 shadow" aria-hidden>
+              {Math.min(found.length, st.spots.length)}/{st.spots.length}
+            </span>
+          )}
+        </span>
+        <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{st.hint}</p>
+        <SpeakButton text={stripStage(hint)} />
+        {st.kind === "scene" ? (
+          <Link href={`/tale/${tp.chapter.id}`} onClick={() => playSfx("tick")} className={btn}>
+            보기 ▶
+          </Link>
+        ) : (
+          <button type="button" onClick={go} className={btn}>
+            가기 ▶
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function QuestTracker() {
   const chapterDone = useAppStore((s) => s.chapterDone);
   const storyStep = useAppStore((s) => s.storyStep);
   const pos = useMemo(() => storyPos(chapterDone, storyStep), [chapterDone, storyStep]);
   const [open, setOpen] = useState(false);
-  const taleDone = useAppStore((st) => st.taleDone);
+  const tp = useTalePos();
+  const found = useAppStore((st) => st.taleFound);
   const s = pos.step;
 
-  // 1부를 다 했으면 2부 다음 장으로(이 장을 여는 이웃에게 데려다준다)
-  const tale = !pos.chapter || !s ? nextTale(taleDone) : null;
-  if (tale) {
-    const hint = `${CHARACTERS[tale.host].name}에게 가 보자! 2부 ${tale.no}장 「${tale.title}」`;
-    return (
-      <div className="mx-auto mt-2 flex max-w-md items-center gap-2 px-3">
-        <div className="glass flex min-w-0 flex-1 items-center gap-2 rounded-[24px] p-1.5 shadow">
-          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl">
-            {tale.emoji}
-          </span>
-          <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{hint}</p>
-          <SpeakButton text={hint} />
-          <button
-            type="button"
-            onClick={() => {
-              playSfx("tick");
-              useVillageUi.getState().markWalked();
-              walkToNpc(tale.host, "home");
-            }}
-            className="chunky btn-shine font-display min-h-14 shrink-0 rounded-2xl bg-gradient-to-b from-lime-300 to-emerald-500 px-3 text-lg text-white [--chunky:#2b8a3e]"
-          >
-            가기 ▶
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // 1부를 다 했으면 2부 퀘스트 안내
+  if ((!pos.chapter || !s) && tp) return <TaleTracker tp={tp} found={found} />;
   if (!pos.chapter || !s) {
     return (
       <div className="mx-auto mt-2 flex max-w-md items-center gap-2 px-3">

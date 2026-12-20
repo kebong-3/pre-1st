@@ -7,15 +7,24 @@ import { askLines, doneLine, errandMet, errandOf, errandToday, thanksLines } fro
 import { localDateKey } from "@/lib/pet";
 import { metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { taleInvite, taleOpen as taleOpenNow } from "@/lib/tale";
+import { sceneAfter, taleKey } from "@/lib/tale";
+import { talePosNow } from "./taleState";
 
 /** gift: 마지막 줄에서 이 이웃에게 과일 선물 버튼을 보여 준다 · go: 마지막 줄에서 이어지는 이야기로 가는 버튼 */
 export type Talk = { lines: Line[]; key?: string; gift?: CastId; go?: { href: string; label: string } };
+
+/** 퀘스트가 한 단계 나아갔을 때 위쪽에 잠깐 뜨는 알림 */
+export type QuestToast = { icon: string; title: string; text: string; at: number };
 
 type StoryUi = {
   talk: Talk | null;
   open: (t: Talk) => void;
   close: () => void;
+  toast: QuestToast | null;
+  showToast: (t: Omit<QuestToast, "at">) => void;
+  /** 2부 한 장을 마을에서 끝냈을 때 도장 화면(장 id) */
+  celebrate: string | null;
+  setCelebrate: (id: string | null) => void;
   /** 이웃을 톡 했을 때: 이야기 차례면 이야기, 아니면 평소 인사 */
   openNpc: (id: CastId) => void;
 };
@@ -26,6 +35,10 @@ export const useStoryUi = create<StoryUi>((set) => ({
   talk: null,
   open: (t) => set({ talk: t }),
   close: () => set({ talk: null }),
+  toast: null,
+  showToast: (t) => set({ toast: { ...t, at: Date.now() } }),
+  celebrate: null,
+  setCelebrate: (id) => set({ celebrate: id }),
   openNpc: (id) => {
     const st = useAppStore.getState();
     const pos = storyPos(st.chapterDone, st.storyStep);
@@ -34,11 +47,11 @@ export const useStoryUi = create<StoryUi>((set) => ({
       set({ talk: { lines: s.lines, key: `talk:${id}` } });
       return;
     }
-    // 2부: 다음 장을 여는 이웃이면 그 이야기로
-    const today0 = localDateKey();
-    const inv = taleInvite(id, taleOpenNow(pos.leaves, today0), st.taleDone);
-    if (inv) {
-      set({ talk: { lines: [{ who: id, text: inv.text }], go: { href: inv.href, label: inv.label } } });
+    // 2부 퀘스트: 지금 이 이웃에게 이야기를 들을 차례면
+    const tp = talePosNow();
+    if (tp && tp.step.kind === "talk" && tp.step.npc === id) {
+      const go = sceneAfter(tp) ? { href: `/tale/${tp.chapter.id}`, label: "🎬 이야기 보러 가기" } : undefined;
+      set({ talk: { lines: tp.step.lines, key: taleKey(tp), go } });
       return;
     }
     // 오늘의 부탁을 한 이웃이면: 부탁하기 / 다시 말하기 / 고마워하기

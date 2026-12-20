@@ -1,21 +1,51 @@
-import { describe, expect, it } from "vitest";
-import { minigameById, scenarioById } from "@/lib/content";
-import { nextTale, TALE, taleCast, taleInvite, taleNpcVisible, taleOpen } from "@/lib/tale";
+import { beforeEach, describe, expect, it } from "vitest";
+import { minigameById } from "@/lib/content";
+import { nextTale, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
 import { CHARACTERS } from "@/lib/cast";
-import { BANGAH_SPOT, blocked, COTTAGE, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, dist, nearPath } from "@/lib/village";
+import { BANGAH_SPOT, blocked, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
 
-describe("2부 호떡이 이야기", () => {
-  it("모든 조각이 있는 놀이·고르기·등장인물을 가리킨다", () => {
+const st = () => useAppStore.getState();
+
+describe("2부 호떡이 이야기 — 퀘스트 단계", () => {
+  it("모든 단계·조각이 있는 놀이·등장인물을 가리키고, 고르기는 3개 이하에 추천 1개", () => {
     for (const c of TALE) {
-      expect(c.beats.length).toBeGreaterThan(3);
-      for (const b of c.beats) {
-        if (b.kind === "mini") expect(minigameById.has(b.id), b.id).toBe(true);
-        if (b.kind === "scenario") expect(scenarioById.has(b.id), b.id).toBe(true);
-        if (b.kind === "line" && b.who !== "pet") expect(CHARACTERS[b.who], b.who).toBeTruthy();
+      expect(c.steps.length, c.id).toBeGreaterThanOrEqual(3);
+      expect(c.steps[0].kind, c.id).toBe("talk");
+      expect(taleBeats(c).length).toBeGreaterThan(5);
+      for (const s of c.steps) {
+        if (s.kind === "talk") expect(CHARACTERS[s.npc], s.npc).toBeTruthy();
+        if (s.kind === "fetch") {
+          expect(s.found.length).toBe(s.spots.length);
+          expect(s.spots.length).toBeGreaterThanOrEqual(3);
+        }
+        if (s.kind === "scene")
+          for (const b of s.beats) {
+            if (b.kind === "mini") {
+              expect(minigameById.has(b.id), b.id).toBe(true);
+              expect(minigameById.get(b.id)!.area, b.id).toBe("life");
+            }
+            if (b.kind === "line" && b.who !== "pet") expect(CHARACTERS[b.who], b.who).toBeTruthy();
+            if (b.kind === "choose") {
+              expect(b.options.length).toBeLessThanOrEqual(3);
+              expect(b.options.filter((o) => o.ok)).toHaveLength(1);
+              for (const o of b.options) if (!o.ok) expect(o.reply).toMatch(/다시/);
+            }
+          }
       }
       expect(taleCast(c).length).toBeGreaterThan(0);
     }
+  });
+
+  it("모으기 물건은 걸어서 갈 수 있는 땅 위, 서로 떨어져 있다", () => {
+    for (const c of TALE)
+      for (const s of c.steps)
+        if (s.kind === "fetch")
+          s.spots.forEach((p, i) => {
+            expect(blocked(p[0], p[1]), `${c.id}:${i}`).toBe(false);
+            expect(findPath(SPAWN, p).length, `${c.id}:${i} 길`).toBeGreaterThan(0);
+            s.spots.forEach((q, j) => j !== i && expect(dist(p, q)).toBeGreaterThan(2.5));
+          });
   });
 
   it("1부를 다 했거나 새해가 되면 열린다", () => {
@@ -24,19 +54,59 @@ describe("2부 호떡이 이야기", () => {
     expect(taleOpen(0, "2027-01-01")).toBe(true);
   });
 
-  it("다음 장은 끝내지 않은 첫 장", () => {
+  it("지금 단계: 열리지 않았으면 없음, 끝낸 장 다음 장의 단계", () => {
+    expect(talePos(false, [], 0)).toBeNull();
+    expect(talePos(true, [], 0)?.step.kind).toBe("talk");
+    expect(talePos(true, ["t1"], 1)?.chapter.id).toBe("t2");
+    expect(talePos(true, TALE.map((c) => c.id), 0)).toBeNull();
     expect(nextTale([])?.id).toBe("t1");
-    expect(nextTale(TALE.map((c) => c.id))).toBeNull();
+    const p = talePos(true, [], 0)!;
+    expect(parseTaleKey(taleKey(p))).toEqual({ id: "t1", index: 0 });
+    expect(parseTaleKey("talk:bori")).toBeNull();
+    expect(sceneAfter(talePos(true, [], 1)!)).toBe(true);
+    expect(taleHint(talePos(true, [], 1)!, 2)).toMatch(/\(2\/3\)$/);
   });
 
-  it("끝내면 한 번만 별·경험치", () => {
-    useAppStore.setState({ taleDone: [] });
-    expect(useAppStore.getState().completeTale("t1")).toBe(true);
-    expect(useAppStore.getState().completeTale("t1")).toBe(false);
-    expect(useAppStore.getState().taleDone).toEqual(["t1"]);
+  it("문장에 금지어 없음", () => {
+    for (const c of TALE)
+      for (const b of taleBeats(c)) {
+        const text = b.kind === "line" ? b.text : b.kind === "choose" ? b.prompt + b.options.map((o) => o.reply).join(" ") : "";
+        expect(text).not.toMatch(/빨리 해|틀렸|바보|나쁜 아이|혼날/);
+      }
+  });
+});
+
+describe("퀘스트 진행(저장소)", () => {
+  beforeEach(() => useAppStore.setState({ taleDone: [], taleStep: 0, taleFound: [] }));
+
+  it("지금 단계만 한 칸씩 나아가고, 마지막 단계에서 장 끝(별 한 번)", () => {
+    const stars = st().progress.stars;
+    expect(st().advanceTale("t1", 1)).toBeNull();
+    expect(st().advanceTale("t2", 0)).toBeNull();
+    expect(st().advanceTale("t1", 0)).toBe("next");
+    expect(st().taleStep).toBe(1);
+    // 모으기: 같은 것은 한 번만
+    expect(st().findTaleItem(0)).toBe(1);
+    expect(st().findTaleItem(0)).toBeNull();
+    expect(st().findTaleItem(9)).toBeNull();
+    expect(st().findTaleItem(2)).toBe(2);
+    expect(st().advanceTale("t1", 1)).toBe("next");
+    expect(st().taleFound).toEqual([]);
+    expect(st().advanceTale("t1", 2)).toBe("done");
+    expect(st().taleDone).toEqual(["t1"]);
+    expect(st().taleStep).toBe(0);
+    expect(st().progress.stars).toBe(stars + 1);
+    expect(st().completeTale("t1")).toBe(false);
   });
 
-  it("오두막 둘레: 이웃 자리는 걸을 수 있고, 오두막은 막혀 있고, 발자국은 길을 막지 않는 땅 위", () => {
+  it("단계 저장값은 복구할 때 범위를 지킨다", () => {
+    useAppStore.setState({ taleStep: 2, taleFound: [1, 3] });
+    expect(st().taleStep).toBe(2);
+  });
+});
+
+describe("2부가 마을에 보이는 것", () => {
+  it("오두막 둘레: 이웃 자리는 걸을 수 있고, 오두막은 막혀 있고, 발자국은 섬 안", () => {
     expect(blocked(COTTAGE[0], COTTAGE[1])).toBe(true);
     expect(blocked(BANGAH_SPOT[0], BANGAH_SPOT[1])).toBe(false);
     expect(blocked(HOTTEOK_SPOT[0], HOTTEOK_SPOT[1])).toBe(false);
@@ -45,25 +115,15 @@ describe("2부 호떡이 이야기", () => {
     expect(nearPath(COTTAGE[0], COTTAGE[1], 1)).toBe(false);
   });
 
-  it("문장에 금지어 없음", () => {
-    for (const c of TALE) for (const b of c.beats) if (b.kind === "line") expect(b.text).not.toMatch(/빨리 해|틀렸|바보|나쁜 아이|혼날/);
-  });
-});
-
-describe("2부가 마을에서 열리는 길", () => {
-  it("다음 장을 여는 이웃만 초대하고, 열리기 전엔 아무도 안 한다", () => {
-    expect(taleInvite("kkokkal", false, [])).toBeNull();
-    const inv = taleInvite("kkokkal", true, []);
-    expect(inv?.href).toBe("/tale/t1");
-    expect(taleInvite("bori", true, [])).toBeNull();
-    expect(taleInvite("kkokkal", true, TALE.map((c) => c.id))).toBeNull();
-  });
-
-  it("방아 할머니는 2부가 열리면, 호떡이는 2장 뒤에 마을에 나온다", () => {
+  it("방아 할머니는 2부가 열리면, 호떡이는 2장에서 눈더미를 나온 뒤에", () => {
     expect(taleNpcVisible("bangah", false, [])).toBe(false);
     expect(taleNpcVisible("bangah", true, [])).toBe(true);
-    expect(taleNpcVisible("hotteok", true, ["t1"])).toBe(false);
+    expect(taleNpcVisible("hotteok", true, ["t1"], 2)).toBe(false);
+    expect(taleNpcVisible("hotteok", true, ["t1"], 3)).toBe(true);
     expect(taleNpcVisible("hotteok", true, ["t1", "t2"])).toBe(true);
     expect(taleNpcVisible("bori", false, [])).toBe(true);
+    expect(tailPeeks(["t1"], 0)).toBe(true);
+    expect(tailPeeks(["t1"], 3)).toBe(false);
+    expect(tailPeeks([], 0)).toBe(false);
   });
 });

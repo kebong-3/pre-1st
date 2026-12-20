@@ -805,11 +805,18 @@ const MORE_CLOUDS: [number, number, number][] = [
 
 function Clouds({ reduce, weather }: { reduce: boolean; weather: Weather }) {
   const g = useRef<THREE.Group>(null);
-  useFrame((_, dt) => {
-    if (!g.current || reduce) return;
+  useFrame(({ camera }, dt) => {
+    if (!g.current) return;
     g.current.children.forEach((c, i) => {
-      c.position.x += dt * (0.4 + i * 0.1);
-      if (c.position.x > 45) c.position.x = -45;
+      if (!reduce) {
+        c.position.x += dt * (0.4 + i * 0.1);
+        if (c.position.x > 45) c.position.x = -45;
+      }
+      // 카메라가 구름 속으로 들어가지 않게: 가까워지면 작아지며 사라진다
+      const d = c.position.distanceTo(camera.position);
+      const s = Math.min(1, Math.max(0, (d - 5) / 5));
+      c.scale.setScalar(s);
+      c.visible = s > 0.02;
     });
   });
   return (
