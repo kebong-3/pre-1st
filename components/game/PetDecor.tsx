@@ -1,10 +1,13 @@
 "use client";
 
-import type { BgKind, GlassesKind, NeckKind, PetLook } from "@/lib/decor";
+import type { BgKind, GlassesKind, HatShape, NeckKind, PetLook } from "@/lib/decor";
 import type { Stage } from "@/lib/pet";
 import type { Paint } from "./Pet";
 
 /* ---------------- 모자 ---------------- */
+
+/** 키가 커서 새싹을 가리는 모자 */
+export const TALL_HATS: HatShape[] = ["party", "chef", "nightcap"];
 
 export function HatLayer({ look, stage, paint, goldFill }: { look?: PetLook; stage: Stage; paint: Paint; goldFill: string }) {
   const { flat, sil } = paint;
@@ -90,6 +93,66 @@ export function HatLayer({ look, stage, paint, goldFill }: { look?: PetLook; sta
           {!sil && <path d="M62 96 Q120 106 178 96" stroke="#E0B85C" strokeWidth="2" fill="none" />}
         </g>
       );
+    case "detective":
+      // 탐정 모자: 체크무늬 둥근 모자 + 앞뒤 챙 + 꼭대기 리본
+      return (
+        <g>
+          <path d="M70 94 C70 50 170 50 170 94Z" fill={flat(top ?? "#B07A4F")} />
+          {!sil && (
+            <g stroke={rim} strokeOpacity="0.55" strokeWidth="3" fill="none">
+              <path d="M96 60 Q92 78 92 94" />
+              <path d="M120 54 L120 94" />
+              <path d="M144 60 Q148 78 148 94" />
+              <path d="M76 76 Q120 66 164 76" />
+            </g>
+          )}
+          <path d="M78 92 Q120 112 162 92 Q120 100 78 92Z" fill={flat(rim)} />
+          <path d="M68 90 Q60 96 58 104 Q66 100 74 96Z" fill={flat(rim)} />
+          <path d="M172 90 Q180 96 182 104 Q174 100 166 96Z" fill={flat(rim)} />
+          <g transform="translate(120 54)">
+            <ellipse cx="-8" cy="0" rx="8" ry="5" fill={flat(rim)} />
+            <ellipse cx="8" cy="0" rx="8" ry="5" fill={flat(rim)} />
+            <circle r="3.5" fill={flat(top ?? "#B07A4F")} />
+          </g>
+          {!sil && <ellipse cx="96" cy="68" rx="10" ry="5" fill="#fff" opacity="0.35" transform="rotate(-18 96 68)" />}
+        </g>
+      );
+    case "chef":
+      // 요리사 모자: 띠 + 몽실몽실 세 덩이
+      return (
+        <g>
+          <circle cx="94" cy="62" r="22" fill={flat("#ffffff")} stroke={sil ? "none" : "#DDD5EA"} strokeWidth="2" />
+          <circle cx="146" cy="62" r="22" fill={flat("#ffffff")} stroke={sil ? "none" : "#DDD5EA"} strokeWidth="2" />
+          <circle cx="120" cy="46" r="27" fill={flat("#ffffff")} stroke={sil ? "none" : "#DDD5EA"} strokeWidth="2" />
+          <rect x="80" y="70" width="80" height="26" rx="6" fill={flat("#ffffff")} stroke={sil ? "none" : "#DDD5EA"} strokeWidth="2" />
+          {!sil && <path d="M84 84 L156 84" stroke="#F2E9FB" strokeWidth="3" />}
+        </g>
+      );
+    case "nurse":
+      // 보건실 모자: 작은 흰 모자 + 하트
+      return (
+        <g>
+          <path d="M78 94 L88 62 Q120 54 152 62 L162 94 Q120 86 78 94Z" fill={flat("#ffffff")} stroke={sil ? "none" : "#DDD5EA"} strokeWidth="2" strokeLinejoin="round" />
+          <path transform="translate(120 74) scale(0.9)" d="M0 9 C-14 -1 -10 -13 0 -5 C10 -13 14 -1 0 9Z" fill={flat(rim)} />
+        </g>
+      );
+    case "nightcap":
+      // 잠꼬깔: 옆으로 축 늘어진 고깔 + 털 방울
+      return (
+        <g>
+          <path d="M72 94 C74 46 146 26 184 70 C190 80 192 92 188 100 C176 80 156 74 166 94Z" fill={flat(top ?? "#5C7CFA")} strokeLinejoin="round" />
+          {!sil && (
+            <g fill="#fff" opacity="0.8">
+              <circle cx="100" cy="66" r="3" />
+              <circle cx="132" cy="52" r="2.5" />
+              <circle cx="158" cy="62" r="2.5" />
+              <circle cx="118" cy="80" r="2" />
+            </g>
+          )}
+          <path d="M66 94 Q120 82 172 94 L172 104 Q120 92 66 104Z" fill={flat("#ffffff")} />
+          <circle cx="188" cy="104" r="10" fill={flat(rim)} />
+        </g>
+      );
     case "crown":
       return (
         <g>
@@ -121,7 +184,7 @@ export function HatLayer({ look, stage, paint, goldFill }: { look?: PetLook; sta
 /** 머리 꼭대기를 덮는 모자인지(덮으면 고양이·곰 귀를 옆으로 비킨다) */
 export function hatCoversHead(look: PetLook | undefined, stage: Stage): boolean {
   const shape = look?.hat?.shape ?? (stage >= 3 ? "cap" : undefined);
-  return shape === "cap" || shape === "beanie" || shape === "straw" || shape === "crown";
+  return shape === "cap" || shape === "beanie" || shape === "straw" || shape === "crown" || shape === "detective" || shape === "chef" || shape === "nurse" || shape === "nightcap";
 }
 
 /** 새싹이 돋는 높이 */
@@ -130,6 +193,7 @@ export function sproutBase(look: PetLook | undefined, stage: Stage): number {
   if (shape === "cap" || shape === "straw") return 60;
   if (shape === "beanie") return 60;
   if (shape === "crown") return 58;
+  if (shape === "detective" || shape === "nurse") return 56;
   return 76;
 }
 

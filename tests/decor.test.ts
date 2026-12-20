@@ -9,9 +9,9 @@ const st = () => useAppStore.getState();
 beforeEach(() => st().resetAll());
 
 describe("꾸미기 구성", () => {
-  it("모자 10·안경 3·목 3·가방 5·이름표 8·배경 4, id 겹침 없음", () => {
+  it("모자 19(꼬깔이 선물 9 포함)·안경 3·목 3·가방 5·이름표 8·배경 4, id 겹침 없음", () => {
     const count = (p: string) => DECOR.filter((d) => d.part === p).length;
-    expect([count("hat"), count("glasses"), count("neck"), count("bag"), count("sticker"), count("bg")]).toEqual([10, 3, 3, 5, 8, 4]);
+    expect([count("hat"), count("glasses"), count("neck"), count("bag"), count("sticker"), count("bg")]).toEqual([19, 3, 3, 5, 8, 4]);
     expect(new Set(DECOR.map((d) => d.id)).size).toBe(DECOR.length);
   });
   it("칸마다 그 칸의 모양 값이 있다", () => {
@@ -30,7 +30,7 @@ describe("꾸미기 구성", () => {
   });
   it("알일 때는 아무것도 없고, 조건을 채우면 얻는다", () => {
     expect(DECOR.filter((d) => isEarned(d, zero))).toHaveLength(0);
-    const all: DecorSnapshot = { stage: 4, books: 9, radio: 9, days: 9, schoolBadges: 9, stars: 999, checkins: 99 };
+    const all: DecorSnapshot = { stage: 4, books: 9, radio: 9, days: 9, schoolBadges: 9, stars: 999, checkins: 99, tales: ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9"] };
     expect(DECOR.every((d) => isEarned(d, all))).toBe(true);
   });
   it("안내 문구에 조사가 맞게 붙는다", () => {

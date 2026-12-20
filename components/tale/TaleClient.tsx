@@ -15,6 +15,8 @@ import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
 import { useSchoolHat, useTalePos } from "@/components/village/taleState";
 import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
 import { castLook, CHARACTERS } from "@/lib/cast";
+import { lookOf, taleHat } from "@/lib/decor";
+import { eul } from "@/lib/josa";
 import { minigameById } from "@/lib/content";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
@@ -131,6 +133,7 @@ export default function TaleClient({ id }: { id: string }) {
             <Speakable text={chapter.change} className="text-xl leading-relaxed text-slate-700" />
           </Card>
           {view.first && <p className="font-display text-lg text-amber-600">⭐ 별 하나와 경험치를 받았어!</p>}
+          <HatGift taleId={chapter.id} />
           {chapter.id === FINALE_ID && (
             <BigButton href="/ending" color="bg-gradient-to-b from-amber-300 to-orange-400 text-white" className="w-full max-w-sm">
               🎬 엔딩 보기
@@ -158,6 +161,35 @@ export default function TaleClient({ id }: { id: string }) {
         <Beat key={plan.beats[i].kind === "mini" ? `m${i}` : "stage"} beats={plan.beats} i={i} stage={chapter.stage} onNext={() => next(plan, i)} nextLabel={nextLabel} />
       </div>
     </GameShell>
+  );
+}
+
+/** 장을 끝내면 꼬깔이가 주는 모자: 바로 씌워 볼 수 있다 */
+function HatGift({ taleId }: { taleId: string }) {
+  const hat = taleHat(taleId);
+  const pet = useAppStore((s) => s.pet);
+  const xp = useAppStore((s) => s.xp);
+  const worn = useAppStore((s) => s.outfit.hat);
+  const setOutfit = useAppStore((s) => s.setOutfit);
+  if (!hat || !pet) return null;
+  const on = worn === hat.id;
+  return (
+    <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.4, type: "spring" }} className="flex w-full max-w-md items-center gap-3 rounded-3xl bg-white p-3 shadow-lg ring-4 ring-pink-200">
+      <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={lookOf({ hat: hat.id })} size={88} mood="cheer" />
+      <div className="flex flex-1 flex-col items-start gap-2 text-left">
+        <Speakable text={`꼬깔이가 ${eul(hat.label)} 선물했어!`} className="font-display text-lg text-violet-700" />
+        <button
+          type="button"
+          onClick={() => {
+            setOutfit("hat", on ? null : hat.id);
+            playSfx("pop");
+          }}
+          className="font-display min-h-14 rounded-2xl bg-violet-100 px-4 text-lg text-violet-700"
+        >
+          {on ? "✅ 쓰고 있어 (벗기)" : `${hat.icon} 지금 씌워 보기`}
+        </button>
+      </div>
+    </motion.div>
   );
 }
 

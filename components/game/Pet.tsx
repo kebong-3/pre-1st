@@ -4,7 +4,7 @@ import { useId } from "react";
 import type { BagKind, PetLook } from "@/lib/decor";
 import { PALETTES, type Palette, type PetColor, type Stage } from "@/lib/pet";
 import type { Species } from "@/lib/species";
-import { Accessories, Backdrop, HatLayer, hatCoversHead, sproutBase } from "./PetDecor";
+import { Accessories, Backdrop, HatLayer, hatCoversHead, sproutBase, TALL_HATS } from "./PetDecor";
 
 export type PetMood =
   | "idle"
@@ -283,7 +283,7 @@ export default function Pet({
             {hasHat && <HatLayer look={look} stage={stage} paint={paint} goldFill={fill("hat")} />}
 
             {/* 새싹 */}
-            {stage >= 2 && !(hasHat && look?.hat?.shape === "party") && <Sprout y={sproutBase(look, stage)} paint={paint} leaf={fill("leaf")} />}
+            {stage >= 2 && !(hasHat && look?.hat?.shape && TALL_HATS.includes(look.hat.shape)) && <Sprout y={sproutBase(look, stage)} paint={paint} leaf={fill("leaf")} />}
 
             {/* 잠: Zz */}
             {!silhouette && mood === "sleeping" && (

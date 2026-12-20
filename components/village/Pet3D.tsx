@@ -90,7 +90,7 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
 
   const hasHat = Boolean(look?.hat) || stage >= 3;
   const hat = look?.hat ?? { shape: "cap" as const, top: "#FFD43B", rim: "#FFB000" };
-  const covers = hasHat && ["cap", "beanie", "straw", "crown", undefined].includes(hat.shape);
+  const covers = hasHat && ["cap", "beanie", "straw", "crown", "detective", "chef", "nurse", "nightcap", undefined].includes(hat.shape);
   const hasBag = Boolean(look?.bag) || stage >= 3;
   const headTop = 1.14;
 
@@ -297,7 +297,7 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
         {hasHat && <Hat3D hat={hat} stage={stage} y={headTop - 0.14} />}
 
         {/* 새싹 */}
-        {stage >= 2 && !(hasHat && hat.shape === "party") && (
+        {stage >= 2 && !(hasHat && (hat.shape === "party" || hat.shape === "chef" || hat.shape === "nightcap")) && (
           <group position={[0, covers ? headTop + (hat.shape === "straw" ? 0.3 : 0.32) : headTop - 0.02, 0]}>
             <mesh position={[0, 0.1, 0]}>
               <cylinderGeometry args={[0.02, 0.025, 0.2, 6]} />
@@ -763,6 +763,89 @@ function Hat3D({ hat, stage, y }: { hat: NonNullable<PetLook["hat"]>; stage: Sta
           <mesh position={[0, 0, 0.32]}>
             <sphereGeometry args={[0.05, 10, 8]} />
             <Toon color="#FF6B8B" />
+          </mesh>
+        </group>
+      );
+    case "detective": {
+      // 탐정 모자: 체크무늬 둥근 모자 + 앞뒤 챙 + 꼭대기 리본
+      const rim = hat.rim ?? "#7A4E2D";
+      return (
+        <group position={[0, y, 0]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.44, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <Toon color={top ?? "#B07A4F"} />
+          </mesh>
+          {[0.6, -0.6].map((a, i) => (
+            <mesh key={i} position={[0, 0.02, i === 0 ? 0.4 : -0.4]} rotation={[a * 0.4, 0, 0]} scale={[1, 0.25, 0.7]}>
+              <sphereGeometry args={[0.22, 16, 8]} />
+              <Toon color={rim} />
+            </mesh>
+          ))}
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[s * 0.07, 0.45, 0]} scale={[1, 0.6, 0.6]}>
+              <sphereGeometry args={[0.07, 10, 8]} />
+              <Toon color={rim} />
+            </mesh>
+          ))}
+        </group>
+      );
+    }
+    case "chef":
+      // 요리사 모자: 흰 띠 + 몽실몽실
+      return (
+        <group position={[0, y + 0.06, 0]}>
+          <mesh castShadow position={[0, 0.06, 0]}>
+            <cylinderGeometry args={[0.36, 0.38, 0.2, 24]} />
+            <Toon color="#ffffff" />
+          </mesh>
+          {[
+            [0, 0.36, 0, 0.3],
+            [-0.2, 0.28, 0.05, 0.22],
+            [0.2, 0.28, 0.05, 0.22],
+            [0, 0.28, -0.2, 0.22],
+          ].map(([x, yy, z, r], i) => (
+            <mesh key={i} castShadow position={[x, yy, z]}>
+              <sphereGeometry args={[r, 16, 12]} />
+              <Toon color="#ffffff" />
+            </mesh>
+          ))}
+        </group>
+      );
+    case "nurse":
+      // 보건실 모자: 작은 흰 모자 + 앞의 분홍 하트
+      return (
+        <group position={[0, y + 0.04, 0]}>
+          <mesh castShadow position={[0, 0.08, 0]}>
+            <cylinderGeometry args={[0.3, 0.4, 0.22, 24]} />
+            <Toon color="#ffffff" />
+          </mesh>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[s * 0.035, 0.1, 0.36]} rotation={[0, 0, s * 0.6]} scale={[1, 1.4, 0.5]}>
+              <sphereGeometry args={[0.045, 10, 8]} />
+              <Toon color={hat.rim ?? "#FF6B8B"} />
+            </mesh>
+          ))}
+        </group>
+      );
+    case "nightcap":
+      // 잠꼬깔: 옆으로 축 늘어진 고깔 + 털 방울
+      return (
+        <group position={[0, y + 0.06, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.4, 0.07, 8, 28]} />
+            <Toon color="#ffffff" />
+          </mesh>
+          <mesh castShadow position={[0.08, 0.24, 0]} rotation={[0, 0, -0.5]}>
+            <coneGeometry args={[0.38, 0.6, 20]} />
+            <Toon color={top ?? "#5C7CFA"} />
+          </mesh>
+          <mesh castShadow position={[0.4, 0.3, 0]} rotation={[0, 0, -1.6]}>
+            <coneGeometry args={[0.12, 0.3, 12]} />
+            <Toon color={top ?? "#5C7CFA"} />
+          </mesh>
+          <mesh position={[0.56, 0.24, 0]}>
+            <sphereGeometry args={[0.1, 12, 10]} />
+            <Toon color={hat.rim ?? "#FFD43B"} />
           </mesh>
         </group>
       );

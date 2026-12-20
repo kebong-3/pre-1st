@@ -1,8 +1,9 @@
 import { CATEGORY_ORDER, scenarios } from "./content";
 import { matchesConditions } from "./conditions";
-import { euro, iGa } from "./josa";
+import { eul, euro, iGa } from "./josa";
 import { STAGES, type PetColor, type Stage } from "./pet";
 import type { OptionProfile } from "./schema";
+import { TALE_BY_ID } from "./tale";
 
 /**
  * 펫 꾸미기: 모자 색 3, 가방 무늬 3, 이름표 스티커 6.
@@ -10,9 +11,9 @@ import type { OptionProfile } from "./schema";
  */
 export type DecorPart = "hat" | "glasses" | "neck" | "bag" | "sticker" | "bg";
 
-export type Need = { stage?: Stage; books?: number; radio?: number; days?: number; schoolBadges?: number; stars?: number; checkins?: number };
+export type Need = { stage?: Stage; books?: number; radio?: number; days?: number; schoolBadges?: number; stars?: number; checkins?: number; /** 이 이야기 장을 끝내면(꼬깔이의 모자 선물) */ tale?: string };
 
-export type HatShape = "cap" | "beanie" | "flower" | "ribbon" | "straw" | "crown" | "party" | "antlers";
+export type HatShape = "cap" | "beanie" | "flower" | "ribbon" | "straw" | "crown" | "party" | "antlers" | "detective" | "chef" | "nurse" | "nightcap";
 export type HatLook = { shape?: HatShape; top?: string; rim?: string };
 export type BagKind = "dots" | "stripes" | "stars" | "hearts" | "rainbow";
 export type GlassesKind = "round" | "star" | "heart";
@@ -46,6 +47,16 @@ export const DECOR: DecorItem[] = [
   { id: "hat-crown", part: "hat", label: "반짝 왕관", icon: "👑", need: { stage: 4 }, hat: { shape: "crown" } },
   { id: "hat-party", part: "hat", label: "꼬깔모자", icon: "🎉", need: { checkins: 2 }, hat: { shape: "party", top: "#FF8FB1", rim: "#FFD43B" } },
   { id: "hat-antlers", part: "hat", label: "루돌프 머리띠", icon: "🦌", need: { stars: 15 }, hat: { shape: "antlers" } },
+  // 꼬깔이의 모자 선물: 이야기 한 장을 끝낼 때마다 하나
+  { id: "hat-k-detective", part: "hat", label: "탐정 모자", icon: "🔍", need: { tale: "t1" }, hat: { shape: "detective", top: "#B07A4F", rim: "#7A4E2D" } },
+  { id: "hat-k-chef", part: "hat", label: "요리사 모자", icon: "🥣", need: { tale: "t2" }, hat: { shape: "chef" } },
+  { id: "hat-k-hug", part: "hat", label: "화해 꼬깔", icon: "🤝", need: { tale: "t3" }, hat: { shape: "party", top: "#FF6B8B", rim: "#FFFFFF" } },
+  { id: "hat-k-nurse", part: "hat", label: "보건실 모자", icon: "🩹", need: { tale: "t4" }, hat: { shape: "nurse", rim: "#FF6B8B" } },
+  { id: "hat-k-seol", part: "hat", label: "설빔 꼬깔", icon: "🧧", need: { tale: "t5" }, hat: { shape: "party", top: "#E64980", rim: "#FFD43B" } },
+  { id: "hat-k-mail", part: "hat", label: "우체부 모자", icon: "💌", need: { tale: "t6" }, hat: { top: "#F03E3E", rim: "#C92A2A" } },
+  { id: "hat-k-yarn", part: "hat", label: "빨간 실 털모자", icon: "🧶", need: { tale: "t7" }, hat: { shape: "beanie", top: "#E03131", rim: "#FFC9C9" } },
+  { id: "hat-k-night", part: "hat", label: "잠꼬깔", icon: "🌙", need: { tale: "t8" }, hat: { shape: "nightcap", top: "#5C7CFA", rim: "#FFD43B" } },
+  { id: "hat-k-school", part: "hat", label: "1학년 꼬깔", icon: "🎓", need: { tale: "t9" }, hat: { shape: "party", top: "#4C6EF5", rim: "#FFD43B" } },
   // 안경
   { id: "gl-round", part: "glasses", label: "동그란 안경", icon: "👓", need: { stars: 3 }, glasses: "round" },
   { id: "gl-star", part: "glasses", label: "별 안경", icon: "🌟", need: { radio: 2 }, glasses: "star" },
@@ -99,7 +110,12 @@ export const PARTS: { part: DecorPart; label: string; emoji: string }[] = [
   { part: "bg", label: "배경", emoji: "🖼️" },
 ];
 
-export type DecorSnapshot = { stage: Stage; books: number; radio: number; days: number; schoolBadges: number; stars: number; checkins: number };
+export type DecorSnapshot = { stage: Stage; books: number; radio: number; days: number; schoolBadges: number; stars: number; checkins: number; /** 끝낸 이야기 장 */ tales?: string[] };
+
+/** 이 이야기 장을 끝내면 꼬깔이가 주는 모자 */
+export function taleHat(taleId: string): DecorItem | undefined {
+  return DECOR.find((d) => d.need.tale === taleId);
+}
 
 export function meetsNeed(n: Need, s: DecorSnapshot): boolean {
   return (
@@ -109,7 +125,8 @@ export function meetsNeed(n: Need, s: DecorSnapshot): boolean {
     (n.days === undefined || s.days >= n.days) &&
     (n.schoolBadges === undefined || s.schoolBadges >= n.schoolBadges) &&
     (n.stars === undefined || s.stars >= n.stars) &&
-    (n.checkins === undefined || s.checkins >= n.checkins)
+    (n.checkins === undefined || s.checkins >= n.checkins) &&
+    (n.tale === undefined || (s.tales ?? []).includes(n.tale))
   );
 }
 
@@ -130,6 +147,10 @@ export function needText(n: Need, petName: string): string {
   if (n.days) return n.days > 1 ? `1학년의 하루를 ${n.days}번 끝까지 하면 받을 수 있어.` : "1학년의 하루를 한 번 끝까지 하면 받을 수 있어.";
   if (n.schoolBadges) return n.schoolBadges > 1 ? `학교 탐험에서 장소 배지를 ${n.schoolBadges}개 받으면 받을 수 있어.` : "학교 탐험에서 장소 배지를 하나 받으면 받을 수 있어.";
   if (n.stars) return `별을 ${n.stars}개 모으면 받을 수 있어.`;
+  if (n.tale) {
+    const t = TALE_BY_ID.get(n.tale);
+    return t ? `이야기 「${t.title}」${eul(t.title).slice(t.title.length)} 끝까지 하면 꼬깔이에게 받을 수 있어.` : "이야기를 끝까지 하면 꼬깔이에게 받을 수 있어.";
+  }
   if (n.checkins) return n.checkins > 1 ? `홈에서 오늘 기분을 ${n.checkins}번 골라 주면 받을 수 있어.` : "홈에서 오늘 기분을 한 번 골라 주면 받을 수 있어.";
   return "곧 받을 수 있어.";
 }
