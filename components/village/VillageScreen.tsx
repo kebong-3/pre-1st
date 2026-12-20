@@ -23,6 +23,7 @@ import RegionBanner from "./RegionBanner";
 import { ALL_REGIONS } from "@/lib/regions";
 import { VillageMenu, VillageTopBar } from "./VillageMenu";
 import CinemaOverlay from "./CinemaOverlay";
+import TreasureCard from "./TreasureCard";
 import { useCinema } from "./cinema";
 import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
@@ -255,6 +256,7 @@ export default function VillageScreen() {
       )}
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <CinemaOverlay />
+      <TreasureCard />
       <VillageMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       <StoryDialog />
       <QuestToastView />

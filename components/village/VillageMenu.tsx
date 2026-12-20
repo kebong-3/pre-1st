@@ -12,6 +12,7 @@ import { SpeakButton } from "@/components/ui";
 import { STAGES, stageProgress } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { TREASURE_TOTAL, TREASURES } from "@/lib/treasure";
 import Basket from "./Basket";
 import ErrandChip, { useErrandReady } from "./ErrandChip";
 import MusicToggle from "./MusicToggle";
@@ -62,7 +63,7 @@ export function VillageTopBar({ onMenu }: { onMenu: () => void }) {
 const SAY: Record<Page, string> = {
   root: "무엇을 할까?",
   book: "수첩이랑 도감을 볼 수 있어.",
-  bag: "내 가방이야. 모은 것과 오늘의 부탁이 있어.",
+  bag: "내 가방이야. 찾은 보물과 오늘의 부탁이 있어.",
 };
 
 /** 큰 메뉴 단추(링크 또는 다음 칸) */
@@ -119,6 +120,29 @@ function Growth() {
   );
 }
 
+/** 가방 속 숨은 보물(입학 준비물): 찾은 것은 그림, 아직 못 찾은 것은 ❔ */
+function TreasureShelf() {
+  const found = useAppStore((s) => s.treasures);
+  const n = TREASURES.filter((t) => found.includes(t.id)).length;
+  const label = `숨은 보물 ${n}개 찾았어. 모두 ${TREASURE_TOTAL}개. ${TREASURES.filter((t) => found.includes(t.id))
+    .map((t) => t.name)
+    .join(", ")}`;
+  return (
+    <div className="rounded-2xl bg-amber-50/90 px-3 py-2" role="img" aria-label={label}>
+      <p className="font-display text-base text-orange-600" aria-hidden>
+        🎁 숨은 보물 {n} / {TREASURE_TOTAL} {n < TREASURE_TOTAL ? "· 마을 구석구석 반짝이는 별을 찾아봐!" : "· 다 찾았어!"}
+      </p>
+      <p className="mt-1 flex flex-wrap gap-1 text-2xl" aria-hidden>
+        {TREASURES.map((t) => (
+          <span key={t.id} className={found.includes(t.id) ? "" : "opacity-40 grayscale"}>
+            {found.includes(t.id) ? t.emoji : "❔"}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
 export function VillageMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [page, setPage] = useState<Page>("root");
   const reduce = useReducedMotion();
@@ -152,6 +176,7 @@ export function VillageMenu({ open, onClose }: { open: boolean; onClose: () => v
   else
     body = (
       <div className="flex flex-col gap-2">
+        <TreasureShelf />
         <div className="flex flex-wrap justify-center gap-2" onClick={close}>
           <Basket />
           <ErrandChip />

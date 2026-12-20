@@ -49,6 +49,7 @@ import Christmas from "./Christmas";
 import TaleWorld from "./TaleWorld";
 import DreamIsle from "./DreamIsle";
 import RegionSigns from "./RegionSigns";
+import Treasures from "./Treasures";
 import { SHOTS, useCinema } from "./cinema";
 import Ant from "./Ant";
 import Ocean from "./Ocean";
@@ -138,6 +139,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       {SEASON === "winter" && <Sparkles reduce={reduce} />}
       <Telescope reduce={reduce} />
       <RegionSigns />
+      <Treasures reduce={reduce} />
       <Mailbox reduce={reduce} />
       <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
