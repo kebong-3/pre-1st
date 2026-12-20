@@ -321,6 +321,37 @@ export const PAW_TRAIL: Vec2[] = Array.from({ length: 11 }, (_, i) => {
 });
 
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
+/**
+ * 꿈 숲 섬(2부가 끝나면 무지개 다리가 놓인다): 마을 동쪽 바다 위 작은 섬.
+ * 다리가 놓이기 전에는 바다 건너 보이기만 한다(걸어갈 수 없음).
+ */
+export const DREAM = { pos: [41, -0.5] as Vec2, r: 7.5 };
+export const DREAM_BRIDGE = { z: DREAM.pos[1], x0: 29.2, x1: DREAM.pos[0] - DREAM.r + 1.4, half: 0.95 };
+/** 꿈 숲 놀이 소품 자리 */
+export const DREAM_PLAY = {
+  tree: [43.4, -3.2] as Vec2,
+  swing: [38.6, 3.4] as Vec2,
+  sand: [44.2, 2.6] as Vec2,
+  gate: [DREAM.pos[0] - DREAM.r + 1.2, DREAM.pos[1]] as Vec2,
+};
+export const DREAM_STAND: Vec2 = [37.4, -0.5];
+/** 2부가 끝나면 꼬깔이가 여기서 파티를 연다 */
+export const KKOKKAL_PARTY: Vec2 = [39.2, -2.6];
+let dreamOpen = false;
+/** 다리를 놓거나 거둔다(길찾기 지도도 다시 만든다) */
+export function setDreamOpen(v: boolean) {
+  if (v === dreamOpen) return;
+  dreamOpen = v;
+  grid = null;
+}
+export const isDreamOpen = () => dreamOpen;
+/** 꿈 숲 섬·무지개 다리 위(걸을 수 있는 곳)인지 */
+export function onDream(x: number, z: number): boolean {
+  if (!dreamOpen) return false;
+  if (Math.hypot(x - DREAM.pos[0], z - DREAM.pos[1]) < DREAM.r - 1.2) return true;
+  return x > DREAM_BRIDGE.x0 - 1 && x < DREAM_BRIDGE.x1 + 1 && Math.abs(z - DREAM_BRIDGE.z) < DREAM_BRIDGE.half - 0.35;
+}
+
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
   { pos: PLAY.xylo, r: 2.6 },
@@ -363,7 +394,7 @@ const FENCE_R = 0.2;
 
 /** 건물·시냇물·분수·나무·연못·울타리만 본 충돌(풍경을 놓을 자리 고르기용) */
 function baseBlocked(x: number, z: number, pad = PLAYER_R): boolean {
-  if (Math.hypot(x, z) > ISLAND_R - 1.2 && !onPier(x, z)) return true;
+  if (Math.hypot(x, z) > ISLAND_R - 1.2 && !onPier(x, z) && !onDream(x, z)) return true;
   if (z > RIVER.z0 - pad && z < RIVER.z1 + pad && (x < RIVER.bridge[0] + pad || x > RIVER.bridge[1] - pad)) return true;
   if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < FOUNTAIN.r + pad) return true;
   if (Math.hypot(x - POND.pos[0], z - POND.pos[1]) < POND.r + pad) return true;
@@ -406,6 +437,13 @@ function makeScenery(): Obstacle[] {
     play("xmas-tree", XMAS_TREE, 1.1),
     play("cottage", COTTAGE, 1.9),
     play("snow-mound", SNOW_MOUND, 0.7),
+    // 꿈 숲 섬: 나무집 둥치·그네 기둥·모래 놀이터 테두리
+    play("dream-tree", DREAM_PLAY.tree, 1.2),
+    play("dream-swing-l", [DREAM_PLAY.swing[0] - 1.5, DREAM_PLAY.swing[1]], 0.3),
+    play("dream-swing-r", [DREAM_PLAY.swing[0] + 1.5, DREAM_PLAY.swing[1]], 0.3),
+    play("dream-sand", DREAM_PLAY.sand, 0.9),
+    play("dream-gate-l", [DREAM_PLAY.gate[0], DREAM_PLAY.gate[1] - 1.5], 0.2),
+    play("dream-gate-r", [DREAM_PLAY.gate[0], DREAM_PLAY.gate[1] + 1.5], 0.2),
   ];
   const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });
@@ -461,6 +499,9 @@ export function groundY([x, z]: Vec2): number {
     return 0.18 + Math.sin(t * Math.PI) * 0.25;
   }
   if (x > PIER.x0 && x < PIER.x1 && z > PIER.z0 && z < PIER.z1) return 0.32;
+  // 무지개 다리: 살짝 둥글게
+  const { x0, x1 } = DREAM_BRIDGE;
+  if (dreamOpen && x > x0 - 0.6 && x < x1 + 0.6 && Math.abs(z - DREAM_BRIDGE.z) < DREAM_BRIDGE.half + 0.2) return 0.28 + Math.sin(((x - x0 + 0.6) / (x1 - x0 + 1.2)) * Math.PI) * 0.35;
   return 0;
 }
 
@@ -514,7 +555,8 @@ export function buildingAtDoor(p: Vec2): Building | null {
 
 const CELL = 0.5;
 const MIN = -ISLAND_R - 4;
-const N = Math.ceil((2 * (ISLAND_R + 4)) / CELL);
+// 동쪽 꿈 숲 섬까지 덮는다
+const N = Math.ceil((DREAM.pos[0] + DREAM.r + 1 - MIN) / CELL);
 let grid: Uint8Array | null = null;
 
 function blockedGrid(): Uint8Array {

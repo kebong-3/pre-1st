@@ -46,7 +46,7 @@ import { labelTexture, Toon } from "./toon";
 
 /* ---------- 공통 ---------- */
 
-function tapper(fn: () => void) {
+export function tapper(fn: () => void) {
   return (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 12) return;
     e.stopPropagation();
@@ -66,7 +66,7 @@ function goThen(stand: Vec2, fn: () => void, near = 0.5) {
     });
 }
 
-function HitArea({ pos = [0, 0, 0], r = 1, h = 2, onTap }: { pos?: [number, number, number]; r?: number; h?: number; onTap: (e: ThreeEvent<MouseEvent>) => void }) {
+export function HitArea({ pos = [0, 0, 0], r = 1, h = 2, onTap }: { pos?: [number, number, number]; r?: number; h?: number; onTap: (e: ThreeEvent<MouseEvent>) => void }) {
   return (
     <mesh position={pos} onClick={onTap}>
       <cylinderGeometry args={[r, r, h, 12]} />
@@ -75,24 +75,28 @@ function HitArea({ pos = [0, 0, 0], r = 1, h = 2, onTap }: { pos?: [number, numb
   );
 }
 
-function startAct(kind: ActKind) {
+export function startAct(kind: ActKind, after?: () => void) {
   const stand = PLAY_STAND[kind];
   playSfx("tick");
   goThen(stand, () => {
     if (player.act) return;
     player.act = { kind, start: performance.now(), dur: ACT_MS[kind], exit: stand };
     if (kind === "swing") useAppStore.getState().errandDid("swing");
-    playSfx(kind === "bounce" ? "boing" : "whoosh");
+    playSfx(kind === "bounce" ? "boing" : kind === "sand" ? "tick" : "whoosh");
     if (kind === "bounce") for (let i = 1; i < 5; i++) setTimeout(() => playSfx(i === 4 ? "jump" : "boing"), (ACT_MS.bounce / 5) * i);
     if (kind === "slide") setTimeout(() => playSfx("whoosh"), ACT_MS.slide * 0.5);
-    setTimeout(() => speak(PLAY_LINE[kind]), 400);
+    if (kind === "tree") setTimeout(() => playSfx("whoosh"), ACT_MS.tree * 0.5);
+    if (after) after();
+    else setTimeout(() => speak(PLAY_LINE[kind]), 400);
   });
 }
 
-const ACT_TAPS: Record<ActKind, (e: ThreeEvent<MouseEvent>) => void> = {
+export const ACT_TAPS: Record<Exclude<ActKind, "sand">, (e: ThreeEvent<MouseEvent>) => void> = {
   swing: tapper(() => startAct("swing")),
   slide: tapper(() => startAct("slide")),
   bounce: tapper(() => startAct("bounce")),
+  tree: tapper(() => startAct("tree")),
+  bigswing: tapper(() => startAct("bigswing")),
 };
 
 let heartTex: THREE.CanvasTexture | null = null;

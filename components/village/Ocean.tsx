@@ -7,7 +7,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { ISLAND_R } from "@/lib/village";
+import { DREAM, ISLAND_R } from "@/lib/village";
 
 type OceanLook = { shallow: string; deep: string; foam: string; glint: string };
 const LOOK: Record<"day" | "night", OceanLook> = {
@@ -25,6 +25,7 @@ function oceanMaterial() {
       {
         uTime: { value: 0 },
         uR: { value: ISLAND_R },
+        uIsle: { value: new THREE.Vector3(DREAM.pos[0], DREAM.pos[1], DREAM.r) },
         uShallow: { value: new THREE.Color() },
         uDeep: { value: new THREE.Color() },
         uFoam: { value: new THREE.Color() },
@@ -49,7 +50,7 @@ function oceanMaterial() {
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime; uniform float uR;
+      uniform float uTime; uniform float uR; uniform vec3 uIsle;
       uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uFoam; uniform vec3 uGlint;
       varying vec2 vXZ;
       varying float vH;
@@ -61,8 +62,11 @@ function oceanMaterial() {
       }
       void main() {
         float r = length(vXZ);
-        float d = r - uR;
-        float ang = atan(vXZ.y, vXZ.x);
+        // 큰 섬과 꿈 숲 섬 중 가까운 물가 기준
+        vec2 rel = vXZ - uIsle.xy;
+        float dIsle = length(rel) - uIsle.z;
+        float d = min(r - uR, dIsle);
+        float ang = dIsle < r - uR ? atan(rel.y, rel.x) : atan(vXZ.y, vXZ.x);
         // 얕은 물 → 깊은 물
         vec3 col = mix(uShallow, uDeep, smoothstep(0.5, 22.0, d));
         // 물결 꼭대기는 살짝 밝게

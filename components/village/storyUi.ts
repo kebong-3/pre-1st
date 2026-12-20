@@ -11,6 +11,14 @@ import { useAppStore } from "@/lib/store";
 import { sceneAfter, taleKey } from "@/lib/tale";
 import { talePosNow } from "./taleState";
 
+/** 꿈 숲 섬 파티 중인 꼬깔이 */
+const PARTY_LINES = [
+  "포항항! 꿈 숲 파티에 온 걸 환영해! 무지개 깃발 예쁘지?",
+  "나무집에 올라가 봤어? 무지개 굴 미끄럼틀이 빙글빙글 돌아!",
+  "모래성을 3층까지 쌓으면 깃발을 꽂을 수 있대. 같이 해 볼래?",
+  "큰 그네는 진짜 높이 올라가! 구름을 만질 수 있을 것 같아.",
+];
+
 /** gift: 마지막 줄에서 이 이웃에게 과일 선물 버튼을 보여 준다 · go: 마지막 줄에서 이어지는 이야기로 가는 버튼 */
 export type Talk = { lines: Line[]; key?: string; gift?: CastId; go?: { href: string; label: string } };
 
@@ -93,7 +101,7 @@ export const useStoryUi = create<StoryUi>((set) => ({
         return;
       }
     }
-    const idle = idleOf(id, today);
+    const idle = id === "kkokkal" && st.taleDone.includes("t6") ? PARTY_LINES : idleOf(id, today);
     const line = e.who === id ? doneLine(e) : idle[idleTurn++ % idle.length];
     const lines: Line[] = [{ who: id, text: line }];
     if (s && id !== "popo") lines.push({ who: "ttaeng", text: `지금 할 일: ${s.hint}` });

@@ -19,7 +19,7 @@ import { Hud, TabBar } from "@/components/game/GameShell";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
-import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, findPath, PLACES, type Building, type Place } from "@/lib/village";
+import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, DREAM_STAND, findPath, isDreamOpen, PLACES, type Building, type Place } from "@/lib/village";
 import Basket from "./Basket";
 import ErrandChip from "./ErrandChip";
 import StarSky from "./StarSky";
@@ -304,12 +304,23 @@ const MAP_SPOTS: MapSpot[] = [
       useVillageUi.getState().setNear(null);
     },
   },
+  {
+    id: "dream",
+    emoji: "🌳",
+    label: "꿈 숲 놀이터",
+    go: () => {
+      walkTo(findPath(player.pos, DREAM_STAND));
+      useVillageUi.getState().setNear(null);
+    },
+  },
 ];
 
 function MapSheet({ onClose }: { onClose: () => void }) {
   const [page, setPage] = useState(0);
-  const pages = Math.ceil(MAP_SPOTS.length / PER);
-  const shown = MAP_SPOTS.slice(page * PER, page * PER + PER);
+  // 꿈 숲 놀이터는 무지개 다리가 놓인 뒤에만
+  const spots = isDreamOpen() ? MAP_SPOTS : MAP_SPOTS.filter((s) => s.id !== "dream");
+  const pages = Math.ceil(spots.length / PER);
+  const shown = spots.slice(page * PER, page * PER + PER);
   const say = "어디로 갈까? 고르면 펫이 걸어가.";
   return (
     <div className="absolute inset-0 z-40 grid place-items-end bg-slate-900/30 p-3 pb-[calc(12px+env(safe-area-inset-bottom))]" onClick={onClose}>

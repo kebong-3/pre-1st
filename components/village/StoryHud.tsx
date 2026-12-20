@@ -18,7 +18,7 @@ import { useAppStore } from "@/lib/store";
 import { parseTaleKey, stepIcon, stepTotal, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
 import { finishTaleKey, useTalePos, type TaleAdvance } from "./taleState";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
-import { BUILDING_BY_ID, dist, findPath, reachablePoint, type Vec2 } from "@/lib/village";
+import { BUILDING_BY_ID, dist, DREAM_STAND, findPath, reachablePoint, type Vec2 } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { PROLOGUE_ID } from "./Prologue";
@@ -344,6 +344,35 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   );
 }
 
+const DREAM_TEXT = "꿈 숲 놀이터가 열렸어! 무지개 다리를 건너 나무집·큰 그네·모래성에서 놀자";
+
+/** 2부까지 다 끝낸 뒤: 꿈 숲 놀이터로 가는 안내 줄 */
+function DreamTracker() {
+  const go = () => {
+    playSfx("tick");
+    useVillageUi.getState().markWalked();
+    walkTo(findPath(player.pos, DREAM_STAND));
+  };
+  return (
+    <div className="mx-auto mt-2 max-w-md px-3">
+      <div className="glass flex items-center gap-2 rounded-[24px] p-1.5 shadow ring-2 ring-emerald-200">
+        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-3xl" role="img" aria-label="꿈 숲 놀이터">
+          <span aria-hidden>🌳</span>
+        </span>
+        <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{DREAM_TEXT}</p>
+        <SpeakButton text={DREAM_TEXT} />
+        <button
+          type="button"
+          onClick={go}
+          className="chunky btn-shine font-display grid min-h-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-emerald-300 to-emerald-500 px-3 text-lg text-white [--chunky:#2b8a3e]"
+        >
+          가기 ▶
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function QuestTracker() {
   const chapterDone = useAppStore((s) => s.chapterDone);
   const storyStep = useAppStore((s) => s.storyStep);
@@ -351,10 +380,12 @@ export function QuestTracker() {
   const [open, setOpen] = useState(false);
   const tp = useTalePos();
   const found = useAppStore((st) => st.taleFound);
+  const dream = useAppStore((st) => st.taleDone.includes("t6"));
   const s = pos.step;
 
-  // 1부를 다 했으면 2부 퀘스트 안내
+  // 1부를 다 했으면 2부 퀘스트 안내, 2부도 끝났으면 꿈 숲 놀이터로
   if ((!pos.chapter || !s) && tp) return <TaleTracker tp={tp} found={found} />;
+  if ((!pos.chapter || !s) && dream) return <DreamTracker />;
   if (!pos.chapter || !s) {
     return (
       <div className="mx-auto mt-2 flex max-w-md items-center gap-2 px-3">

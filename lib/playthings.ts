@@ -3,26 +3,67 @@
  * 자리와 몸짓(펫 자세)·공 굴리기 계산만 여기에(그리기와 분리, 테스트 가능).
  */
 
-import { blocked, dist, GOAL, PLAY, type Vec2 } from "./village";
+import { blocked, dist, DREAM_PLAY, GOAL, PLAY, type Vec2 } from "./village";
 
-export type ActKind = "swing" | "slide" | "bounce";
+export type ActKind = "swing" | "slide" | "bounce" | "tree" | "bigswing" | "sand";
 export type Act = { kind: ActKind; start: number; dur: number; exit: Vec2 };
 export type Pose = { x: number; y: number; z: number; ry: number; rx: number };
 
-export const ACT_MS: Record<ActKind, number> = { swing: 4800, slide: 3200, bounce: 3400 };
+export const ACT_MS: Record<ActKind, number> = { swing: 4800, slide: 3200, bounce: 3400, tree: 6200, bigswing: 5600, sand: 1800 };
 
 /** 펫이 걸어가서 설 자리 */
 export const PLAY_STAND: Record<ActKind, Vec2> = {
   swing: [PLAY.swing[0], PLAY.swing[1] + 1.5],
   slide: [PLAY.slide[0], PLAY.slide[1] + 2.4],
   bounce: [PLAY.trampoline[0] - 0.4, PLAY.trampoline[1] + 1.7],
+  tree: [41.0, 1.5],
+  bigswing: [DREAM_PLAY.swing[0], DREAM_PLAY.swing[1] - 1.6],
+  sand: [DREAM_PLAY.sand[0] - 1.7, DREAM_PLAY.sand[1] - 0.4],
 };
 
 export const PLAY_LINE: Record<ActKind, string> = {
   swing: "슝, 슝! 그네 타니까 바람이 시원해!",
   slide: "미끄럼틀 슈우웅! 한 번 더 탈까?",
   bounce: "퐁! 퐁! 하늘까지 닿겠다!",
+  tree: "나무집에서 무지개 미끄럼틀 타고 빙글빙글 슈우웅!",
+  bigswing: "높이높이! 구름까지 닿을 것 같아!",
+  sand: "영차영차, 모래를 톡톡 다지자!",
 };
+
+/* ---------- 꿈 숲 섬: 나무집 + 무지개 굴 미끄럼틀 ---------- */
+
+/** 나무집 발판 높이, 사다리 자리(둥치 서쪽), 미끄럼틀 길(발판 → 빙글 → 땅) */
+export const TREE_DECK_Y = 2.7;
+export const TREE_LADDER: Vec2 = [DREAM_PLAY.tree[0] - 1.35, DREAM_PLAY.tree[1]];
+export const DREAM_SLIDE: [number, number, number][] = [
+  [DREAM_PLAY.tree[0], TREE_DECK_Y, DREAM_PLAY.tree[1] + 1.4],
+  [DREAM_PLAY.tree[0] + 0.9, 2.2, DREAM_PLAY.tree[1] + 2.5],
+  [DREAM_PLAY.tree[0] + 0.3, 1.55, DREAM_PLAY.tree[1] + 3.6],
+  [DREAM_PLAY.tree[0] - 0.9, 0.95, DREAM_PLAY.tree[1] + 3.9],
+  [DREAM_PLAY.tree[0] - 1.9, 0.5, DREAM_PLAY.tree[1] + 4.3],
+  [DREAM_PLAY.tree[0] - 2.3, 0.3, DREAM_PLAY.tree[1] + 4.6],
+];
+
+/** 꺾은선 위 u(0~1) 자리 */
+function along(pts: [number, number, number][], u: number): [number, number, number] {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], p[2] - pts[i][2]));
+  let d = Math.max(0, Math.min(1, u)) * seg.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < seg.length; i++) {
+    if (d <= seg[i] || i === seg.length - 1) {
+      const t = seg[i] ? Math.min(1, d / seg[i]) : 0;
+      const a = pts[i];
+      const b = pts[i + 1];
+      return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+    }
+    d -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+
+/** 모래성: 톡 할 때마다 한 층(3층이면 깃발 꽂고 완성, 다음엔 새로) */
+export const SAND_LEVELS = 3;
+export const nextSand = (level: number) => (level >= SAND_LEVELS ? 1 : level + 1);
+export const SAND_LINES = ["모래를 톡톡! 1층 완성!", "영차! 2층도 올렸어!", "깃발 꽂고 모래성 완성! 우와, 멋지다!"];
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -34,6 +75,9 @@ export function swingAngle(t: number) {
 }
 export const SWING_PIVOT_Y = 2.6;
 export const SWING_LEN = 2.05;
+/** 꿈 숲 큰 그네(더 높이) */
+export const BIG_SWING_PIVOT_Y = 3.3;
+export const BIG_SWING_LEN = 2.7;
 
 /** t: 0~1 사이 몸짓에서 펫 자세 */
 export function actPose(kind: ActKind, t: number): Pose {
@@ -51,6 +95,46 @@ export function actPose(kind: ActKind, t: number): Pose {
     // 마지막 한 번은 데굴 공중제비
     const flip = last ? ease((k - (hops - 1) / hops) * hops) * Math.PI * 2 : 0;
     return { x: bx, y: 0.5 + h * (last ? 2.2 : 1.5), z: bz, ry: 0, rx: flip };
+  }
+  if (kind === "bigswing") {
+    const [sx, sz] = DREAM_PLAY.swing;
+    const a = swingAngle(k) * 1.25;
+    return { x: sx, y: BIG_SWING_PIVOT_Y - BIG_SWING_LEN * Math.cos(a) + 0.15, z: sz + BIG_SWING_LEN * Math.sin(a), ry: 0, rx: -a * 0.6 };
+  }
+  if (kind === "sand") {
+    const [sx, sz] = PLAY_STAND.sand;
+    // 쪼그려 톡톡(작게 세 번 콩콩)
+    return { x: sx, y: Math.abs(Math.sin(k * Math.PI * 3)) * 0.25, z: sz, ry: Math.atan2(DREAM_PLAY.sand[0] - sx, DREAM_PLAY.sand[1] - sz), rx: Math.sin(k * Math.PI * 6) * 0.12 };
+  }
+  if (kind === "tree") {
+    const stand = PLAY_STAND.tree;
+    const [lx, lz] = TREE_LADDER;
+    const top = DREAM_SLIDE[0];
+    if (k < 0.16) {
+      const u = ease(k / 0.16);
+      return { x: lerp(stand[0], lx, u), y: Math.abs(Math.sin(u * Math.PI * 4)) * 0.12, z: lerp(stand[1], lz, u), ry: Math.atan2(lx - stand[0], lz - stand[1]), rx: 0 };
+    }
+    if (k < 0.36) {
+      const u = ease((k - 0.16) / 0.2);
+      return { x: lx + u * 0.35, y: u * TREE_DECK_Y, z: lz, ry: Math.PI / 2, rx: 0 };
+    }
+    if (k < 0.5) {
+      // 발판 위를 빙 돌아 미끄럼틀 입구로(잠깐 바다 구경)
+      const u = ease((k - 0.36) / 0.14);
+      const [cx, cz] = DREAM_PLAY.tree;
+      const a = lerp(Math.PI, Math.PI / 2, u);
+      const r = lerp(1.0, top[2] - cz, u);
+      return { x: cx + Math.cos(a) * r, y: TREE_DECK_Y + Math.abs(Math.sin(u * Math.PI * 2)) * 0.1, z: cz + Math.sin(a) * r, ry: Math.atan2(Math.sin(a), -Math.cos(a)), rx: 0 };
+    }
+    if (k < 0.88) {
+      const u = (k - 0.5) / 0.38;
+      const p = along(DREAM_SLIDE, u * u * (2 - u) * 0.98 + u * 0.02);
+      const q = along(DREAM_SLIDE, Math.min(1, u + 0.04));
+      return { x: p[0], y: p[1] + 0.05, z: p[2], ry: Math.atan2(q[0] - p[0], q[2] - p[2]), rx: 0.3 };
+    }
+    const u = (k - 0.88) / 0.12;
+    const end = DREAM_SLIDE[DREAM_SLIDE.length - 1];
+    return { x: lerp(end[0], stand[0], u), y: end[1] * (1 - u) + Math.sin(u * Math.PI) * 0.5, z: lerp(end[2], stand[1], u), ry: 0, rx: 0 };
   }
   // 미끄럼틀: 뒤로 돌아가서 → 사다리 오르고 → 슈웅 → 깡총
   const [lx, lz] = PLAY.slide;

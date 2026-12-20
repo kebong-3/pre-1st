@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { playSfx } from "@/lib/sfx";
 import {
   blocked,
+  DREAM,
   FENCES,
   inReserved,
   findPath,
@@ -348,7 +349,7 @@ function SeaRocks() {
       const r = ISLAND_R + 3.5 + rnd() * 5;
       const s = 0.6 + rnd() * 1.2;
       return { p: [Math.cos(a) * r, -0.3, Math.sin(a) * r] as [number, number, number], r: [rnd(), rnd() * 3, 0] as [number, number, number], s: [s, s * 0.8, s] as [number, number, number], c: i % 2 ? "#8C99A6" : "#A3AEB9" };
-    });
+    }).filter((o) => Math.hypot(o.p[0] - DREAM.pos[0], o.p[2] - DREAM.pos[1]) > DREAM.r + 4.5 && !(o.p[0] > 26 && Math.abs(o.p[2] - DREAM.pos[1]) < 3));
   }, []);
   useInstances(ref, list);
   return (
