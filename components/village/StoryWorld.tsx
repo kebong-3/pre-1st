@@ -73,7 +73,13 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
   const open = taleOpen(pos.leaves, today);
   // 2부 퀘스트: 이야기를 들려줄 이웃 머리 위 주황 느낌표
   const tp = useTalePos();
-  const taleNpc = tp?.step.kind === "talk" && taleNpcVisible(tp.step.npc, open, taleDone, taleStep) ? tp.step.npc : null;
+  const taleFound = useAppStore((s) => s.taleFound);
+  const taleNpcs = useMemo((): CastId[] => {
+    if (!tp) return [];
+    const s = tp.step;
+    const ids = s.kind === "talk" ? [s.npc] : s.kind === "deliver" ? s.npcs.filter((_, i) => !taleFound.includes(i)) : [];
+    return ids.filter((id) => taleNpcVisible(id, open, taleDone, taleStep));
+  }, [tp, taleFound, open, taleDone, taleStep]);
   const errandMark = useAppStore((s): Emote | null => {
     const es = errandToday(s.errand, today);
     if (es.done) return null;
@@ -105,7 +111,9 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
         return <Npc key={id} id={id} at={at} pos={p} phase={i * 0.7} focus={focus} mark={mark} reduce={reduce} />;
       })}
       {goal && <GoalMarker pos={goal} reduce={reduce} />}
-      {taleNpc && <TaleMarker id={taleNpc} at={npcBuilding(taleNpc, pos) ?? "school"} reduce={reduce} />}
+      {taleNpcs.map((id) => (
+        <TaleMarker key={id} id={id} at={npcBuilding(id, pos) ?? "school"} reduce={reduce} />
+      ))}
       <Bell leaves={pos.leaves} night={night} reduce={reduce} />
       {flags.has("mailbox") && <Mailbox />}
       {flags.has("sprout-road") && <SproutRoad />}

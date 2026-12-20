@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { localDateKey } from "@/lib/pet";
 import { storyPos } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { parseTaleKey, talePos, taleOpen, TALE_BY_ID, type TalePos } from "@/lib/tale";
+import { parseTaleKey, stepIcon, talePos, taleOpen, TALE_BY_ID, type TalePos } from "@/lib/tale";
 
 /** 서버 렌더·복원 전에는 날짜를 읽지 않는다(미리 그리기에서 오늘 날짜가 굳지 않게) */
 export function useTaleOpen(): boolean {
@@ -40,7 +40,7 @@ export function finishTaleKey(key: string): TaleAdvance {
   if (r === "next") {
     const c = TALE_BY_ID.get(k.id)!;
     const s = c.steps[k.index + 1];
-    return { kind: "next", hint: s.hint, icon: s.kind === "talk" ? "💬" : s.kind === "fetch" ? s.item.emoji : "🎬" };
+    return { kind: "next", hint: s.hint, icon: stepIcon(s) };
   }
   return null;
 }

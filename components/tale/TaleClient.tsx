@@ -19,7 +19,7 @@ import { minigameById } from "@/lib/content";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { TALE_BY_ID, taleBeats, type TaleBeat, type TaleOption } from "@/lib/tale";
+import { stepIcon, TALE_BY_ID, taleBeats, type TaleBeat, type TaleOption } from "@/lib/tale";
 import { speak, stopSpeaking } from "@/lib/tts";
 
 type Plan = { mode: "quest"; index: number; beats: TaleBeat[] } | { mode: "replay"; beats: TaleBeat[] };
@@ -63,7 +63,7 @@ export default function TaleClient({ id }: { id: string }) {
     if (r === "next") {
       const s = chapter.steps[plan.index + 1];
       playSfx("chime");
-      setView({ screen: "next", icon: s.kind === "talk" ? "💬" : s.kind === "fetch" ? s.item.emoji : "🎬", hint: s.hint });
+      setView({ screen: "next", icon: stepIcon(s), hint: s.hint });
       return;
     }
     playSfx("song");

@@ -19,6 +19,12 @@ describe("2부 호떡이 이야기 — 퀘스트 단계", () => {
           expect(s.found.length).toBe(s.spots.length);
           expect(s.spots.length).toBeGreaterThanOrEqual(3);
         }
+        if (s.kind === "deliver") {
+          expect(s.thanks.length).toBe(s.npcs.length);
+          expect(new Set(s.npcs).size).toBe(s.npcs.length);
+          for (const n of s.npcs) expect(CHARACTERS[n], n).toBeTruthy();
+          expect(s.done.length).toBeGreaterThan(0);
+        }
         if (s.kind === "scene")
           for (const b of s.beats) {
             if (b.kind === "mini") {
@@ -97,6 +103,17 @@ describe("퀘스트 진행(저장소)", () => {
     expect(st().taleStep).toBe(0);
     expect(st().progress.stars).toBe(stars + 1);
     expect(st().completeTale("t1")).toBe(false);
+  });
+
+  it("배달: 받을 이웃 수만큼만 셀 수 있다", () => {
+    useAppStore.setState({ taleDone: ["t1", "t2", "t3", "t4"], taleStep: 2, taleFound: [] });
+    const s = TALE.find((c) => c.id === "t5")!.steps[2];
+    expect(s.kind).toBe("deliver");
+    const tp = talePos(true, st().taleDone, 2)!;
+    expect(taleHint(tp, 0)).toMatch(/0\/4/);
+    expect(st().findTaleItem(3)).toBe(1);
+    expect(st().findTaleItem(4)).toBeNull();
+    expect(taleHint(tp, 1)).toMatch(/1\/4/);
   });
 
   it("단계 저장값은 복구할 때 범위를 지킨다", () => {

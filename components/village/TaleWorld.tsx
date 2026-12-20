@@ -118,7 +118,7 @@ export default function TaleWorld({ night, reduce }: { night: boolean; reduce: b
 
   return (
     <>
-      <Cottage night={night} reduce={reduce} open={open} pounding={taleDone.includes("t3")} />
+      <Cottage night={night} reduce={reduce} open={open} pounding={taleDone.includes("t3")} pouches={taleDone.includes("t5")} />
       <Mound peek={peek} reduce={reduce} />
       {trail && <PawTrail reduce={reduce} />}
       {tp?.step.kind === "fetch" && <TaleItems tp={tp} found={found} reduce={reduce} />}
@@ -331,7 +331,7 @@ function Bowl() {
 
 /* ---------- 오두막 ---------- */
 
-function Cottage({ night, reduce, open, pounding }: { night: boolean; reduce: boolean; open: boolean; pounding: boolean }) {
+function Cottage({ night, reduce, open, pounding, pouches }: { night: boolean; reduce: boolean; open: boolean; pounding: boolean; pouches: boolean }) {
   const sign = useMemo(() => labelTexture("❄️ 눈꽃 언덕 오두막", "#FFF9DB"), []);
   const smoke = useRef<THREE.Group>(null);
   const pestle = useRef<THREE.Group>(null);
@@ -426,6 +426,7 @@ function Cottage({ night, reduce, open, pounding }: { night: boolean; reduce: bo
         <torusGeometry args={[0.3, 0.05, 6, 20]} />
         <Toon color={WOOD_DARK} />
       </mesh>
+      {pouches && <Pouches />}
       {/* 절구와 공이 */}
       <group position={[0.95, 0, 1.55]}>
         <mesh castShadow position={[0, 0.28, 0]}>
@@ -597,5 +598,30 @@ function PawTrail({ reduce }: { reduce: boolean }) {
         </group>
       ))}
     </group>
+  );
+}
+
+/** 설날 떡국을 나눈 뒤: 처마에 주렁주렁 복주머니 */
+const POUCH_COLORS = ["#E64980", "#4DABF7", "#FAB005", "#BE4BDB"];
+function Pouches() {
+  return (
+    <>
+      {[-1.15, -0.55, 0.55, 1.15].map((x, i) => (
+        <group key={x} position={[x, 1.6, 1.5]}>
+          <mesh position={[0, 0.1, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.2, 4]} />
+            <Toon color="#F8F9FA" />
+          </mesh>
+          <mesh position={[0, -0.12, 0]} scale={[1, 0.9, 0.8]}>
+            <sphereGeometry args={[0.13, 12, 10]} />
+            <Toon color={POUCH_COLORS[i]} />
+          </mesh>
+          <mesh position={[0, 0.0, 0]}>
+            <torusGeometry args={[0.06, 0.022, 6, 12]} />
+            <Toon color="#FFD43B" emissive="#FFD43B" emissiveIntensity={0.25} />
+          </mesh>
+        </group>
+      ))}
+    </>
   );
 }

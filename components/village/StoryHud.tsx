@@ -15,14 +15,14 @@ import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { parseTaleKey, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
+import { parseTaleKey, stepIcon, stepTotal, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
 import { finishTaleKey, useTalePos, type TaleAdvance } from "./taleState";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID, dist, findPath, reachablePoint, type Vec2 } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { PROLOGUE_ID } from "./Prologue";
-import { npcBuildingNow, walkToNpc } from "./StoryWorld";
+import { npcBuildingNow, npcSpot, walkToNpc } from "./StoryWorld";
 import { goToBuilding } from "./World";
 
 /* ---------------- 대화창 ---------------- */
@@ -288,12 +288,21 @@ const DONE_TEXT = "🌸 새싹 종이 울렸어! 1학년 준비 완료! 수첩�
 function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   const st = tp.step;
   const hint = taleHint(tp, found.length);
-  const icon = st.kind === "talk" ? "💬" : st.kind === "fetch" ? st.item.emoji : "🎬";
+  const icon = stepIcon(st);
+  const total = stepTotal(st);
   const btn = "chunky btn-shine font-display grid min-h-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-500 px-3 text-lg text-white [--chunky:#d9480f]";
   const go = () => {
     playSfx("tick");
     useVillageUi.getState().markWalked();
     if (st.kind === "talk") walkToNpc(st.npc, npcBuildingNow(st.npc));
+    else if (st.kind === "deliver") {
+      // 아직 못 받은 이웃 가운데 가장 가까운 이웃에게
+      const left = st.npcs.filter((_, i) => !found.includes(i));
+      if (!left.length) return;
+      const where = left.map((id) => ({ id, at: npcBuildingNow(id) }));
+      const near = where.reduce((a, b) => (dist(player.pos, npcSpot(a.id, a.at)) < dist(player.pos, npcSpot(b.id, b.at)) ? a : b));
+      walkToNpc(near.id, near.at);
+    }
     else if (st.kind === "fetch") {
       // 아직 못 찾은 것 가운데 가장 가까운 것 쪽으로(마지막 한 걸음은 아이가 톡!)
       const left = st.spots.filter((_, i) => !found.includes(i));
@@ -313,9 +322,9 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
           <span className="font-display absolute -top-1 -left-1 rounded-full bg-orange-500 px-1.5 text-xs text-white" aria-hidden>
             2부 {tp.chapter.no}장
           </span>
-          {st.kind === "fetch" && (
+          {total > 0 && (
             <span className="font-display absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 text-sm text-orange-600 shadow" aria-hidden>
-              {Math.min(found.length, st.spots.length)}/{st.spots.length}
+              {Math.min(found.length, total)}/{total}
             </span>
           )}
         </span>

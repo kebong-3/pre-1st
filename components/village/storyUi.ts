@@ -6,6 +6,7 @@ import { idleOf } from "@/lib/cast";
 import { askLines, doneLine, errandMet, errandOf, errandToday, thanksLines } from "@/lib/errand";
 import { localDateKey } from "@/lib/pet";
 import { metPopo, storyPos, type Line } from "@/lib/story";
+import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { sceneAfter, taleKey } from "@/lib/tale";
 import { talePosNow } from "./taleState";
@@ -53,6 +54,28 @@ export const useStoryUi = create<StoryUi>((set) => ({
       const go = sceneAfter(tp) ? { href: `/tale/${tp.chapter.id}`, label: "🎬 이야기 보러 가기" } : undefined;
       set({ talk: { lines: tp.step.lines, key: taleKey(tp), go } });
       return;
+    }
+    // 2부 배달 퀘스트: 아직 못 받은 이웃이면 건네주기
+    if (tp && tp.step.kind === "deliver") {
+      const ds = tp.step;
+      const i = ds.npcs.indexOf(id);
+      if (i >= 0 && !st.taleFound.includes(i)) {
+        const n = st.findTaleItem(i);
+        if (n != null) {
+          playSfx("sparkle");
+          const total = ds.npcs.length;
+          const lines: Line[] = [
+            { who: "pet", text: `${ds.item.emoji} ${ds.item.name} 왔어요! (${n}/${total})` },
+            { who: id, text: ds.thanks[i] },
+          ];
+          if (n < total) set({ talk: { lines } });
+          else {
+            const go = sceneAfter(tp) ? { href: `/tale/${tp.chapter.id}`, label: "🎬 이야기 보러 가기" } : undefined;
+            set({ talk: { lines: [...lines, ...ds.done], key: taleKey(tp), go } });
+          }
+          return;
+        }
+      }
     }
     // 오늘의 부탁을 한 이웃이면: 부탁하기 / 다시 말하기 / 고마워하기
     const today = localDateKey();

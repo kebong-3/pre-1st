@@ -5,6 +5,7 @@
  * 한 장 = 퀘스트 단계 여러 개(동물의 숲처럼 마을을 돌아다니며 하는 RPG 퀘스트):
  * - talk  : 마을에서 이웃에게 가서 이야기 듣기(머리 위 ! 표시)
  * - fetch : 마을 곳곳에 반짝이는 것 모으기(단서·잃어버린 물건)
+ * - deliver: 이웃 여러 명에게 차례로 갖다주기(배달, 받을 이웃마다 느낌표)
  * - scene : 이야기 화면(대화·놀이·고르기 조각을 차례로)
  * 실패·시간 제한 없음. 고르기에서 다른 걸 골라도 다정한 설명 뒤 "다시 골라 볼까?".
  * 1부를 다 했거나 새해(1월)가 되면 열린다. 날짜로 잠그는 건 이것뿐이고, 열린 뒤엔 언제든 이어서·다시 할 수 있다.
@@ -37,7 +38,26 @@ export type TaleStep =
       /** 다 모았을 때 */
       done: TaleLine[];
     }
+  | {
+      kind: "deliver";
+      hint: string;
+      item: { emoji: string; name: string };
+      npcs: CastId[];
+      /** 받은 이웃이 하는 말(npcs와 같은 차례) */
+      thanks: string[];
+      done: TaleLine[];
+    }
   | { kind: "scene"; hint: string; beats: TaleBeat[] };
+
+/** 모으기·배달 단계에서 채워야 할 개수 */
+export function stepTotal(s: TaleStep): number {
+  return s.kind === "fetch" ? s.spots.length : s.kind === "deliver" ? s.npcs.length : 0;
+}
+
+/** 단계 아이콘(안내 줄·알림) */
+export function stepIcon(s: TaleStep): string {
+  return s.kind === "talk" ? "💬" : s.kind === "fetch" || s.kind === "deliver" ? s.item.emoji : "🎬";
+}
 
 export type TaleChapter = {
   id: string;
@@ -365,6 +385,79 @@ export const TALE: TaleChapter[] = [
     change: "호떡이 배가 다 나았어! 이제 천천히 꼭꼭 씹어 먹는대. 곧 설날이야!",
     parentTip: "아플 때 '어디가, 어떻게 아파요'를 손으로 짚으며 말하는 연습을 해 보세요. 학교에는 보건실과 보건 선생님이 있고, 아프면 담임 선생님께 먼저 말하면 된다는 걸 알려 주면 안심해요.",
   },
+  {
+    id: "t5",
+    no: 5,
+    title: "설날 떡국 나누기",
+    emoji: "🍲",
+    steps: [
+      {
+        kind: "talk",
+        npc: "bangah",
+        hint: "방아 할머니에게 큰 계획이 있대. 오두막으로 가 보자",
+        lines: [
+          { who: "bangah", text: "곧 설날이구나! 설날 아침엔 떡국을 끓여서 이웃들과 나눠 먹는단다." },
+          { who: "bangah", text: "떡국 한 그릇을 먹으면 한 살 더 먹는다고들 하지. 호호." },
+          { who: "hotteok", text: "그럼 나도 한 살 형님이 되는 거야? 어흥!" },
+          { who: "bangah", text: "우리 같이 떡국을 끓여 볼까? 오두막으로 들어오렴." },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "방아 할머니와 떡국 끓이기",
+        beats: [
+          { kind: "line", who: "bangah", text: "먼저 냄비에 맛있는 국물을 끓이고, 떡을 넣고, 고명을 올리는 거란다." },
+          { kind: "mini", id: "mg-tale-tteokguk" },
+          { kind: "line", who: "hotteok", text: "(코를 킁킁) 냄새 좋다! 할머니, 한 그릇 먹어도 돼요?" },
+          { kind: "line", who: "bangah", text: "먼저 물어봐 줘서 고맙구나! 배달 다녀와서 다 같이 먹자꾸나." },
+          { kind: "mini", id: "mg-tale-share" },
+          { kind: "line", who: "ttaeng", text: "땡! 이제 떡국 배달 출발! 고마운 이웃들께 한 그릇씩 갖다 드리자." },
+        ],
+      },
+      {
+        kind: "deliver",
+        hint: "고마운 이웃 4명에게 떡국 배달하기",
+        item: { emoji: "🍲", name: "떡국" },
+        npcs: ["tori", "nuri", "nabi", "kkokkal"],
+        thanks: [
+          "할머니 떡국이다! 우리 할머니 떡국이 세상에서 제일 맛있어. 고마워!",
+          "허허, 따끈하구나. 학교 앞을 지키느라 꽁꽁 언 손이 사르르 녹는다.",
+          "급식실에서 매일 밥을 짓는데, 받는 건 오랜만이네! 잘 먹을게.",
+          "포항항! 떡국이다! 나도 이제 한 살 더 먹는 거야? 1학년이 되는 거야!",
+        ],
+        done: [
+          { who: "pet", text: "배달 끝! 모두 웃으면서 받아 주셨어." },
+          { who: "ttaeng", text: "땡! 오두막으로 돌아가자. 설날 인사를 배울 시간이야." },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "오두막에서 설날 인사, 세배하기",
+        beats: [
+          { kind: "line", who: "bangah", text: "다들 고생했구나. 자, 이제 설날 인사, 세배를 해 볼까?" },
+          { kind: "mini", id: "mg-tale-sebae" },
+          {
+            kind: "choose",
+            who: "ttaeng",
+            prompt: "세배를 하고 나서 뭐라고 인사할까?",
+            options: [
+              { emoji: "🙇", label: "'새해 복 많이 받으세요!'", ok: true, reply: "맞아! 좋은 일이 가득하길 바라는 마음을 담은 인사야." },
+              { emoji: "💰", label: "'세뱃돈 주세요!'", ok: false, reply: "세뱃돈보다 마음을 담은 인사가 먼저야. 다시 골라 볼까?" },
+              { emoji: "😶", label: "아무 말 없이 일어나기", ok: false, reply: "인사말을 하면 할머니가 더 기뻐하셔. 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "bangah", text: "새해 복 많이 받거라. 올해 1학년이 되는 우리 아기들, 씩씩하게 학교 다니렴." },
+          { kind: "line", who: "hotteok", text: "(자기 떡국에서 떡을 덜어 주며) 이거… 내 떡 나눠 줄게! 나눠 먹으니까 더 맛있다!" },
+          { kind: "line", who: "kkokkal", text: "포항항! 처음엔 몰래 먹던 호떡이가 이제는 먼저 나눠 줘!" },
+          { kind: "line", who: "bangah", text: "(복주머니를 하나씩 건네며) 이건 복주머니란다. 좋은 일이 가득 들어 있지." },
+          { kind: "line", who: "ttaeng", text: "땡! 고마운 사람들에게 마음을 전하고 싶지 않아? 다음엔 고마워 편지를 써 보자!" },
+        ],
+      },
+    ],
+    stamp: { icon: "🤲", label: "나눔 도장" },
+    change: "오두막 처마에 복주머니가 주렁주렁! 떡국 덕분에 이웃들 마음이 따뜻해졌대.",
+    parentTip: "세배는 '두 손 모으기 → 천천히 절하기 → 새해 복 많이 받으세요' 순서로 연습해 보세요. 먹을 것을 먼저 나눠 주는 경험을 하면, 학교에서 친구와 나눠 쓰는 마음도 자연스럽게 자라요.",
+  },
 ];
 
 export const TALE_BY_ID = new Map(TALE.map((c) => [c.id, c]));
@@ -408,14 +501,17 @@ export function taleBeats(c: TaleChapter): TaleBeat[] {
 
 /** 대화 조각에 나오는 등장인물 */
 export function taleCast(c: TaleChapter): CastId[] {
-  const lines: TaleLine[] = c.steps.flatMap((s) => (s.kind === "scene" ? s.beats.flatMap((b) => (b.kind === "line" ? [b] : [])) : s.kind === "talk" ? s.lines : s.done));
+  const lines: TaleLine[] = c.steps.flatMap((s) =>
+    s.kind === "scene" ? s.beats.flatMap((b) => (b.kind === "line" ? [b] : [])) : s.kind === "talk" ? s.lines : s.kind === "deliver" ? [...s.done, ...s.npcs.map((who, i) => ({ who, text: s.thanks[i] }))] : s.done,
+  );
   return [...new Set(lines.flatMap((l) => (l.who === "pet" ? [] : [l.who])))];
 }
 
 /** 퀘스트 안내 줄(모으기는 몇 개 찾았는지까지) */
 export function taleHint(p: TalePos, found: number): string {
   const s = p.step;
-  if (s.kind === "fetch") return `${s.hint} (${Math.min(found, s.spots.length)}/${s.spots.length})`;
+  const total = stepTotal(s);
+  if (total) return `${s.hint} (${Math.min(found, total)}/${total})`;
   return s.hint;
 }
 

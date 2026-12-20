@@ -435,6 +435,66 @@
     ]
   },
   {
+    "id": "mg-tale-tteokguk",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "방아 할머니와 떡국 끓이기! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "국물 끓이고, 떡 넣고, 고명까지! 김이 모락모락 나는 떡국 완성!",
+    "steps": [
+      {
+        "label": "냄비에 국물 끓이기",
+        "emoji": "🍲"
+      },
+      {
+        "label": "하얀 떡 넣기",
+        "emoji": "⚪"
+      },
+      {
+        "label": "달걀 고명 올리기",
+        "emoji": "🥚"
+      }
+    ]
+  },
+  {
+    "id": "mg-tale-share",
+    "kind": "split",
+    "area": "life",
+    "level": 2,
+    "prompt": "떡 8개를 두 그릇에 나눠 담았어. 한 그릇에 3개를 담았으면, 다른 그릇에는 몇 개일까?",
+    "praise": "8은 3과 5로 가를 수 있어. 나눠 담기 대장이야!",
+    "item": "⚪",
+    "total": 8,
+    "known": 3,
+    "choices": [
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "mg-tale-sebae",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "설날 인사, 세배! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "두 손 모으고, 천천히 절하고, 새해 인사까지! 의젓한 세배였어.",
+    "steps": [
+      {
+        "label": "두 손을 모으기",
+        "emoji": "🙏"
+      },
+      {
+        "label": "천천히 절하기",
+        "emoji": "🙇"
+      },
+      {
+        "label": "'새해 복 많이 받으세요' 말하기",
+        "emoji": "🗣️"
+      }
+    ]
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",
