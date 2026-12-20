@@ -315,7 +315,7 @@ function DialogBox({ who, text, action, onAction, tone = "plain" }: { who: Scene
     <div className={`relative mt-4 rounded-3xl border-4 ${ring} bg-white/95 px-4 pb-3 pt-6 shadow-xl`} onClick={action ? press : finish}>
       <span className={`font-display absolute -top-4 left-4 rounded-full ${plateColor(who)} px-4 py-1 text-lg text-white shadow`}>{name}</span>
       <div className="absolute -top-7 right-3" onClick={(e) => e.stopPropagation()}>
-        <SpeakButton text={spoken(text)} />
+        <SpeakButton text={spoken(text)} who={who} />
       </div>
       <p className="font-display relative text-2xl leading-snug text-slate-700">
         <span className="sr-only">{text}</span>
@@ -347,8 +347,8 @@ function DialogBox({ who, text, action, onAction, tone = "plain" }: { who: Scene
 
 function LineBody({ who, text, onNext, nextLabel }: { who: SceneWho; text: string; onNext: () => void; nextLabel: string }) {
   useEffect(() => {
-    speak(spoken(text));
-  }, [text]);
+    speak(spoken(text), "ko-KR", {}, who);
+  }, [text, who]);
   return <DialogBox who={who} text={text} action={nextLabel} onAction={onNext} />;
 }
 
@@ -357,12 +357,12 @@ function ChooseBody({ who, prompt, options, onNext, nextLabel }: { who: SceneWho
   const [picked, setPicked] = useState<TaleOption | null>(null);
   const reduce = useReducedMotion();
   useEffect(() => {
-    speak(prompt);
-  }, [prompt]);
+    speak(prompt, "ko-KR", {}, who);
+  }, [prompt, who]);
   const pick = (o: TaleOption) => {
     setPicked(o);
     playSfx(o.ok ? "sparkle" : "pop");
-    speak(o.reply);
+    speak(o.reply, "ko-KR", {}, who);
   };
   return (
     <>

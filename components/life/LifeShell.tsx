@@ -105,7 +105,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
     setHelps((n) => n + 1);
     setHelping(true);
     playSfx("pop");
-    speak("좋아, 같이 해 보자! 선생님이 도와줄게.");
+    speak("좋아, 같이 해 보자! 선생님이 도와줄게.", "ko-KR", {}, "bori");
     setTimeout(() => {
       // 기다리는 사이 아이가 스스로 해냈으면 다음 단계를 대신 하지 않는다
       if (flow.stepRef.current === at && !flow.isBusy()) {

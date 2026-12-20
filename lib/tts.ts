@@ -2,6 +2,9 @@
  * Web Speech API 추상화. 지원하지 않는 환경에서도 앱이 깨지지 않도록
  * 모든 함수는 조용히 실패하고 boolean으로 결과만 알려준다.
  */
+import { playVoiceCue } from "./sfx";
+import { chooseVoice, voiceOf, voiceParts } from "./voices";
+
 export type TtsLang = "ko-KR" | "en-US";
 
 export function isTtsSupported(): boolean {
@@ -38,11 +41,32 @@ export function speak(
   text: string,
   lang: TtsLang = "ko-KR",
   handlers: { onEnd?: () => void } = {},
+  who?: string,
 ): boolean {
   if (!isTtsSupported() || !text.trim()) return false;
   try {
     const synth = window.speechSynthesis;
     synth.cancel();
+    // 등장인물이면 그 인물의 목소리·말투 리듬으로 문장마다 나눠 읽는다(lib/voices.ts)
+    if (who && lang === "ko-KR") {
+      const parts = voiceParts(text, who);
+      playVoiceCue(voiceOf(who).cue);
+      const voice = chooseVoice(synth.getVoices(), who, lang) ?? pickVoice(lang);
+      parts.forEach((p, i) => {
+        const u = new SpeechSynthesisUtterance(p.text);
+        u.lang = lang;
+        u.rate = p.rate;
+        u.pitch = p.pitch;
+        u.volume = p.volume;
+        if (voice) u.voice = voice;
+        if (i === parts.length - 1) {
+          u.onend = () => handlers.onEnd?.();
+          u.onerror = () => handlers.onEnd?.();
+        }
+        synth.speak(u);
+      });
+      return parts.length > 0;
+    }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     u.rate = lang === "ko-KR" ? 0.9 : 0.8;
@@ -57,6 +81,11 @@ export function speak(
     handlers.onEnd?.();
     return false;
   }
+}
+
+/** 등장인물 목소리로 읽는다(첫마디 소리 + 그 인물의 높낮이·빠르기·말투 리듬) */
+export function speakAs(who: string, text: string, handlers: { onEnd?: () => void } = {}): boolean {
+  return speak(text, "ko-KR", handlers, who);
 }
 
 /** 지금 무언가 읽고 있는지 */

@@ -55,7 +55,7 @@ export function StoryDialog() {
   useEffect(() => {
     if (!line) return;
     playBgm("story");
-    const t = setTimeout(() => speak(toSpeakable(stripStage(line.text))), 200);
+    const t = setTimeout(() => speak(toSpeakable(stripStage(line.text)), "ko-KR", {}, line.who === "note" ? undefined : line.who), 200);
     return () => clearTimeout(t);
   }, [line]);
 
@@ -110,7 +110,7 @@ export function StoryDialog() {
             <p className="font-display text-base text-violet-600">{nameOf(line.who)}</p>
             <p className="font-display text-xl leading-snug text-slate-700">{line.text}</p>
           </div>
-          <SpeakButton text={stripStage(line.text)} />
+          <SpeakButton text={stripStage(line.text)} who={line.who === "note" ? undefined : line.who} />
         </div>
         {giftBtn && (
           <button

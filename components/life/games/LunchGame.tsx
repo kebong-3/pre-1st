@@ -145,7 +145,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
     setAmount(n);
     setServerLine(c.bubble);
     playSfx("pop");
-    speak(c.say);
+    speak(c.say, "ko-KR", {}, "nabi");
     flow.next(2800);
   };
 

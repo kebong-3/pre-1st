@@ -57,7 +57,7 @@ export function BigButton({ children, onClick, href, color = "bg-white", disable
 }
 
 /** 읽어주기 버튼. TTS가 없으면 눌러도 아무 일 없이 비활성 표시 */
-export function SpeakButton({ text, lang = "ko-KR", label = "읽어주기" }: { text: string; lang?: TtsLang; label?: string }) {
+export function SpeakButton({ text, lang = "ko-KR", label = "읽어주기", who }: { text: string; lang?: TtsLang; label?: string; who?: string }) {
   const supported = useTtsAvailable(lang);
   const unavailable = lang === "en-US" ? "이 기기에서는 영어 읽어주기를 쓸 수 없어요" : "이 기기에서는 읽어주기를 쓸 수 없어요";
   const [speaking, setSpeaking] = useState(false);
@@ -71,7 +71,7 @@ export function SpeakButton({ text, lang = "ko-KR", label = "읽어주기" }: { 
       setSpeaking(false);
       return;
     }
-    const ok = speak(toSpeakable(text), lang, { onEnd: () => setSpeaking(false) });
+    const ok = speak(toSpeakable(text), lang, { onEnd: () => setSpeaking(false) }, who);
     setSpeaking(ok);
   };
 

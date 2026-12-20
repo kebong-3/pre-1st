@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SpeakButton } from "@/components/ui";
+import { VOICES } from "@/lib/voices";
 import { CHARACTERS } from "@/lib/cast";
 import { playSfx } from "@/lib/sfx";
 import { letterBookLine, LETTERS, senderName } from "@/lib/letters";
@@ -25,7 +26,7 @@ export default function VillageBook() {
   const tap = (c: NeighborCard) => {
     playSfx("pop");
     setOpen(c.id);
-    speak(neighborLine(c));
+    speak(neighborLine(c), "ko-KR", {}, c.id);
   };
   const opened = cards.find((c) => c.id === open);
   return (
@@ -84,6 +85,7 @@ export default function VillageBook() {
       {opened && (
         <p className="font-display mt-2 rounded-2xl bg-amber-50 p-3 text-lg leading-snug text-slate-700" aria-live="polite">
           {neighborLine(opened)}
+          <span className="mt-1 block text-base text-slate-500">🔊 {VOICES[opened.id].about}</span>
         </p>
       )}
 

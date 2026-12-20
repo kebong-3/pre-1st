@@ -3,6 +3,8 @@
  * 무료(CC0) 소리 파일(public/audio/sfx, 출처는 public/audio/CREDITS.md)이 있으면 그것을, 아직 못 불러왔거나 실패하면 직접 만든 소리를 낸다.
  * 지원하지 않거나 막혀 있으면 조용히 넘어간다.
  */
+import type { VoiceCue } from "./voices";
+
 export type Sfx =
   | "pop" | "ding" | "boing" | "tick" | "splash" | "chime" | "drum" | "piano" | "nom" | "sparkle" | "crack" | "jump" | "song" | "whoosh"
   // 파일 소리(실패하면 비슷한 만든 소리)
@@ -131,6 +133,54 @@ export function playSfx(kind: Sfx, note = 0): boolean {
         tone(c, scale[((note % 8) + 8) % 8], 0, 0.6, "triangle", 0.16);
         break;
       }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 등장인물의 첫마디 소리(대사 앞에 아주 짧게). lib/voices.ts의 cue */
+export function playVoiceCue(cue: VoiceCue): boolean {
+  if (cue === "none") return false;
+  const c = audio();
+  if (!c) return false;
+  try {
+    switch (cue) {
+      case "bell": // 땡글이: 맑은 종
+        tone(c, 1760, 0, 0.45, "triangle", 0.12);
+        tone(c, 2640, 0.02, 0.3, "sine", 0.05);
+        break;
+      case "chirp": // 포포·펫: 삐약
+        tone(c, 1500, 0, 0.07, "sine", 0.12, 2300);
+        tone(c, 1700, 0.09, 0.07, "sine", 0.1, 2500);
+        break;
+      case "hop": // 토리: 깡총
+        tone(c, 520, 0, 0.09, "square", 0.05, 1040);
+        tone(c, 700, 0.11, 0.09, "square", 0.05, 1400);
+        break;
+      case "hum": // 보리 선생님·누리 할아버지: 음~
+        tone(c, 196, 0, 0.32, "sine", 0.14, 220);
+        break;
+      case "purr": // 나비 언니: 냐~
+        tone(c, 660, 0, 0.22, "triangle", 0.1, 880);
+        break;
+      case "pop": // 꼬깔이: 퐁!
+        tone(c, 900, 0, 0.08, "sine", 0.16, 1500);
+        tone(c, 1300, 0.08, 0.1, "sine", 0.1, 600);
+        break;
+      case "growl": // 호떡이: 어흥(작고 귀엽게)
+        tone(c, 150, 0, 0.28, "sawtooth", 0.05, 110);
+        tone(c, 300, 0, 0.2, "triangle", 0.06, 220);
+        break;
+      case "thump": // 방아 할머니: 쿵덕
+        tone(c, 110, 0, 0.14, "sine", 0.22, 60);
+        tone(c, 160, 0.16, 0.12, "sine", 0.16, 80);
+        break;
+      case "bubble": // 몽글이: 몽글
+        tone(c, 400, 0, 0.12, "sine", 0.1, 800);
+        tone(c, 600, 0.12, 0.12, "sine", 0.08, 1100);
+        break;
     }
     return true;
   } catch {
