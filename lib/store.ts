@@ -71,6 +71,8 @@ export const AlbumEntrySchema = z.object({
 });
 export type AlbumEntry = z.infer<typeof AlbumEntrySchema>;
 const MAX_ALBUM = 12;
+/** 꼬물이 기록은 많아도 이만큼만(장면 수 + 하루 하나씩 넉넉히) */
+const MAX_ANTS = 400;
 
 const MAX_LOG = 300;
 
@@ -130,6 +132,8 @@ export type PersistedState = {
   dayStamps: number;
   /** 한 번이라도 끝까지 해 본 하루(id) */
   daysDone: string[];
+  /** 찾은 숨은 개미 꼬물이(마을은 "v:날짜", 장면은 "s:장면 id") */
+  ants: string[];
   /** 하루 한 번 기분 체크인 */
   moods: MoodEntry[];
   radioDone: string[];
@@ -213,6 +217,8 @@ type Actions = {
   saveDayProgress: (p: DayProgress | null) => void;
   /** 하루 완주: 도장 +1, 큰 성장 */
   completeDay: (dayId: string) => void;
+  /** 꼬물이를 찾음: 처음 찾은 것이면 true */
+  findAnt: (key: string) => boolean;
   /** 오늘 기분 기록(하루 1번, 다시 고르면 바꿈) */
   checkinMood: (mood: Mood) => void;
   /** 라디오 한 편 끝: 처음이면 성장 */
@@ -245,6 +251,7 @@ const INITIAL: PersistedState = {
   dayProgress: null,
   dayStamps: 0,
   daysDone: [],
+  ants: [],
   moods: [],
   radioDone: [],
   booksRead: [],
@@ -297,6 +304,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const dayProgress = DayProgressSchema.safeParse(obj.dayProgress);
   const dayStamps = z.number().int().min(0).safeParse(obj.dayStamps);
   const daysDone = strArr.safeParse(obj.daysDone);
+  const ants = strArr.safeParse(obj.ants);
   const moods = z.array(z.unknown()).safeParse(obj.moods);
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
@@ -400,6 +408,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     dayProgress: dayProgress.success ? dayProgress.data : null,
     dayStamps: dayStamps.success ? dayStamps.data : 0,
     daysDone: daysDone.success ? [...new Set(daysDone.data)].slice(-20) : [],
+    ants: ants.success ? [...new Set(ants.data)].slice(-MAX_ANTS) : [],
     moods: moods.success
       ? moods.data
           .flatMap((m) => {
@@ -565,6 +574,12 @@ export const useAppStore = create<AppState>()(
           activity: pushLog(st.activity, { kind: "day", id: dayId, at: nowIso(), stars: 0, xp: XP.dayComplete }),
           ...withXp(st, XP.dayComplete, "하루 완주"),
         });
+      },
+      findAnt: (key) => {
+        const st = get();
+        if (st.ants.includes(key)) return false;
+        set({ ants: [...st.ants, key].slice(-MAX_ANTS) });
+        return true;
       },
       checkinMood: (mood) => {
         const date = localDateKey();
@@ -732,6 +747,7 @@ export const useAppStore = create<AppState>()(
         dayProgress: s.dayProgress,
         dayStamps: s.dayStamps,
         daysDone: s.daysDone,
+        ants: s.ants,
         moods: s.moods,
         radioDone: s.radioDone,
         booksRead: s.booksRead,

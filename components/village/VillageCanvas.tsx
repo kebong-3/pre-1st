@@ -14,6 +14,7 @@ export default function VillageCanvas({ part, reduce }: { part: DayPart; reduce:
       camera={{ fov: 42, near: 0.5, far: 240, position: [0, 14, 26] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
       style={{ touchAction: "none" }}
+      role="region"
       aria-label="새싹 마을. 가고 싶은 곳을 누르면 펫이 걸어가요"
       onCreated={(st) => {
         // ACES는 하늘·눈을 회색빛으로 바래게 해서, 색을 살리는 Neutral 톤매핑을 쓴다

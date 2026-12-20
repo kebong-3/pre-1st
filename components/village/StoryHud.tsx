@@ -19,6 +19,7 @@ import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
 import { useVillageUi } from "./playerState";
+import { PROLOGUE_ID } from "./Prologue";
 import { walkToNpc } from "./StoryWorld";
 import { goToBuilding } from "./World";
 
@@ -331,11 +332,13 @@ export function useStoryAutoStart() {
   const seen = useAppStore((s) => s.storySeen);
   const markSeen = useAppStore((s) => s.markStorySeen);
   useEffect(() => {
-    if (chapterDone.length || storyStep || seen.includes("opening")) return;
+    // 스노볼 프롤로그를 본 다음에 말을 건다
+    if (chapterDone.length || storyStep || seen.includes("opening") || !seen.includes(PROLOGUE_ID)) return;
     const t = setTimeout(() => {
       markSeen("opening");
       useStoryUi.getState().open({
         lines: [
+          { who: "kkokkal", text: "포항항! 새 친구다! 나는 꼬깔이야. 스노볼 마을에 온 걸 환영해!" },
           { who: "ttaeng", text: "땡… 땡… 여기야, 여기! 학교 지붕 위!" },
           { who: "ttaeng", text: "학교 앞으로 와 줄래? 위의 초록 '가기' 버튼을 눌러 봐!" },
         ],

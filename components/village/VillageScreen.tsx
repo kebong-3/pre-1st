@@ -13,6 +13,7 @@ import { precipOf, SEASON_LINE, seasonOf } from "@/lib/season";
 import { storyPos } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 import { ChapterReward, QuestTracker, StoryDialog, useStoryAutoStart } from "./StoryHud";
+import Prologue from "./Prologue";
 import { useStoryUi } from "./storyUi";
 import { Hud, TabBar } from "@/components/game/GameShell";
 import { useDayPart } from "@/components/game/useDayPart";
@@ -261,6 +262,7 @@ export default function VillageScreen() {
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <TabBar />
       <StoryDialog />
+      <Prologue />
       <StarSky />
       <LetterCard />
       <NewsSheet />

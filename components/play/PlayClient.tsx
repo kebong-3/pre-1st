@@ -197,7 +197,7 @@ export default function PlayClient() {
       <GameShell>
                 <div className="flex flex-1 flex-col gap-5">
           {header}
-          <SceneArt scene={sceneOf(scenario.id, scenario.category)} />
+          <SceneArt scene={sceneOf(scenario.id, scenario.category)} antId={scenario.id} />
           <Card className={meta.color}>
             <Speakable text={scenario.situation} className="text-2xl leading-relaxed font-semibold" />
           </Card>

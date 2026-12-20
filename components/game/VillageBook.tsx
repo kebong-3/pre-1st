@@ -17,6 +17,7 @@ export default function VillageBook() {
   const errand = useAppStore((s) => s.errand);
   const stars = useAppStore((s) => s.starsFound);
   const lettersRead = useAppStore((s) => s.lettersRead);
+  const ants = useAppStore((s) => s.ants.length);
   const [open, setOpen] = useState<string | null>(null);
   const cards = neighborCards(garden);
   const intro = villageIntro(garden, errand);
@@ -50,6 +51,11 @@ export default function VillageBook() {
           <span className="text-base text-slate-500">학교 텃밭에 씨앗을 심어 봐!</span>
         )}
       </div>
+
+      <h3 className="font-display mt-3 text-base text-slate-600">🐜 찾은 꼬물이</h3>
+      <p className="mt-1 flex min-h-12 items-center rounded-2xl bg-white/70 px-3 py-2 text-base text-slate-600">
+        {ants ? `숨은 개미 꼬물이를 ${ants}번 찾았어!` : "마을이랑 학교 탐험 그림 속에 작은 개미가 숨어 있대. 찾아볼래?"}
+      </p>
 
       <h3 className="font-display mt-3 text-base text-slate-600">💌 이웃 친구</h3>
       <ul className="mt-1 grid grid-cols-3 gap-2">

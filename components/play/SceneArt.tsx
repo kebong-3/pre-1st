@@ -3,7 +3,10 @@
 /** 이야기 장면 그림: SVG 배경 + 내 펫 + 함께 나오는 이 + 소품 */
 
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { antFoundLine, sceneAntKey, sceneAntSpot } from "@/lib/ants";
+import { playSfx } from "@/lib/sfx";
+import { speak } from "@/lib/tts";
 import Pet, { type PetMood } from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import { CHARACTERS, CLASSMATES } from "@/lib/cast";
@@ -11,7 +14,8 @@ import { stageFromXp, type Stage } from "@/lib/pet";
 import { BG_LABEL, type Scene, type SceneBg } from "@/lib/scene";
 import { useAppStore } from "@/lib/store";
 
-export default function SceneArt({ scene, mood }: { scene: Scene; mood?: PetMood }) {
+/** antId가 있으면 그림 어딘가에 숨은 개미 꼬물이가 있다(찾아도, 안 찾아도 괜찮음) */
+export default function SceneArt({ scene, mood, antId }: { scene: Scene; mood?: PetMood; antId?: string }) {
   const pet = useAppStore((s) => s.pet);
   const grown = stageFromXp(useAppStore((s) => s.xp));
   const stage: Stage = grown === 0 ? 1 : grown;
@@ -22,7 +26,8 @@ export default function SceneArt({ scene, mood }: { scene: Scene; mood?: PetMood
   const friends = w === "friends" ? CLASSMATES.slice(0, 2) : w === "friend" ? CLASSMATES.slice(1, 2) : [];
 
   return (
-    <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-3xl shadow-inner ring-4 ring-white/70" role="img" aria-label={`${BG_LABEL[scene.bg]} 그림`}>
+    <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-3xl shadow-inner ring-4 ring-white/70">
+      <div className="absolute inset-0" role="img" aria-label={`${BG_LABEL[scene.bg]} 그림`}>
       <svg viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
         {BG[scene.bg]}
       </svg>
@@ -54,7 +59,64 @@ export default function SceneArt({ scene, mood }: { scene: Scene; mood?: PetMood
           <Pet color={f.color} species={f.species} stage={3} mood={scene.withMood ?? (i ? "giggle" : "happy")} size={84} animate={!reduce} />
         </div>
       ))}
+      </div>
+      {antId && <HiddenAnt id={antId} />}
     </div>
+  );
+}
+
+/** 숨은 개미: 작게 그려도 누르는 곳은 56px. 찾으면 하트가 뜨고 꼬깔이 말을 읽어 준다 */
+function HiddenAnt({ id }: { id: string }) {
+  const key = sceneAntKey(id);
+  const found = useAppStore((s) => s.ants.includes(key));
+  const [say, setSay] = useState<string | null>(null);
+  const spot = sceneAntSpot(id);
+  // 말풍선은 잠깐 보였다가 스르르(그림을 오래 가리지 않게)
+  useEffect(() => {
+    if (!say) return;
+    const t = setTimeout(() => setSay(null), 6000);
+    return () => clearTimeout(t);
+  }, [say]);
+  const tap = () => {
+    const st = useAppStore.getState();
+    const fresh = st.findAnt(key);
+    playSfx(fresh ? "sparkle" : "pop");
+    const line = fresh ? antFoundLine(useAppStore.getState().ants.length) : "여기 꼬물이가 있었지! 벌써 찾았어.";
+    setSay(line);
+    speak(line);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={tap}
+        aria-label={found ? "찾은 꼬물이" : "숨은 개미 꼬물이"}
+        className="absolute grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full"
+        style={{ left: `${spot.left + 4}%`, top: `${spot.top + 6}%` }}
+      >
+        <svg viewBox="0 0 24 16" className={`h-3.5 w-5 ${found ? "" : "opacity-80"}`} aria-hidden>
+          <g fill="#4A3428">
+            <ellipse cx="6" cy="9" rx="4.2" ry="3.4" />
+            <ellipse cx="12" cy="9" rx="2.4" ry="2" />
+            <circle cx="17.5" cy="8.5" r="3" />
+          </g>
+          <g stroke="#4A3428" strokeWidth="1" strokeLinecap="round">
+            <path d="M8 11 l-2 4 M12 11 l0 4 M14 11 l2 4 M19 6 l2 -5 M17 6 l-1 -5" />
+          </g>
+          <circle cx="18.6" cy="8" r="0.9" fill="#fff" />
+        </svg>
+        {found && (
+          <span className="absolute -top-1 right-1 text-sm" aria-hidden>
+            💗
+          </span>
+        )}
+      </button>
+      {say && (
+        <p className="font-display absolute inset-x-2 top-2 rounded-2xl bg-white/90 px-3 py-1.5 text-base leading-snug text-slate-700 shadow" aria-live="polite">
+          🐜 {say}
+        </p>
+      )}
+    </>
   );
 }
 
