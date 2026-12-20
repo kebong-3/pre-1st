@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { PetLook } from "@/lib/decor";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 import type { Species } from "@/lib/species";
+import { attachOutlines } from "./outline";
 import { Toon } from "./toon";
 
 const INK = "#3B2F5C";
@@ -34,9 +35,12 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
   const footR = useRef<THREE.Mesh>(null);
   const eyes = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
+  const frames = useRef(0);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + phase;
+    // 꾸미기가 바뀌어 새 조각이 생겨도 외곽선이 따라붙게 가끔 다시 살핀다
+    if (root.current && frames.current++ % 30 === 0) attachOutlines(root.current);
     const moving = isMoving?.() ?? false;
     const j = joy?.() ?? 0;
     if (body.current) {

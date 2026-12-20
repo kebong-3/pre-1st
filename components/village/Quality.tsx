@@ -6,6 +6,8 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect } from "react";
 import * as THREE from "three";
 import { meterSecond, startMeter, type QualityMeter } from "@/lib/quality";
+import { setOutlineLevel } from "./outline";
+import { setLookLevel } from "./toon";
 
 const q = { meter: null as QualityMeter | null, frames: 0, secondAt: 0, applied: -1, frame: 0, gl: null as THREE.WebGLRenderer | null };
 
@@ -39,6 +41,8 @@ export default function QualityGuard() {
     const level = q.meter!.level;
     if (level !== q.applied) {
       q.applied = level;
+      setLookLevel(level);
+      setOutlineLevel(level);
       if (level >= 1) {
         setDpr(1);
         gl.shadowMap.autoUpdate = false;

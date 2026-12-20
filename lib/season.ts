@@ -100,8 +100,9 @@ export const PALETTE: Record<Season, Palette> = {
     frozen: false,
   },
   winter: {
-    grass: "#EEF4F8",
-    patches: ["#E3ECF2", "#F7FAFC", "#DCE6EE", "#F0F5F8", "#E8EFF4"],
+    // 하얀 눈이 화면을 뿌옇게 만들지 않게: 차가운 파랑 그늘 + 따뜻한 크림 양지(docs/WORLD-V2.md 5-2)
+    grass: "#E6EEF7",
+    patches: ["#D9E5F2", "#F6F2EA", "#D2DFEE", "#EDF2F8", "#E1EAF4"],
     hemiGround: "#C9D6E2",
     tuft: null,
     flowers: false,

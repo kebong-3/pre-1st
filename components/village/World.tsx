@@ -48,13 +48,22 @@ import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
 import Scenery, { onGroundTap } from "./Scenery";
-import { labelTexture, Toon } from "./toon";
+import { labelTexture, setLook, Toon } from "./toon";
+import SkyDome, { type SkyColors } from "./SkyDome";
 import StoryWorld from "./StoryWorld";
 
 const SKY: Record<DayPart, { bg: string; fog: string; hemiSky: string; hemiGround: string; hemi: number; sun: string; sunI: number; sunPos: [number, number, number] }> = {
-  day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: 1.15, sun: "#FFF4D6", sunI: 1.6, sunPos: [12, 22, 10] },
-  evening: { bg: "#FFC7A8", fog: "#FFD9C2", hemiSky: "#FFE0CC", hemiGround: "#B38A9E", hemi: 0.95, sun: "#FFB36B", sunI: 1.25, sunPos: [-20, 10, 6] },
+  // 그늘이 살도록 채움빛(hemi)은 낮추고 햇빛은 올림 → 장난감처럼 또렷한 명암
+  day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: SEASON === "winter" ? 0.7 : 0.85, sun: "#FFF1D0", sunI: SEASON === "winter" ? 1.75 : 1.9, sunPos: [12, 22, 10] },
+  evening: { bg: "#FFC7A8", fog: "#FFD9C2", hemiSky: "#FFE0CC", hemiGround: "#B38A9E", hemi: 0.8, sun: "#FFB36B", sunI: 1.5, sunPos: [-20, 10, 6] },
   night: { bg: "#2B3270", fog: "#3A4285", hemiSky: "#9AA6FF", hemiGround: "#2B2A55", hemi: 0.75, sun: "#B9C6FF", sunI: 0.7, sunPos: [-8, 20, -6] },
+};
+
+/** 하늘 돔 색: 위·지평선·아래·해(달)·해 방향. 지평선 색은 안개 색과 같게 해서 섬 끝이 하늘에 녹아들게 */
+const DOME: Record<DayPart, Omit<SkyColors, "sunDir">> = {
+  day: { top: SEASON === "winter" ? "#78B6F0" : "#5FB0FF", horizon: SEASON === "winter" ? "#E6F2FF" : "#D6EEFF", bottom: "#C4E4FF", sun: "#FFF1C2", sunSize: 1 },
+  evening: { top: "#7C79D6", horizon: "#FFC9A6", bottom: "#FFD9C2", sun: "#FFB36B", sunSize: 1.3 },
+  night: { top: "#141A52", horizon: "#3A4285", bottom: "#2B3270", sun: "#DDE4FF", sunSize: 0.7 },
 };
 
 /** 문 앞까지 걸어가기(도착하면 그 건물 안내) */
@@ -74,6 +83,12 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
   const night = part === "night";
   const weather = useMemo(() => weatherOf(localDateKey()), []);
   const k = night ? 0 : DULL[weather];
+  useLayoutEffect(() => setLook(part), [part]);
+  const dome = DOME[part];
+  const horizon = dull(dome.horizon, k);
+  // 안개는 지평선보다 조금 더 파랗게: 먼 땅이 하얗게 날아가지 않고 하늘에 녹아든다
+  const fogColor = `#${new THREE.Color(horizon).lerp(new THREE.Color(dull(dome.top, k)), 0.35).getHexString()}`;
+  const domeColors: SkyColors = { ...dome, top: dull(dome.top, k), horizon, bottom: dull(dome.bottom, k), sun: dull(dome.sun, k * 1.5), sunDir: sky.sunPos };
   // 마을 소리: 바다 가까이 가면 파도가 커진다
   useEffect(() => {
     const precip = precipOf(SEASON, weather);
@@ -82,7 +97,8 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
   return (
     <>
       <color attach="background" args={[dull(sky.bg, k)]} />
-      <fog attach="fog" args={[dull(sky.fog, k), 38, 90]} />
+      <fog attach="fog" args={[fogColor, 70, 170]} />
+      <SkyDome colors={domeColors} />
       <hemisphereLight args={[sky.hemiSky, part === "day" ? PAL.hemiGround : sky.hemiGround, sky.hemi]} />
       <SunLight color={sky.sun} intensity={sky.sunI * (1 - k * 0.6)} offset={sky.sunPos} />
       {night && <Stars />}
