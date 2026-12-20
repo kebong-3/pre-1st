@@ -15,6 +15,7 @@ import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
+import { nextTale } from "@/lib/tale";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
@@ -78,6 +79,7 @@ export function StoryDialog() {
     useStoryUi.getState().open({ lines: errandDone ? [lines[0], ...thanksLines(e, 2)] : lines });
   };
   const giftBtn = last && giftable ? giftButton(giftable) : null;
+  const go = last ? talk.go : undefined;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/25 p-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
@@ -112,6 +114,19 @@ export function StoryDialog() {
             {giftBtn.label}
           </button>
         )}
+        {go && (
+          <Link
+            href={go.href}
+            onClick={() => {
+              playSfx("sparkle");
+              stopSpeaking();
+              close();
+            }}
+            className="chunky btn-shine font-display mt-3 flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl bg-gradient-to-b from-orange-300 to-orange-500 px-5 text-2xl text-white [--chunky:#d9480f]"
+          >
+            {go.label}
+          </Link>
+        )}
         <div className="mt-3 flex items-center gap-2">
           <div className="flex flex-1 gap-1" aria-hidden>
             {talk.lines.map((_, k) => (
@@ -119,7 +134,7 @@ export function StoryDialog() {
             ))}
           </div>
           <button type="button" onClick={next} className="chunky btn-shine font-display min-h-16 min-w-36 rounded-3xl bg-gradient-to-b from-violet-400 to-violet-600 px-6 text-2xl text-white [--chunky:#5f3dc4]" autoFocus>
-            {last ? "좋아! 👍" : "다음 ▶"}
+            {last ? (go ? "나중에" : "좋아! 👍") : "다음 ▶"}
           </button>
         </div>
       </motion.div>
@@ -161,8 +176,36 @@ export function QuestTracker() {
   const storyStep = useAppStore((s) => s.storyStep);
   const pos = useMemo(() => storyPos(chapterDone, storyStep), [chapterDone, storyStep]);
   const [open, setOpen] = useState(false);
+  const taleDone = useAppStore((st) => st.taleDone);
   const s = pos.step;
 
+  // 1부를 다 했으면 2부 다음 장으로(이 장을 여는 이웃에게 데려다준다)
+  const tale = !pos.chapter || !s ? nextTale(taleDone) : null;
+  if (tale) {
+    const hint = `${CHARACTERS[tale.host].name}에게 가 보자! 2부 ${tale.no}장 「${tale.title}」`;
+    return (
+      <div className="mx-auto mt-2 flex max-w-md items-center gap-2 px-3">
+        <div className="glass flex min-w-0 flex-1 items-center gap-2 rounded-[24px] p-1.5 shadow">
+          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl">
+            {tale.emoji}
+          </span>
+          <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{hint}</p>
+          <SpeakButton text={hint} />
+          <button
+            type="button"
+            onClick={() => {
+              playSfx("tick");
+              useVillageUi.getState().markWalked();
+              walkToNpc(tale.host, "home");
+            }}
+            className="chunky btn-shine font-display min-h-14 shrink-0 rounded-2xl bg-gradient-to-b from-lime-300 to-emerald-500 px-3 text-lg text-white [--chunky:#2b8a3e]"
+          >
+            가기 ▶
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (!pos.chapter || !s) {
     return (
       <div className="mx-auto mt-2 flex max-w-md items-center gap-2 px-3">

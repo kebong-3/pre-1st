@@ -7,9 +7,10 @@ import { askLines, doneLine, errandMet, errandOf, errandToday, thanksLines } fro
 import { localDateKey } from "@/lib/pet";
 import { metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
+import { taleInvite, taleOpen as taleOpenNow } from "@/lib/tale";
 
-/** gift: 마지막 줄에서 이 이웃에게 과일 선물 버튼을 보여 준다 */
-export type Talk = { lines: Line[]; key?: string; gift?: CastId };
+/** gift: 마지막 줄에서 이 이웃에게 과일 선물 버튼을 보여 준다 · go: 마지막 줄에서 이어지는 이야기로 가는 버튼 */
+export type Talk = { lines: Line[]; key?: string; gift?: CastId; go?: { href: string; label: string } };
 
 type StoryUi = {
   talk: Talk | null;
@@ -31,6 +32,13 @@ export const useStoryUi = create<StoryUi>((set) => ({
     const s = pos.step;
     if (s?.type === "talk" && s.npc === id) {
       set({ talk: { lines: s.lines, key: `talk:${id}` } });
+      return;
+    }
+    // 2부: 다음 장을 여는 이웃이면 그 이야기로
+    const today0 = localDateKey();
+    const inv = taleInvite(id, taleOpenNow(pos.leaves, today0), st.taleDone);
+    if (inv) {
+      set({ talk: { lines: [{ who: id, text: inv.text }], go: { href: inv.href, label: inv.label } } });
       return;
     }
     // 오늘의 부탁을 한 이웃이면: 부탁하기 / 다시 말하기 / 고마워하기

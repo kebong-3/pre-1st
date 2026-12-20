@@ -286,6 +286,40 @@
     "reason": "우산과 장화는 비 오는 날 몸이 젖지 않게 지켜 줘요."
   },
   {
+    "id": "mg-tale-paw",
+    "kind": "shadow",
+    "area": "life",
+    "level": 1,
+    "prompt": "눈 위에 커다란 발자국! 그림자를 보고 누구인지 골라 봐.",
+    "praise": "맞아, 호랑이야! 동글동글 귀 모양을 잘 봤구나.",
+    "target": "🐯",
+    "choices": [
+      "🐰",
+      "🐯",
+      "🐥"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "mg-tale-trail",
+    "kind": "pattern",
+    "area": "life",
+    "level": 1,
+    "prompt": "발자국이 규칙대로 이어져 있어. 다음엔 무엇이 올까?",
+    "praise": "발자국, 눈송이, 또 발자국! 규칙을 찾아서 길을 잘 따라왔어.",
+    "unit": [
+      "🐾",
+      "❄️"
+    ],
+    "shownLength": 4,
+    "choices": [
+      "❄️",
+      "🐾",
+      "🌲"
+    ],
+    "answerIndex": 1
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",

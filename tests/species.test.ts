@@ -10,8 +10,8 @@ beforeEach(() => st().resetAll());
 const zero: DecorSnapshot = { stage: 0, books: 0, radio: 0, days: 0, schoolBadges: 0, stars: 0, checkins: 0 };
 
 describe("동물 친구", () => {
-  it("6종 + 말랑이, 고르기 순서에 모두 한 번씩", () => {
-    expect(SPECIES_ORDER).toHaveLength(7);
+  it("7종 + 말랑이, 고르기 순서에 모두 한 번씩", () => {
+    expect(SPECIES_ORDER).toHaveLength(8);
     expect(new Set(SPECIES_ORDER)).toEqual(new Set(SpeciesSchema.options));
   });
   it("이름 후보 3개씩, 서로 다르고 12자 이하, 금지어 없음", () => {
@@ -53,13 +53,13 @@ describe("이전 저장값 호환", () => {
 });
 
 describe("몸 색", () => {
-  it("색 7가지, 처음 3색은 바로, 나머지는 조건", () => {
-    expect(PetColorSchema.options).toHaveLength(7);
-    expect(COLOR_ORDER).toHaveLength(7);
+  it("색 8가지, 처음 3색은 바로, 나머지는 조건", () => {
+    expect(PetColorSchema.options).toHaveLength(8);
+    expect(COLOR_ORDER).toHaveLength(8);
     for (const c of COLOR_ORDER) expect(PALETTES[c]).toBeDefined();
     for (const c of STARTER_COLORS) expect(meetsNeed(COLOR_NEED[c], zero)).toBe(true);
     const locked = COLOR_ORDER.filter((c) => !meetsNeed(COLOR_NEED[c], zero));
-    expect(locked).toEqual(["sky", "lemon", "cocoa", "snow"]);
+    expect(locked).toEqual(["sky", "lemon", "cocoa", "snow", "tangerine"]);
     for (const c of locked) expect(needText(COLOR_NEED[c], "토순이")).toMatch(/받을 수 있어\.$/);
   });
 });

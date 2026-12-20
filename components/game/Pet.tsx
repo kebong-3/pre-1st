@@ -379,6 +379,21 @@ function BackParts({ species, stage, paint, hasHat }: { species: Species; stage:
         </g>
       );
     }
+    case "tiger": {
+      // 동글 귀 + 안쪽은 밝게
+      const r = big ? 17 : 13;
+      const lx = hasHat ? 66 : big ? 80 : 84;
+      const rx = hasHat ? 174 : big ? 160 : 156;
+      const cy = hasHat ? 96 : big ? 84 : 88;
+      return (
+        <g>
+          <circle cx={lx} cy={cy} r={r} fill={fill("ear")} {...edge} />
+          <circle cx={rx} cy={cy} r={r} fill={fill("ear")} {...edge} />
+          <circle cx={lx} cy={cy + 1} r={r * 0.55} fill={flat(p.belly)} />
+          <circle cx={rx} cy={cy + 1} r={r * 0.55} fill={flat(p.belly)} />
+        </g>
+      );
+    }
     case "bear": {
       const r = big ? 19 : 14;
       const lx = hasHat ? 64 : big ? 78 : 82;
@@ -455,6 +470,20 @@ function Markings({ species, stage, p }: { species: Species; stage: Stage; p: Pa
         <path d="M196 150 L182 152" />
       </g>
     );
+  if (species === "tiger")
+    return (
+      <g stroke={p.dark} strokeOpacity="0.75" strokeWidth={stage >= 2 ? 6 : 4.5} strokeLinecap="round" fill="none">
+        <path d="M108 82 L112 96" />
+        <path d="M120 78 L120 94" />
+        <path d="M132 82 L128 96" />
+        <path d="M42 128 Q54 132 60 142" />
+        <path d="M40 150 L56 154" />
+        <path d="M198 128 Q186 132 180 142" />
+        <path d="M200 150 L184 154" />
+        {stage >= 2 && <path d="M52 178 Q64 182 68 194" />}
+        {stage >= 2 && <path d="M188 178 Q176 182 172 194" />}
+      </g>
+    );
   if (species === "puppy" && stage >= 2) return <ellipse cx="149" cy="134" rx="21" ry="19" fill={p.dark} opacity="0.42" />;
   return null;
 }
@@ -473,6 +502,14 @@ function Tail({ species, stage, paint }: { species: Species; stage: Stage; paint
           <path d="M186 194 C222 188 228 150 214 124" stroke={edge} strokeWidth={stage >= 2 ? 17 : 14} strokeOpacity={sil ? 1 : 0.45} fill="none" strokeLinecap="round" />
           <path d="M186 194 C222 188 228 150 214 124" stroke={body} strokeWidth={stage >= 2 ? 13 : 10} fill="none" strokeLinecap="round" />
           {!sil && stage >= 2 && <circle cx="214" cy="126" r="6" fill={p.dark} opacity="0.6" />}
+        </g>
+      );
+    case "tiger":
+      return (
+        <g className={animate ? "tail-swish" : ""} style={{ transformOrigin: "188px 194px" }}>
+          <path d="M186 194 C222 188 228 150 214 124" stroke={edge} strokeWidth="17" strokeOpacity={sil ? 1 : 0.45} fill="none" strokeLinecap="round" />
+          <path d="M186 194 C222 188 228 150 214 124" stroke={body} strokeWidth="13" fill="none" strokeLinecap="round" />
+          {!sil && <path d="M186 194 C222 188 228 150 214 124" stroke={p.dark} strokeOpacity="0.8" strokeWidth="13" strokeDasharray="5 11" fill="none" />}
         </g>
       );
     case "puppy":
@@ -550,10 +587,11 @@ function Nose({ species, mood }: { species: Species; mood: PetMood }) {
   switch (species) {
     case "bunny":
     case "cat":
+    case "tiger":
       return (
         <g>
           <path d="M114.5 146 Q120 143.5 125.5 146 Q122.5 152 120 152.5 Q117.5 152 114.5 146Z" fill="#FF8FA3" />
-          {species === "cat" && mood !== "sleeping" && (
+          {(species === "cat" || species === "tiger") && mood !== "sleeping" && (
             <g stroke={INK} strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round">
               <path d="M60 148 L82 153" />
               <path d="M60 160 L82 158" />

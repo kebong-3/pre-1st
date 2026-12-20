@@ -18,7 +18,8 @@ import { useAppStore } from "@/lib/store";
 import type { Emote } from "@/lib/emote";
 import { errandMet, errandOf, errandToday } from "@/lib/errand";
 import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
-import { blocked, BUILDING_BY_ID, doorOf, findPath, KKOKKAL_SPOT, seeded, type Vec2 } from "@/lib/village";
+import { taleNpcVisible, taleOpen } from "@/lib/tale";
+import { BANGAH_SPOT, blocked, BUILDING_BY_ID, doorOf, findPath, HOTTEOK_SPOT, KKOKKAL_SPOT, seeded, type Vec2 } from "@/lib/village";
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { emoteTexture } from "./PetEmote";
@@ -30,6 +31,8 @@ const NPC_IDS = Object.keys(CHARACTERS) as CastId[];
 /** 이웃이 설 자리: 건물 문 옆(막혀 있으면 조금씩 옮김) */
 export function npcSpot(id: CastId, building: string): Vec2 {
   if (id === "kkokkal") return KKOKKAL_SPOT;
+  if (id === "bangah") return BANGAH_SPOT;
+  if (id === "hotteok") return HOTTEOK_SPOT;
   const b = BUILDING_BY_ID.get(building);
   if (!b) return [0, 0];
   const d = doorOf(b);
@@ -58,6 +61,8 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
   // 오늘의 부탁: 부탁한 이웃 머리 위에 느낌표(다 하면 초록 체크)
   const today = localDateKey();
   const errand = useMemo(() => errandOf(today, metPopo(chapterDone)), [today, chapterDone]);
+  const taleDone = useAppStore((s) => s.taleDone);
+  const open = taleOpen(pos.leaves, today);
   const errandMark = useAppStore((s): Emote | null => {
     const es = errandToday(s.errand, today);
     if (es.done) return null;
@@ -82,7 +87,7 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
     <>
       {NPC_IDS.map((id, i) => {
         const at = npcBuilding(id, pos);
-        if (!at) return null;
+        if (!at || !taleNpcVisible(id, open, taleDone)) return null;
         const p = npcSpot(id, at);
         const focus = pos.step?.type === "talk" && pos.step.npc === id;
         const mark = !focus && errand.who === id ? errandMark : null;

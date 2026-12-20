@@ -19,7 +19,7 @@ import { Hud, TabBar } from "@/components/game/GameShell";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
-import { BUILDING_BY_ID, BUILDINGS, findPath, PLACES, type Building, type Place } from "@/lib/village";
+import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, findPath, PLACES, type Building, type Place } from "@/lib/village";
 import Basket from "./Basket";
 import ErrandChip from "./ErrandChip";
 import StarSky from "./StarSky";
@@ -291,6 +291,15 @@ const MAP_SPOTS: MapSpot[] = [
             useVillageUi.getState().setNear(null);
           },
   })),
+  {
+    id: "cottage",
+    emoji: "❄️",
+    label: "눈꽃 언덕 오두막",
+    go: () => {
+      walkTo(findPath(player.pos, COTTAGE_STAND));
+      useVillageUi.getState().setNear(null);
+    },
+  },
 ];
 
 function MapSheet({ onClose }: { onClose: () => void }) {

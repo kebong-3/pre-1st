@@ -4,7 +4,7 @@ import { z } from "zod";
  * 펫 동물 친구. 몸(말랑한 몸·배·볼)은 같고 귀·꼬리·코·무늬만 다르다.
  * 희귀도·등급 없음: 모두 처음부터 고를 수 있고 언제든 바꿀 수 있다.
  */
-export const SpeciesSchema = z.enum(["mochi", "bunny", "cat", "puppy", "bear", "chick", "dino"]);
+export const SpeciesSchema = z.enum(["mochi", "bunny", "cat", "puppy", "bear", "chick", "dino", "tiger"]);
 export type Species = z.infer<typeof SpeciesSchema>;
 
 export type SpeciesMeta = {
@@ -22,6 +22,14 @@ export type SpeciesMeta = {
 };
 
 export const SPECIES: Record<Species, SpeciesMeta> = {
+  tiger: {
+    label: "호랑이",
+    intro: "어흥! 씩씩한 아기 호랑이야. 동글동글 귀에 멋진 줄무늬가 있어.",
+    names: ["어흥이", "줄무늬", "호야"],
+    snack: { emoji: "🍲", label: "떡국" },
+    sound: "어흥",
+    grown: { emoji: "🐯", label: "굵은 줄무늬" },
+  },
   mochi: {
     label: "말랑이",
     intro: "찹쌀떡처럼 말랑말랑한 친구야. 자라면 귀가 길어져.",
@@ -81,7 +89,7 @@ export const SPECIES: Record<Species, SpeciesMeta> = {
 };
 
 /** 고르기 화면 순서 */
-export const SPECIES_ORDER: Species[] = ["bunny", "cat", "puppy", "bear", "chick", "dino", "mochi"];
+export const SPECIES_ORDER: Species[] = ["bunny", "cat", "puppy", "bear", "chick", "dino", "mochi", "tiger"];
 
 /** 저장된 펫에 동물이 없으면(이전 버전) 말랑이 */
 export const DEFAULT_SPECIES: Species = "mochi";

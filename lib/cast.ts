@@ -7,7 +7,7 @@ import type { Species } from "./species";
  * 이야기 등장인물(모두 이 앱만의 캐릭터, docs/STORY-BIBLE.md).
  * 새 그림 없이 2D·3D 펫 그림(동물 7종·색 6가지·꾸미기)으로 그린다.
  */
-export type CastId = "bori" | "popo" | "tori" | "nuri" | "nabi" | "ttaeng" | "kkokkal";
+export type CastId = "bori" | "popo" | "tori" | "nuri" | "nabi" | "ttaeng" | "kkokkal" | "hotteok" | "bangah";
 
 export type Character = {
   id: CastId;
@@ -84,6 +84,24 @@ export const CHARACTERS: Record<CastId, Character> = {
     look: { hat: { shape: "party", top: "#FF8FB1", rim: "#FFD43B" }, neck: "scarf" },
     role: "모자를 바꿔 쓰는 고양이(나비 언니 동생)",
     idle: ["포항항! 오늘은 무슨 모자를 쓸까?", "깜짝이야! 아, 너구나. 반가워!", "좋은 일 있으면 말해 줘. 같이 축하 파티 하자!", "나도 봄에 1학년이 돼. 우리 같이 준비하자!"],
+  },
+  hotteok: {
+    id: "hotteok",
+    name: "호떡이",
+    species: "tiger",
+    color: "tangerine",
+    look: { neck: "scarf" },
+    role: "배가 자주 고픈 아기 호랑이",
+    idle: ["배고파앙~ 아, 아니야! 오늘은 꾹 참을 수 있어.", "어흥! …놀랐어? 미안. 반가워서 그랬어.", "먹고 싶을 땐 먼저 물어보기! 이제 알아."],
+  },
+  bangah: {
+    id: "bangah",
+    name: "방아 할머니",
+    species: "bunny",
+    color: "snow",
+    look: { glasses: "round", neck: "kerchief" },
+    role: "떡을 찧는 토리 선배의 할머니",
+    idle: ["쿵덕쿵덕, 오늘도 떡을 찧는단다.", "추운 날엔 장갑 꼭 끼고 다니렴.", "고맙다는 말은 언제 들어도 따뜻하구나."],
   },
 };
 

@@ -306,6 +306,20 @@ export const XMAS_STAND: Vec2 = [-4, 3.2];
 /** 꼬깔이가 서 있는 자리(전나무 왼쪽 앞: 집에 가리지 않게) */
 export const KKOKKAL_SPOT: Vec2 = [-6.1, 2.6];
 
+/** 눈꽃 언덕 방아 할머니 오두막(섬 북서쪽 빈터, 2부). 문은 남쪽 */
+export const COTTAGE: Vec2 = [-21.6, -6.5];
+export const BANGAH_SPOT: Vec2 = [-19.4, -4.1];
+export const HOTTEOK_SPOT: Vec2 = [-18.4, -10.1];
+/** 호떡이가 숨는 눈더미 */
+export const SNOW_MOUND: Vec2 = [-20.2, -9.6];
+/** 오두막 문 앞(지도에서 고르면 여기로) */
+export const COTTAGE_STAND: Vec2 = [-18.7, -7.6];
+/** 광장에서 오두막까지 이어진 커다란 발자국(2부 1장 전에만) */
+export const PAW_TRAIL: Vec2[] = Array.from({ length: 11 }, (_, i) => {
+  const t = i / 10;
+  return [-6.5 + (-18.4 + 6.5) * t, -3.2 + Math.sin(t * Math.PI) * 1.4 + (-4.2 + 3.2) * t] as Vec2;
+});
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
@@ -317,6 +331,7 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: MAILBOX, r: 1.2 },
   { pos: NEWSBOARD, r: 1.4 },
   { pos: XMAS_TREE, r: 1.8 },
+  { pos: COTTAGE, r: 4.2 },
 ];
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
@@ -389,6 +404,8 @@ function makeScenery(): Obstacle[] {
     play("mailbox", MAILBOX, 0.35),
     play("newsboard", NEWSBOARD, 0.6),
     play("xmas-tree", XMAS_TREE, 1.1),
+    play("cottage", COTTAGE, 1.9),
+    play("snow-mound", SNOW_MOUND, 0.7),
   ];
   const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });

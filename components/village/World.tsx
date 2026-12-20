@@ -43,6 +43,7 @@ import Garden from "./Garden";
 import { PAL, SEASON } from "./seasonNow";
 import Winter from "./Winter";
 import Christmas from "./Christmas";
+import TaleWorld from "./TaleWorld";
 import Ant from "./Ant";
 import Ocean from "./Ocean";
 import Sparkles from "./Sparkles";
@@ -124,6 +125,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Garden reduce={reduce} />
       <Winter reduce={reduce} />
       <Christmas night={night} reduce={reduce} />
+      <TaleWorld night={night} reduce={reduce} />
       <Ant reduce={reduce} />
       {SEASON === "winter" && <Sparkles reduce={reduce} />}
       <Telescope reduce={reduce} />

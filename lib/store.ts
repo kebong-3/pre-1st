@@ -134,6 +134,8 @@ export type PersistedState = {
   daysDone: string[];
   /** 찾은 숨은 개미 꼬물이(마을은 "v:날짜", 장면은 "s:장면 id") */
   ants: string[];
+  /** 2부(호떡이 이야기) 끝낸 장 id */
+  taleDone: string[];
   /** 하루 한 번 기분 체크인 */
   moods: MoodEntry[];
   radioDone: string[];
@@ -219,6 +221,8 @@ type Actions = {
   completeDay: (dayId: string) => void;
   /** 꼬물이를 찾음: 처음 찾은 것이면 true */
   findAnt: (key: string) => boolean;
+  /** 2부 한 장을 끝까지: 처음이면 true(별·경험치) */
+  completeTale: (id: string) => boolean;
   /** 오늘 기분 기록(하루 1번, 다시 고르면 바꿈) */
   checkinMood: (mood: Mood) => void;
   /** 라디오 한 편 끝: 처음이면 성장 */
@@ -252,6 +256,7 @@ const INITIAL: PersistedState = {
   dayStamps: 0,
   daysDone: [],
   ants: [],
+  taleDone: [],
   moods: [],
   radioDone: [],
   booksRead: [],
@@ -305,6 +310,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const dayStamps = z.number().int().min(0).safeParse(obj.dayStamps);
   const daysDone = strArr.safeParse(obj.daysDone);
   const ants = strArr.safeParse(obj.ants);
+  const taleDone = strArr.safeParse(obj.taleDone);
   const moods = z.array(z.unknown()).safeParse(obj.moods);
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
@@ -409,6 +415,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     dayStamps: dayStamps.success ? dayStamps.data : 0,
     daysDone: daysDone.success ? [...new Set(daysDone.data)].slice(-20) : [],
     ants: ants.success ? [...new Set(ants.data)].slice(-MAX_ANTS) : [],
+    taleDone: taleDone.success ? [...new Set(taleDone.data)].slice(0, 30) : [],
     moods: moods.success
       ? moods.data
           .flatMap((m) => {
@@ -574,6 +581,17 @@ export const useAppStore = create<AppState>()(
           activity: pushLog(st.activity, { kind: "day", id: dayId, at: nowIso(), stars: 0, xp: XP.dayComplete }),
           ...withXp(st, XP.dayComplete, "하루 완주"),
         });
+      },
+      completeTale: (id) => {
+        const st = get();
+        if (st.taleDone.includes(id)) return false;
+        set({
+          taleDone: [...st.taleDone, id],
+          progress: { ...st.progress, stars: st.progress.stars + 1 },
+          activity: pushLog(st.activity, { kind: "story", id: `tale-${id}`, at: nowIso(), stars: 1, xp: XP.chapter }),
+          ...withXp(st, XP.chapter, "호떡이 이야기"),
+        });
+        return true;
       },
       findAnt: (key) => {
         const st = get();
@@ -748,6 +766,7 @@ export const useAppStore = create<AppState>()(
         dayStamps: s.dayStamps,
         daysDone: s.daysDone,
         ants: s.ants,
+        taleDone: s.taleDone,
         moods: s.moods,
         radioDone: s.radioDone,
         booksRead: s.booksRead,

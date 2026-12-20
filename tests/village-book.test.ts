@@ -5,7 +5,7 @@ import { neighborCards, neighborLine, NEIGHBORS, sunflowerRow, villageIntro, vil
 import { CHARACTERS } from "@/lib/cast";
 
 describe("마을 살이 기록", () => {
-  it("이웃 6명 모두 나오고, 선물한 이웃만 좋아하는 과일을 안다", () => {
+  it("이웃 모두 나오고, 선물한 이웃만 좋아하는 과일을 안다", () => {
     expect([...NEIGHBORS].sort()).toEqual(Object.keys(CHARACTERS).sort());
     const cards = neighborCards({ ...EMPTY_GARDEN, gifts: { tori: 2 } });
     const tori = cards.find((c) => c.id === "tori")!;

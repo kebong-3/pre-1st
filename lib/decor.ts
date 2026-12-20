@@ -87,8 +87,9 @@ export const COLOR_NEED: Record<PetColor, Need> = {
   lemon: { checkins: 3 },
   cocoa: { stage: 3 },
   snow: { books: 3 },
+  tangerine: { days: 1 },
 };
-export const COLOR_ORDER: PetColor[] = ["peach", "mint", "lavender", "sky", "lemon", "cocoa", "snow"];
+export const COLOR_ORDER: PetColor[] = ["peach", "mint", "lavender", "sky", "lemon", "cocoa", "snow", "tangerine"];
 export const PARTS: { part: DecorPart; label: string; emoji: string }[] = [
   { part: "hat", label: "모자", emoji: "🧢" },
   { part: "glasses", label: "안경", emoji: "👓" },

@@ -149,6 +149,42 @@ export const LETTERS: Letter[] = [
     others: ["봄", "손"],
     ask: "학교에 가면 제일 먼저 뭘 해 보고 싶어?",
   },
+  {
+    id: "bangah-1",
+    from: "bangah",
+    text: "오두막 방아 할머니란다. 따끈한 차를 끓여 두었어. 눈 오는 날 놀러 오렴.",
+    word: "차",
+    emoji: "🍵",
+    others: ["눈", "오두막"],
+    ask: "추운 날에는 뭘 마시면 몸이 따뜻해질까?",
+  },
+  {
+    id: "bangah-2",
+    from: "bangah",
+    text: "할머니 손녀도 작년에 1학년이었지. 모를 땐 물어보면 된단다. 그건 멋진 일이야.",
+    word: "손녀",
+    emoji: "👧",
+    others: ["작년", "학년"],
+    ask: "모르는 게 있을 때 누구에게 물어볼 수 있을까?",
+  },
+  {
+    id: "hotteok-1",
+    from: "hotteok",
+    text: "어흥! 나 호떡이야. 처음엔 부끄러워서 숨었어. 이제는 눈사람 같이 만들자!",
+    word: "눈사람",
+    emoji: "⛄",
+    others: ["호떡", "처음"],
+    ask: "눈사람을 만들면 어떤 얼굴을 그려 줄 거야?",
+  },
+  {
+    id: "hotteok-2",
+    from: "hotteok",
+    text: "어흥! 떡국 한 그릇이 참 맛있었어. 고마워. 다음엔 내가 떡을 나눠 줄게!",
+    word: "떡국",
+    emoji: "🍲",
+    others: ["그릇", "고마워"],
+    ask: "고마운 일이 생기면 뭐라고 말할 수 있을까?",
+  },
 ];
 
 export const LETTER_BY_ID = new Map(LETTERS.map((l) => [l.id, l]));

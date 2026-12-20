@@ -139,7 +139,26 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
             <meshBasicMaterial color={INK} />
           </mesh>
         )}
-        {species === "cat" &&
+        {species === "tiger" && (
+          <>
+            {/* 이마 줄무늬 셋 + 옆구리 줄무늬 */}
+            {[-0.13, 0, 0.13].map((x) => (
+              <mesh key={x} position={[x, 0.98, 0.33]} rotation={[-0.75, 0, -x * 1.6]} scale={[0.32, 1, 0.32]}>
+                <capsuleGeometry args={[0.035, 0.12, 4, 8]} />
+                <Toon color={p.dark} />
+              </mesh>
+            ))}
+            {[-1, 1].map((s) =>
+              [0.72, 0.52].map((y) => (
+                <mesh key={`${s}${y}`} position={[s * 0.52, y, 0.08]} rotation={[0.2, 0, s * 1.2]} scale={[0.4, 1, 0.4]}>
+                  <capsuleGeometry args={[0.04, 0.16, 4, 8]} />
+                  <Toon color={p.dark} />
+                </mesh>
+              )),
+            )}
+          </>
+        )}
+        {(species === "cat" || species === "tiger") &&
           [-1, 1].map((s) =>
             [0.64, 0.6].map((y, i) => (
               <mesh key={`${s}${i}`} position={[s * 0.33, y, 0.42]} rotation={[0, 0, s * (i ? -0.15 : 0.15)]}>
@@ -350,11 +369,12 @@ function Ears({ species, stage, p, covered }: { species: Species; stage: Stage; 
           ))}
         </>
       );
+    case "tiger":
     case "bear":
       return (
         <>
           {[-1, 1].map((s) => (
-            <group key={s} position={[s * (covered ? 0.44 : 0.34), covered ? 0.98 : 1.06, -0.02]}>
+            <group key={s} position={[s * (covered ? 0.44 : 0.34), covered ? 0.98 : 1.06, -0.02]} scale={species === "tiger" ? 0.88 : 1}>
               <mesh castShadow>
                 <sphereGeometry args={[0.15, 14, 10]} />
                 <Toon color={p.base} />
@@ -400,6 +420,25 @@ function Tail({ species, stage, p }: { species: Species; stage: Stage; p: Pal })
           <tubeGeometry args={[curve, 20, 0.06, 8]} />
           <Toon color={p.dark} />
         </mesh>
+      );
+    case "tiger":
+      return (
+        <group>
+          <mesh castShadow>
+            <tubeGeometry args={[curve, 20, 0.07, 8]} />
+            <Toon color={p.base} />
+          </mesh>
+          {[0.3, 0.55, 0.8, 0.97].map((u) => {
+            const q = curve.getPointAt(u);
+            const tan = curve.getTangentAt(u);
+            return (
+              <mesh key={u} position={q} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan)}>
+                <torusGeometry args={[0.068, 0.022, 6, 12]} />
+                <Toon color={p.dark} />
+              </mesh>
+            );
+          })}
+        </group>
       );
     case "puppy":
       return (
