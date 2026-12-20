@@ -8,6 +8,7 @@ import { usePetLook } from "@/components/game/usePetLook";
 import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
 import { castLook, CHARACTERS } from "@/lib/cast";
+import { FAIRY_BY_ID, foundFairies } from "@/lib/fairy";
 import { LIFE_BY_ID } from "@/lib/life";
 import { errandOf, thanksLines } from "@/lib/errand";
 import { canGift, giftButton, giftLines, pickGift } from "@/lib/garden";
@@ -161,6 +162,31 @@ function announce(r: TaleAdvance) {
   playSfx("chime");
   ui.showToast({ icon: r.icon, title: "새 퀘스트!", text: r.hint });
   setTimeout(() => speak(`새 퀘스트! ${r.hint}`), 300);
+}
+
+/** 새로 만난 새싹 요정을 마을에 돌아왔을 때 한 번 알려 준다(여럿이면 한 번에) */
+export function FairyWatcher() {
+  const lifeDone = useAppStore((s) => s.lifeDone);
+  const daysDone = useAppStore((s) => s.daysDone);
+  const taleDone = useAppStore((s) => s.taleDone);
+  const seen = useAppStore((s) => s.fairiesSeen);
+  const seeFairies = useAppStore((s) => s.seeFairies);
+  const fresh = useMemo(() => foundFairies({ lifeDone, daysDone, taleDone }).filter((id) => !seen.includes(id)), [lifeDone, daysDone, taleDone, seen]);
+  useEffect(() => {
+    if (!fresh.length) return;
+    const t = setTimeout(() => {
+      const f = FAIRY_BY_ID.get(fresh[0])!;
+      const many = fresh.length > 1;
+      const title = many ? `새싹 요정 ${fresh.length}명을 만났어!` : `${f.name}을 만났어!`;
+      const text = many ? "도감에서 요정들을 만나 봐!" : f.says;
+      playSfx("sparkle");
+      useStoryUi.getState().showToast({ icon: many ? "🧚" : f.emoji, title, text });
+      speak(`${title} ${text}`);
+      seeFairies(fresh);
+    }, 1800);
+    return () => clearTimeout(t);
+  }, [fresh, seeFairies]);
+  return null;
 }
 
 /** 위쪽에 4초 동안 뜨는 퀘스트 알림 */

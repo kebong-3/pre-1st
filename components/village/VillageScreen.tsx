@@ -12,7 +12,7 @@ import { weatherOf } from "@/lib/nature";
 import { precipOf, SEASON_LINE, seasonOf } from "@/lib/season";
 import { storyPos } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { ChapterReward, QuestToastView, QuestTracker, StoryDialog, TaleCelebrate, useStoryAutoStart } from "./StoryHud";
+import { ChapterReward, FairyWatcher, QuestToastView, QuestTracker, StoryDialog, TaleCelebrate, useStoryAutoStart } from "./StoryHud";
 import Prologue from "./Prologue";
 import { useStoryUi } from "./storyUi";
 import { Hud, TabBar } from "@/components/game/GameShell";
@@ -265,6 +265,7 @@ export default function VillageScreen() {
       <TabBar />
       <StoryDialog />
       <QuestToastView />
+      <FairyWatcher />
       <TaleCelebrate />
       <Prologue />
       <StarSky />

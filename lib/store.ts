@@ -16,6 +16,7 @@ import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./er
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
 import { CHARACTERS, type CastId } from "./cast";
 import { nextTale, stepTotal, TALE_BY_ID } from "./tale";
+import { FAIRY_BY_ID, type FairyId } from "./fairy";
 import {
   OptionProfileSchema,
   ProgressSchema,
@@ -172,6 +173,8 @@ export type PersistedState = {
   entryDate: string | null;
   /** 입학까지 밤 스티커를 붙인 날 */
   nightStickers: string[];
+  /** 이미 "만났어!" 알림을 본 새싹 요정 */
+  fairiesSeen: string[];
 };
 
 type Actions = {
@@ -198,6 +201,8 @@ type Actions = {
   setEntryDate: (d: string | null) => void;
   /** 오늘 밤 스티커. 오늘 처음 붙였으면 true */
   stickNight: () => boolean;
+  /** 새싹 요정 "만났어!" 알림을 봤다 */
+  seeFairies: (ids: string[]) => void;
   /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
   errandDid: (what: PlayWhat) => void;
   /** 오늘의 부탁을 들었다고 적기 */
@@ -286,6 +291,7 @@ const INITIAL: PersistedState = {
   lettersRead: [],
   entryDate: null,
   nightStickers: [],
+  fairiesSeen: [],
 };
 
 /** XP를 더하고, 단계가 오르면 levelUp 이벤트를 만든다 */
@@ -347,6 +353,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const starsFound = strArr.safeParse(obj.starsFound);
   const lettersRead = strArr.safeParse(obj.lettersRead);
   const nightStickers = strArr.safeParse(obj.nightStickers);
+  const fairiesSeen = strArr.safeParse(obj.fairiesSeen);
   const letter = z.object({ day: dayStr, id: z.string().max(40).catch(""), found: z.boolean().catch(false) }).safeParse(obj.letter);
   const errand = z
     .object({
@@ -388,6 +395,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     letter: letter.success && LETTER_BY_ID.has(letter.data.id) ? letter.data : EMPTY_LETTER,
     entryDate: isDateKey(obj.entryDate) ? obj.entryDate : null,
     nightStickers: nightStickers.success ? [...new Set(nightStickers.data.filter(isDateKey))].slice(-60) : [],
+    fairiesSeen: fairiesSeen.success ? [...new Set(fairiesSeen.data.filter((id) => FAIRY_BY_ID.has(id as FairyId)))] : [],
     errand: errand.success
       ? { ...errand.data, did: [...new Set(errand.data.did.filter((d) => d === "goal" || d === "xylo" || d === "swing"))] }
       : EMPTY_ERRAND,
@@ -752,6 +760,11 @@ export const useAppStore = create<AppState>()(
         set({ nightStickers: next });
         return true;
       },
+      seeFairies: (ids) => {
+        const st = get();
+        const add = ids.filter((id) => FAIRY_BY_ID.has(id as FairyId) && !st.fairiesSeen.includes(id));
+        if (add.length) set({ fairiesSeen: [...st.fairiesSeen, ...add] });
+      },
       errandDid: (what) => {
         const e = errandToday(get().errand, localDateKey());
         if (!e.did.includes(what)) set({ errand: { ...e, did: [...e.did, what] } });
@@ -824,6 +837,7 @@ export const useAppStore = create<AppState>()(
         lettersRead: s.lettersRead,
         entryDate: s.entryDate,
         nightStickers: s.nightStickers,
+        fairiesSeen: s.fairiesSeen,
       }),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

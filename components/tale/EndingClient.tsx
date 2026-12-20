@@ -10,9 +10,11 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import GameShell from "@/components/game/GameShell";
 import Pet from "@/components/game/Pet";
+import { FairyFigure } from "@/components/game/FairyBook";
 import { usePetLook } from "@/components/game/usePetLook";
 import { BigButton, Card, SpeakButton } from "@/components/ui";
 import { castLook, CHARACTERS, type CastId } from "@/lib/cast";
+import { FAIRIES, fairyFound } from "@/lib/fairy";
 import { stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
@@ -43,6 +45,9 @@ export default function EndingClient() {
   const part1 = CHAPTERS.filter((c) => chapterDone.includes(c.id));
   const part2 = TALE.filter((c) => c.part === 2 && taleDone.includes(c.id));
   const part3 = TALE.filter((c) => c.part === 3 && taleDone.includes(c.id));
+  const lifeDone = useAppStore((s) => s.lifeDone);
+  const daysDone = useAppStore((s) => s.daysDone);
+  const fairies = FAIRIES.filter((f) => fairyFound(f, { lifeDone, daysDone, taleDone }));
   const me = pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={150} mood="cheer" /> : <span className="text-8xl">🐾</span>;
   const slides: Slide[] = [
     {
@@ -95,6 +100,27 @@ export default function EndingClient() {
     stampSlide("p1", "1부 「잠든 새싹 종」", part1.map((c) => ({ id: c.id, icon: c.stamp.icon, title: c.title }))),
     stampSlide("p2", `2부 「${PART_TITLE[2]}」`, part2.map((c) => ({ id: c.id, icon: c.stamp.icon, title: c.title }))),
     stampSlide("p3", `3부 「${PART_TITLE[3]}」`, part3.map((c) => ({ id: c.id, icon: c.stamp.icon, title: c.title }))),
+    {
+      key: "fairies",
+      speak: fairies.length ? `함께한 새싹 요정 ${fairies.length}명. ${fairies.map((f) => f.name).join(", ")}.` : "새싹 요정들은 1학년이 되어서도 기다리고 있어.",
+      body: (
+        <>
+          <h2 className="font-display text-3xl text-slate-700">🧚 새싹 요정 {fairies.length}명</h2>
+          {fairies.length ? (
+            <ul className="grid grid-cols-4 gap-1">
+              {fairies.map((f) => (
+                <li key={f.id} className="flex flex-col items-center">
+                  <FairyFigure f={f} found size={60} />
+                  <span className="text-sm font-bold text-slate-700">{f.name}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xl text-slate-600">새싹 요정들은 1학년이 되어서도 기다리고 있어!</p>
+          )}
+        </>
+      ),
+    },
     {
       key: "start",
       speak: `오늘부터 ${name}는 씩씩한 1학년! 학교에서 만나!`,

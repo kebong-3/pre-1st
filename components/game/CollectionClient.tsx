@@ -2,6 +2,7 @@
 
 import { usePetLook } from "@/components/game/usePetLook";
 
+import FairyBook from "./FairyBook";
 import GameShell from "./GameShell";
 import NatureBook from "./NatureBook";
 import Pet from "./Pet";
@@ -54,6 +55,7 @@ export default function CollectionClient() {
     <GameShell>
       <Speakable as="h1" text="나의 도감" className="font-display text-3xl text-slate-700" />
 
+      <FairyBook />
       <NatureBook />
       <VillageBook />
 
