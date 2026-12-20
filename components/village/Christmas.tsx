@@ -17,6 +17,7 @@ import { dist, findPath, XMAS_STAND, XMAS_TREE } from "@/lib/village";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { SEASON } from "./seasonNow";
+import { Glow } from "./glow";
 import { Toon } from "./toon";
 
 /** 오늘 몇 번 눌렀는지·마지막으로 반짝인 때(React 상태 아님: 매 프레임 읽는다) */
@@ -185,7 +186,13 @@ export default function Christmas({ night, reduce }: { night: boolean; reduce: b
           </mesh>
         </group>
       )}
-      {dressed && night && <pointLight position={[0, 2, 1.2]} color="#FFD8A8" intensity={6} distance={7} decay={2} />}
+      {dressed && night && (
+        <>
+          <pointLight position={[0, 2, 1.2]} color="#FFD8A8" intensity={6} distance={7} decay={2} />
+          <Glow position={[0, TOP_Y + 0.28, 0.1]} color="#FFD43B" size={1.8} />
+          <Glow position={[0, 1.9, 0.2]} color="#FFB3C6" size={4.2} opacity={0.3} />
+        </>
+      )}
       {(phase === "eve" || phase === "day") && <Gifts />}
     </group>
   );

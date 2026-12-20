@@ -44,6 +44,9 @@ import { PAL, SEASON } from "./seasonNow";
 import Winter from "./Winter";
 import Christmas from "./Christmas";
 import Ant from "./Ant";
+import Ocean from "./Ocean";
+import Sparkles from "./Sparkles";
+import { Glow, LightPool } from "./glow";
 import Telescope from "./Telescope";
 import Mailbox from "./Mailbox";
 import NewsBoard from "./NewsBoard";
@@ -122,6 +125,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Winter reduce={reduce} />
       <Christmas night={night} reduce={reduce} />
       <Ant reduce={reduce} />
+      {SEASON === "winter" && <Sparkles reduce={reduce} />}
       <Telescope reduce={reduce} />
       <Mailbox reduce={reduce} />
       <NewsBoard reduce={reduce} />
@@ -189,44 +193,6 @@ function Stars() {
 }
 
 /* ---------- 바다·섬 ---------- */
-
-function Ocean({ night, reduce }: { night: boolean; reduce: boolean }) {
-  const mesh = useRef<THREE.Mesh>(null);
-  const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(220, 220, 70, 70);
-    g.rotateX(-Math.PI / 2);
-    return g;
-  }, []);
-  const base = useMemo(() => Float32Array.from(geo.attributes.position.array), [geo]);
-  const foam = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    if (!reduce && mesh.current) {
-      const pos = mesh.current.geometry.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < pos.count; i++) {
-        const x = base[i * 3];
-        const z = base[i * 3 + 2];
-        pos.setY(i, Math.sin(x * 0.25 + t * 1.2) * 0.12 + Math.cos(z * 0.3 + t) * 0.1);
-      }
-      pos.needsUpdate = true;
-    }
-    if (foam.current) {
-      const s = 1 + (reduce ? 0 : Math.sin(t * 1.3) * 0.012);
-      foam.current.scale.set(s, s, 1);
-    }
-  });
-  return (
-    <>
-      <mesh ref={mesh} geometry={geo} position={[0, -0.55, 0]} receiveShadow>
-        <meshToonMaterial color={night ? "#3D5BB5" : "#59C3F0"} gradientMap={undefined} />
-      </mesh>
-      <mesh ref={foam} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.32, 0]}>
-        <ringGeometry args={[ISLAND_R + 1.2, ISLAND_R + 2.4, 72]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.6} />
-      </mesh>
-    </>
-  );
-}
 
 function shapeOf(points: Vec2[]) {
   const s = new THREE.Shape();
@@ -389,7 +355,13 @@ function Plaza({ night, reduce }: { night: boolean; reduce: boolean }) {
             <sphereGeometry args={[0.24, 14, 10]} />
             <meshBasicMaterial color={night ? "#FFE8A3" : "#FFFFFF"} />
           </mesh>
-          {night && <pointLight position={[0, 2.4, 0]} color="#FFD58A" intensity={6} distance={7} decay={2} />}
+          {night && (
+            <>
+              <pointLight position={[0, 2.4, 0]} color="#FFD58A" intensity={6} distance={7} decay={2} />
+              <Glow position={[0, 2.5, 0]} color="#FFD58A" size={2.6} opacity={0.75} />
+              <LightPool position={[0, 0.06, 0]} color="#FFC870" size={5.5} opacity={0.35} />
+            </>
+          )}
         </group>
       ))}
     </group>

@@ -112,9 +112,15 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: stri
   const g = useRef<THREE.Group>(null);
   const float = id === "ttaeng";
   const markRef = useRef<THREE.Sprite>(null);
+  const tapAt = useRef(-1);
+  const base = float ? 1.05 : 1.45;
   useFrame(({ clock }) => {
     const o = g.current;
     if (!o) return;
+    // 누르면 꾹 눌렸다가 통 튀어 오른다
+    const k = tapAt.current > 0 ? (performance.now() - tapAt.current) / 520 : 1;
+    const sq = k < 1 && !reduce ? Math.sin(k * Math.PI * 2) * (1 - k) * 0.22 : 0;
+    o.scale.set(base * (1 + sq * 0.6), base * (1 - sq), base * (1 + sq * 0.6));
     // 펫을 바라본다
     const dx = player.pos[0] - pos[0];
     const dz = player.pos[1] - pos[1];
@@ -129,12 +135,13 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: stri
     if (e.delta > 12) return;
     e.stopPropagation();
     playSfx("pop");
+    tapAt.current = performance.now();
     useVillageUi.getState().markWalked();
     walkToNpc(id, at);
   };
   return (
     <group position={[pos[0], 0, pos[1]]}>
-      <group ref={g} position={[0, float ? 1.1 : 0, 0]} scale={float ? 1.05 : 1.45} onClick={onTap}>
+      <group ref={g} position={[0, float ? 1.1 : 0, 0]} scale={base} onClick={onTap}>
         <Pet3D species={c.species} color={c.color} stage={3} look={look} phase={phase} />
         {/* 넓은 터치 영역 */}
         <mesh position={[0, 0.8, 0]} visible={false}>
