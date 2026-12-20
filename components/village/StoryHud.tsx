@@ -22,7 +22,7 @@ import { BUILDING_BY_ID, dist, findPath, reachablePoint, type Vec2 } from "@/lib
 import { useStoryUi } from "./storyUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { PROLOGUE_ID } from "./Prologue";
-import { walkToNpc } from "./StoryWorld";
+import { npcBuildingNow, walkToNpc } from "./StoryWorld";
 import { goToBuilding } from "./World";
 
 /* ---------------- 대화창 ---------------- */
@@ -293,7 +293,7 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   const go = () => {
     playSfx("tick");
     useVillageUi.getState().markWalked();
-    if (st.kind === "talk") walkToNpc(st.npc, "home");
+    if (st.kind === "talk") walkToNpc(st.npc, npcBuildingNow(st.npc));
     else if (st.kind === "fetch") {
       // 아직 못 찾은 것 가운데 가장 가까운 것 쪽으로(마지막 한 걸음은 아이가 톡!)
       const left = st.spots.filter((_, i) => !found.includes(i));

@@ -186,7 +186,7 @@ function TaleItem({ id, model, pos, found, reduce, onTap, phase }: { id: string;
       <group ref={glow}>
         <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
       </group>
-      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : <Tuft />}</group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : <Tuft />}</group>
       {!found && <SparkleRing reduce={reduce} />}
     </group>
   );
@@ -256,6 +256,38 @@ function RiceSack() {
       ))}
       <mesh position={[0, 0.2, 0.225]}>
         <circleGeometry args={[0.09, 14]} />
+        <meshBasicMaterial color="#FFF9DB" />
+      </mesh>
+    </group>
+  );
+}
+
+/** 차 재료 바구니(꿀단지 + 빨간 대추 + 생강) */
+function HoneyJar() {
+  return (
+    <group position={[0, -0.1, 0]}>
+      <mesh castShadow position={[0, 0.2, 0]} scale={[1, 0.95, 1]}>
+        <sphereGeometry args={[0.22, 14, 12]} />
+        <Toon color="#FFC233" />
+      </mesh>
+      <mesh position={[0, 0.4, 0]}>
+        <cylinderGeometry args={[0.13, 0.15, 0.08, 14]} />
+        <Toon color="#B07A4F" />
+      </mesh>
+      <mesh position={[0, 0.46, 0]}>
+        <cylinderGeometry args={[0.16, 0.16, 0.05, 14]} />
+        <Toon color="#E8505B" />
+      </mesh>
+      <mesh position={[0.2, 0.1, 0.12]}>
+        <sphereGeometry args={[0.08, 10, 8]} />
+        <Toon color="#C92A2A" />
+      </mesh>
+      <mesh position={[-0.2, 0.08, 0.1]} rotation={[0, 0, 0.6]} scale={[1.4, 0.8, 0.9]}>
+        <sphereGeometry args={[0.07, 10, 8]} />
+        <Toon color="#E9C46A" />
+      </mesh>
+      <mesh position={[0, 0.2, 0.215]}>
+        <circleGeometry args={[0.08, 14]} />
         <meshBasicMaterial color="#FFF9DB" />
       </mesh>
     </group>

@@ -398,6 +398,43 @@
     "answerIndex": 0
   },
   {
+    "id": "mg-tale-nurse",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "학교에서 몸이 아플 때! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "선생님께 말하고, 같이 보건실에 가서, 푹 쉬기! 이제 걱정 없어.",
+    "steps": [
+      {
+        "label": "선생님께 '아파요' 말하기",
+        "emoji": "🙋"
+      },
+      {
+        "label": "선생님과 함께 보건실 가기",
+        "emoji": "🚶"
+      },
+      {
+        "label": "침대에 누워 푹 쉬기",
+        "emoji": "🛏️"
+      }
+    ]
+  },
+  {
+    "id": "mg-tale-chew",
+    "kind": "count",
+    "area": "life",
+    "level": 1,
+    "prompt": "떡을 한 입! 꼭꼭 몇 번 씹는지 톡톡 눌러 세어 봐.",
+    "praise": "꼭꼭 열 번! 천천히 씹으면 배가 편안해.",
+    "item": "😋",
+    "count": 10,
+    "choices": [
+      8,
+      10,
+      12
+    ]
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",

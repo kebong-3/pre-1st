@@ -45,6 +45,12 @@ export function npcSpot(id: CastId, building: string): Vec2 {
   return [d[0] + ox, d[1] + 1.2];
 }
 
+/** 지금 그 이웃이 서 있는 건물(1부 진행에 따라 바뀐다) */
+export function npcBuildingNow(id: CastId): string {
+  const st = useAppStore.getState();
+  return npcBuilding(id, storyPos(st.chapterDone, st.storyStep)) ?? "school";
+}
+
 /** 이웃 앞까지 걸어가서 이야기 열기 */
 export function walkToNpc(id: CastId, building: string) {
   const spot = npcSpot(id, building);
@@ -99,7 +105,7 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
         return <Npc key={id} id={id} at={at} pos={p} phase={i * 0.7} focus={focus} mark={mark} reduce={reduce} />;
       })}
       {goal && <GoalMarker pos={goal} reduce={reduce} />}
-      {taleNpc && <TaleMarker id={taleNpc} reduce={reduce} />}
+      {taleNpc && <TaleMarker id={taleNpc} at={npcBuilding(taleNpc, pos) ?? "school"} reduce={reduce} />}
       <Bell leaves={pos.leaves} night={night} reduce={reduce} />
       {flags.has("mailbox") && <Mailbox />}
       {flags.has("sprout-road") && <SproutRoad />}
@@ -219,8 +225,8 @@ function GoalMarker({ pos, reduce }: { pos: [number, number, number]; reduce: bo
 }
 
 /** 2부 퀘스트를 줄 이웃 위: 통통 튀는 주황 느낌표 + 퍼지는 고리 */
-function TaleMarker({ id, reduce }: { id: CastId; reduce: boolean }) {
-  const p = npcSpot(id, "home");
+function TaleMarker({ id, at, reduce }: { id: CastId; at: string; reduce: boolean }) {
+  const p = npcSpot(id, at);
   const g = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {

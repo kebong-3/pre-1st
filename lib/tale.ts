@@ -280,6 +280,91 @@ export const TALE: TaleChapter[] = [
     change: "오두막 절구에서 쿵덕쿵덕 떡 찧는 소리가 나! 호떡이 배는 괜찮을까?",
     parentTip: "사과는 '눈 보기 → 무엇이 미안한지 말하기 → 다음엔 어떻게 할지 약속하기' 순서로, 사과를 받을 때는 '괜찮아, 다음엔 조심해 줘'라고 답하는 연습을 해 보세요. 집에서 어른이 먼저 아이에게 사과하는 모습을 보여 주면 가장 잘 배워요.",
   },
+  {
+    id: "t4",
+    no: 4,
+    title: "배가 아파요",
+    emoji: "🩹",
+    steps: [
+      {
+        kind: "talk",
+        npc: "hotteok",
+        hint: "호떡이 목소리가 힘이 없대. 눈꽃 언덕으로 가 보자",
+        lines: [
+          { who: "hotteok", text: "(배를 감싸 안고) 끄응… 배가 콕콕 아파…" },
+          { who: "pet", text: "호떡아! 떡을 너무 많이 먹었구나. 어떡하지?" },
+          { who: "hotteok", text: "괜찮아… 꾹 참으면 돼… 끄응." },
+          { who: "ttaeng", text: "땡! 아플 땐 참지 말고 어른께 말하는 거야. 학교에 계신 보리 선생님께 알리자!" },
+        ],
+      },
+      {
+        kind: "talk",
+        npc: "bori",
+        hint: "학교 앞 보리 선생님께 호떡이가 아프다고 알리기",
+        lines: [
+          { who: "pet", text: "선생님! 호떡이가 배가 아프대요." },
+          { who: "bori", text: "알려 줘서 정말 고마워요. 아픈 걸 말하는 건 아주 용기 있는 일이에요." },
+          { who: "bori", text: "선생님이 호떡이를 보건실에 데려갈게요. 학교에는 아플 때 쉬는 보건실이 있거든요." },
+          { who: "bori", text: "그동안 배를 따뜻하게 해 줄 차 재료를 찾아 줄래요? 대추, 생강, 꿀이 필요해요." },
+        ],
+      },
+      {
+        kind: "fetch",
+        hint: "배를 따뜻하게 해 줄 차 재료 3개 찾기",
+        item: { emoji: "🍯", name: "차 재료", model: "herb" },
+        spots: [
+          [-4.2, -15.6],
+          [9.4, 13.8],
+          [-2.6, 3.4],
+        ],
+        found: ["빨간 대추를 찾았어! 동글동글 달콤해.", "생강을 찾았어! 냄새가 톡 쏘네.", "꿀단지를 찾았어! 이제 차를 끓일 수 있어."],
+        done: [
+          { who: "pet", text: "차 재료를 다 모았어! 보건실로 가져가자." },
+          { who: "ttaeng", text: "땡! 보건실에서는 조용조용 걸어가는 거 알지?" },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "차 재료를 들고 보건실로! 호떡이는 괜찮을까?",
+        beats: [
+          { kind: "line", who: "bori", text: "어서 와요. 여기가 보건실이에요. 침대도 있고, 아플 때 도와주시는 보건 선생님도 계셔요." },
+          { kind: "line", who: "hotteok", text: "(침대에 누워) 끄응… 어디가 아픈지 말해야 하는데…" },
+          {
+            kind: "choose",
+            who: "ttaeng",
+            prompt: "호떡이는 배를 감싸 안고 있어. 어디가 아픈 걸까?",
+            options: [
+              { emoji: "🦷", label: "이가 아파요", ok: false, reply: "호떡이는 이를 잡고 있지 않아. 어디를 감싸 안고 있는지 다시 볼까?" },
+              { emoji: "🫃", label: "배가 아파요", ok: true, reply: "맞아! 아픈 곳을 손으로 짚으면서 말하면 더 잘 알 수 있어." },
+              { emoji: "🤕", label: "머리가 아파요", ok: false, reply: "호떡이는 머리가 아니라 다른 곳을 잡고 있어. 다시 골라 볼까?" },
+            ],
+          },
+          {
+            kind: "choose",
+            who: "ttaeng",
+            prompt: "보건 선생님께 어떻게 말하면 좋을까?",
+            options: [
+              { emoji: "🤐", label: "아무 말 없이 꾹 참기", ok: false, reply: "참기만 하면 선생님이 모르셔서 도와주실 수가 없어. 다시 골라 볼까?" },
+              { emoji: "😭", label: "울기만 하기", ok: false, reply: "울어도 괜찮아. 그래도 어디가 아픈지 말해 주면 더 빨리 도와주실 수 있어. 다시 골라 볼까?" },
+              { emoji: "🗣️", label: "'배가 콕콕 아파요' 하고 말하기", ok: true, reply: "최고야! 어디가, 어떻게 아픈지 말하면 선생님이 딱 맞게 도와주셔." },
+            ],
+          },
+          { kind: "line", who: "hotteok", text: "선생님… 배가 콕콕 아파요. 떡을 너무 빨리, 많이 먹었어요." },
+          { kind: "line", who: "bori", text: "보건 선생님께서 배를 따뜻하게 하고 푹 쉬면 낫는대요. 차 재료를 가져와 줘서 고마워요!" },
+          { kind: "mini", id: "mg-tale-nurse" },
+          { kind: "line", who: "bangah", text: "(따끈한 차를 들고) 대추랑 생강이랑 꿀을 넣고 끓였단다. 호호 불어서 천천히 마시렴." },
+          { kind: "line", who: "hotteok", text: "(후루룩) 아… 배가 따뜻해. 이제 안 아파!" },
+          { kind: "line", who: "bori", text: "다음부터는 천천히, 꼭꼭 씹어 먹기로 해요. 우리 같이 연습해 볼까요?" },
+          { kind: "mini", id: "mg-tale-chew" },
+          { kind: "line", who: "hotteok", text: "꼭꼭 열 번! 이제 배탈 안 날 거야. 다들 고마워!" },
+          { kind: "line", who: "ttaeng", text: "땡! 곧 설날이야. 방아 할머니가 큰 계획이 있대!" },
+        ],
+      },
+    ],
+    stamp: { icon: "🩹", label: "용기 도장" },
+    change: "호떡이 배가 다 나았어! 이제 천천히 꼭꼭 씹어 먹는대. 곧 설날이야!",
+    parentTip: "아플 때 '어디가, 어떻게 아파요'를 손으로 짚으며 말하는 연습을 해 보세요. 학교에는 보건실과 보건 선생님이 있고, 아프면 담임 선생님께 먼저 말하면 된다는 걸 알려 주면 안심해요.",
+  },
 ];
 
 export const TALE_BY_ID = new Map(TALE.map((c) => [c.id, c]));
