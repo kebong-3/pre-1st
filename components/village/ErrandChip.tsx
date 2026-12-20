@@ -25,6 +25,18 @@ export function goErrand(line: string) {
   if (at) walkToNpc(e.who, at);
 }
 
+/** 메뉴 단추에 점을 찍을지: 오늘의 부탁을 다 해서 알려 주러 갈 차례 */
+export function useErrandReady(): boolean {
+  const chapterDone = useAppStore((s) => s.chapterDone);
+  const errand = useAppStore((s) => s.errand);
+  const nature = useAppStore((s) => s.nature);
+  const garden = useAppStore((s) => s.garden);
+  const today = localDateKey();
+  const e = useMemo(() => errandOf(today, metPopo(chapterDone)), [today, chapterDone]);
+  const es = errandToday(errand, today);
+  return !es.done && errandMet(e, es, nature, garden, today);
+}
+
 /** 마을 화면 "오늘의 부탁" 칩: 톡 하면 읽어 주고 그 이웃에게 걸어간다. 다 들어주면 사라진다 */
 export default function ErrandChip() {
   const chapterDone = useAppStore((s) => s.chapterDone);

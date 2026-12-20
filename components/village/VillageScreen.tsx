@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { isBgmMuted, playBgm, setBgmMuted, subscribeBgmMuted } from "@/lib/bgm";
+import { playBgm } from "@/lib/bgm";
 import { LIFE_BY_ID } from "@/lib/life";
 import { localDateKey } from "@/lib/pet";
 import { rainLine } from "@/lib/garden";
@@ -15,15 +15,15 @@ import { useAppStore } from "@/lib/store";
 import { ChapterReward, FairyWatcher, QuestToastView, QuestTracker, StoryDialog, TaleCelebrate, useStoryAutoStart } from "./StoryHud";
 import Prologue from "./Prologue";
 import { useStoryUi } from "./storyUi";
-import { Hud, TabBar } from "@/components/game/GameShell";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
 import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, DREAM_STAND, findPath, isDreamOpen, PLACES, type Building, type Place } from "@/lib/village";
-import Basket from "./Basket";
 import RegionBanner from "./RegionBanner";
 import { ALL_REGIONS } from "@/lib/regions";
-import ErrandChip from "./ErrandChip";
+import { VillageMenu, VillageTopBar } from "./VillageMenu";
+import CinemaOverlay from "./CinemaOverlay";
+import { useCinema } from "./cinema";
 import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
 import NewsSheet from "./NewsSheet";
@@ -69,6 +69,8 @@ export default function VillageScreen() {
   const near = useVillageUi((s) => s.near);
   const walked = useVillageUi((s) => s.walked);
   const [mapOpen, setMapOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const touring = useCinema((s) => s.shot !== null);
   const found = useNatureUi((s) => s.found);
   const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
   const bNear = near && !found ? BUILDING_BY_ID.get(near) : undefined;
@@ -140,23 +142,19 @@ export default function VillageScreen() {
         <VillageCanvas part={part} reduce={reduce} />
       </div>
 
+      {!touring && (
+      <>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30">
         <div className="pointer-events-auto">
-          <Hud />
+          <VillageTopBar onMenu={() => setMenuOpen(true)} />
         </div>
         <div className="pointer-events-auto">
           <QuestTracker />
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 px-3">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
-          {!b && !found && (
-            <div className="mb-2 flex flex-wrap justify-start gap-2">
-              <Basket />
-              <ErrandChip />
-            </div>
-          )}
           <AnimatePresence>
             {hint && !b && !found && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
@@ -232,39 +230,32 @@ export default function VillageScreen() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="flex justify-end">
+                {/* 화면에는 지도 하나만: 나머지는 ☰ 메뉴 안에 */}
                 <button
                   type="button"
-                  onClick={() => setMapOpen(true)}
-                  className="chunky font-display flex min-h-16 items-center justify-center gap-2 rounded-3xl bg-white text-xl text-slate-700 [--chunky:#e2e8f0]"
+                  onClick={() => {
+                    playSfx("pop");
+                    setMapOpen(true);
+                  }}
+                  className="chunky font-display flex size-20 flex-col items-center justify-center rounded-full bg-white text-base leading-none text-slate-700 [--chunky:#cbd5e1]"
                 >
-                  <span className="text-3xl" aria-hidden>
+                  <span className="text-4xl" aria-hidden>
                     🗺️
                   </span>
                   지도
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    goToBuilding(BUILDING_BY_ID.get("home")!);
-                    useVillageUi.getState().markWalked();
-                  }}
-                  className="chunky font-display flex min-h-16 items-center justify-center gap-2 rounded-3xl bg-white text-xl text-slate-700 [--chunky:#e2e8f0]"
-                >
-                  <span className="text-3xl" aria-hidden>
-                    🏠
-                  </span>
-                  우리 집
-                </button>
-                <MusicToggle />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
 
+      </>
+      )}
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
-      <TabBar />
+      <CinemaOverlay />
+      <VillageMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       <StoryDialog />
       <QuestToastView />
       <RegionBanner />
@@ -399,25 +390,5 @@ function MapSheet({ onClose }: { onClose: () => void }) {
         </button>
       </motion.div>
     </div>
-  );
-}
-
-const noopSub = () => () => {};
-/** 배경 음악 켜기·끄기 */
-export function MusicToggle({ className = "" }: { className?: string }) {
-  const muted = useSyncExternalStore(subscribeBgmMuted ?? noopSub, isBgmMuted, () => false);
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        setBgmMuted(!muted);
-        playSfx("tick");
-      }}
-      aria-label={muted ? "음악 켜기" : "음악 끄기"}
-      aria-pressed={!muted}
-      className={`chunky grid min-h-16 min-w-16 place-items-center rounded-3xl bg-white text-3xl [--chunky:#e2e8f0] ${className}`}
-    >
-      {muted ? "🔇" : "🎵"}
-    </button>
   );
 }

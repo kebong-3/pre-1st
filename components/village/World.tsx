@@ -49,6 +49,7 @@ import Christmas from "./Christmas";
 import TaleWorld from "./TaleWorld";
 import DreamIsle from "./DreamIsle";
 import RegionSigns from "./RegionSigns";
+import { SHOTS, useCinema } from "./cinema";
 import Ant from "./Ant";
 import Ocean from "./Ocean";
 import Sparkles from "./Sparkles";
@@ -1026,9 +1027,17 @@ function CameraRig() {
     let want = new THREE.Vector3(player.pos[0], 13 * far, player.pos[1] + 13.5 * far);
     let lookAt = new THREE.Vector3(player.pos[0], 0.8, player.pos[1] - 1.2);
     let speed = 4;
+    // 첫 장면 카메라 투어: 정해진 자리로 천천히 날아간다
+    const shot = useCinema.getState().shot;
+    if (shot !== null) {
+      const s = SHOTS[shot];
+      want = new THREE.Vector3(...s.cam);
+      lookAt = new THREE.Vector3(...s.look);
+      speed = 1.1;
+    }
     // 이웃과 이야기하는 중: 둘 사이로 다가가 낮게(아래 대화창에 가리지 않게 둘을 화면 위쪽에)
     const ui = useStoryUi.getState();
-    if (ui.talk && ui.talkAt && !player.path.length) {
+    if (shot === null && ui.talk && ui.talkAt && !player.path.length) {
       const [dx, dz] = talkView(player.pos, ui.talkAt);
       const mx = (player.pos[0] + ui.talkAt[0]) / 2;
       const mz = (player.pos[1] + ui.talkAt[1]) / 2;

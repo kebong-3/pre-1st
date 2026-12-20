@@ -23,6 +23,10 @@ import { BUILDING_BY_ID, dist, DREAM_STAND, findPath, reachablePoint, type Vec2 
 import { useStoryUi } from "./storyUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { PROLOGUE_ID } from "./Prologue";
+import { useCinema } from "./cinema";
+
+/** 마을 둘러보기(카메라 투어)를 본 표시 */
+export const TOUR_ID = "tour";
 import { npcBuildingNow, npcSpot, walkToNpc } from "./StoryWorld";
 import { goToBuilding } from "./World";
 
@@ -581,9 +585,27 @@ export function useStoryAutoStart() {
   const storyStep = useAppStore((s) => s.storyStep);
   const seen = useAppStore((s) => s.storySeen);
   const markSeen = useAppStore((s) => s.markStorySeen);
+  const shot = useCinema((s) => s.shot);
+  const toured = useRef(false);
   useEffect(() => {
-    // 스노볼 프롤로그를 본 다음에 말을 건다
+    // 스노볼 프롤로그 → 마을 둘러보기(카메라 투어) → 꼬깔이·땡글이가 말을 건다
     if (chapterDone.length || storyStep || seen.includes("opening") || !seen.includes(PROLOGUE_ID)) return;
+    if (!seen.includes(TOUR_ID)) {
+      if (shot !== null) {
+        toured.current = true;
+        return;
+      }
+      if (toured.current) {
+        markSeen(TOUR_ID);
+        return;
+      }
+      const t = setTimeout(() => {
+        toured.current = true;
+        useCinema.getState().start();
+      }, 900);
+      return () => clearTimeout(t);
+    }
+    if (shot !== null) return;
     const t = setTimeout(() => {
       markSeen("opening");
       useStoryUi.getState().open({
@@ -595,7 +617,7 @@ export function useStoryAutoStart() {
       });
     }, 1200);
     return () => clearTimeout(t);
-  }, [chapterDone.length, storyStep, seen, markSeen]);
+  }, [chapterDone.length, storyStep, seen, markSeen, shot]);
 }
 
 export const ALL_CHAPTERS = CHAPTERS;

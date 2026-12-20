@@ -18,7 +18,7 @@ import { speak, stopSpeaking } from "@/lib/tts";
 export const PROLOGUE_ID = "prologue";
 
 const LINES = {
-  start: "책상 위에 반짝반짝 스노볼이 있어. 안에 작은 마을이 보여! 흔들어 볼까?",
+  start: "알에서 깨어난 그날 밤, 책상 위 스노볼이 반짝반짝 빛났어. 안에 작은 마을이 보여! 같이 흔들어 볼까?",
   shake: "눈이 펑펑! 어? 스노볼 속 마을로 쏙 들어가 버렸어!",
 };
 
