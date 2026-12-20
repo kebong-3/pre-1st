@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
+import { BigButton, Card, SpeakButton, Speakable, useTtsAvailable } from "@/components/ui";
 import { nativeNumber, shuffle, timeLabel, weekdayLabel, WEEKDAYS } from "@/lib/minigame";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import type { MiniGame } from "@/lib/schema";
@@ -149,6 +149,67 @@ function Pick3<T>({
   );
 }
 
+/**
+ * 낱말 듣고 고르기. 소리가 안 나는 기기(읽어 주기 없음·소리가 안 들림)에서도 막히지 않게
+ * 그림 단서로 풀 수 있다. 듣는 중·다시 듣기를 단추에 보여 준다.
+ */
+function ListenPick({ game, api, en }: { game: Extract<MiniGame, { kind: "listenPick" }>; api: Api; en: boolean }) {
+  const lang = en ? "en-US" : "ko-KR";
+  const ok = useTtsAvailable(lang);
+  const [playing, setPlaying] = useState(false);
+  const [played, setPlayed] = useState(false);
+  const [clue, setClue] = useState(false);
+  const showClue = clue || !ok;
+  const play = () => {
+    const r = speak(toSpeakable(game.word), lang, { onEnd: () => setPlaying(false) });
+    setPlaying(r);
+    setPlayed(true);
+    if (!r) setClue(true);
+  };
+  return (
+    <>
+      <Stage>
+        {api.solved && game.emoji ? (
+          <motion.span initial={{ scale: 0.4 }} animate={{ scale: 1 }} className="text-7xl" aria-hidden>
+            {game.emoji}
+          </motion.span>
+        ) : (
+          <div className="flex flex-col items-center gap-3">
+            {ok && (
+              <button
+                type="button"
+                onClick={play}
+                aria-pressed={playing}
+                className={`chunky font-display flex min-h-20 items-center gap-3 rounded-3xl bg-gradient-to-b from-sky-300 to-blue-500 px-8 text-2xl text-white [--chunky:#2563c9] ${playing ? "animate-pulse" : ""}`}
+              >
+                🔊 {playing ? "듣는 중…" : played ? "다시 듣기" : en ? "영어로 듣기" : "낱말 듣기"}
+              </button>
+            )}
+            {showClue ? (
+              <div className="flex flex-col items-center gap-1" role="img" aria-label="그림 단서">
+                <span className="text-7xl" aria-hidden>
+                  {game.emoji ?? "❔"}
+                </span>
+                <span className="font-display rounded-full bg-white/90 px-4 py-1 text-lg text-slate-600">
+                  {ok ? "그림을 보고 골라 봐!" : "이 기기는 소리가 안 나와. 그림을 보고 골라 봐!"}
+                </span>
+              </div>
+            ) : (
+              played &&
+              !playing && (
+                <button type="button" onClick={() => setClue(true)} className="font-display min-h-14 rounded-2xl bg-white/80 px-4 text-lg text-slate-600 underline underline-offset-4">
+                  소리가 안 들려요 🙉
+                </button>
+              )
+            )}
+          </div>
+        )}
+      </Stage>
+      <Pick3 options={game.choices} isAnswer={(o) => o === game.word} render={(o) => <span className="text-2xl">{o}</span>} label={(o) => o} api={api} />
+    </>
+  );
+}
+
 function Stage({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`glass flex min-h-40 flex-wrap items-center justify-center gap-3 rounded-[28px] p-4 shadow-inner ${className}`}>{children}</div>;
 }
@@ -232,26 +293,7 @@ function Body({ game, api, en }: { game: MiniGame; api: Api; en: boolean }) {
       );
     }
     case "listenPick":
-      return (
-        <>
-          <Stage>
-            {api.solved && game.emoji ? (
-              <motion.span initial={{ scale: 0.4 }} animate={{ scale: 1 }} className="text-7xl" aria-hidden>
-                {game.emoji}
-              </motion.span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => speak(toSpeakable(game.word), en ? "en-US" : "ko-KR")}
-                className="chunky font-display flex min-h-20 items-center gap-3 rounded-3xl bg-gradient-to-b from-sky-300 to-blue-500 px-8 text-2xl text-white [--chunky:#2563c9]"
-              >
-                🔊 {en ? "영어로 듣기" : "낱말 듣기"}
-              </button>
-            )}
-          </Stage>
-          <Pick3 options={game.choices} isAnswer={(o) => o === game.word} render={(o) => <span className="text-2xl">{o}</span>} label={(o) => o} api={api} />
-        </>
-      );
+      return <ListenPick key={game.id} game={game} api={api} en={en} />;
     case "trace":
       return <TraceCanvas glyph={game.glyph} done={api.solved} onDone={api.finish} />;
     case "match":

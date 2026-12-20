@@ -16,6 +16,7 @@ import { playBgm } from "@/lib/bgm";
 import { usePetLook } from "@/components/game/usePetLook";
 import { AssistContext, Burst, HintDelayScale, type Assist } from "./kit";
 import { POPO_AFTER, metPopo, storyReturnFor } from "@/lib/story";
+import { LIFE_AREA } from "@/lib/practice";
 
 /** 단계 진행: 다음 단계로 넘어가기 전에 칭찬을 잠깐 보여 준다(연타해도 한 번만) */
 export function useLifeSteps(game: LifeGame) {
@@ -61,9 +62,14 @@ export function useLifeSteps(game: LifeGame) {
   const [assistState, setAssist] = useState({ step: -1, level: 0, misses: 0, last: "" });
   const assist = assistState.step === step ? assistState : { step, level: 0, misses: 0, last: "" };
   /** 엉뚱한 곳에 놓았을 때: 이유 한 문장(같은 말 되풀이 없이), 두 번째부터 목표 반짝 */
+  /** 이번 단계에서 엉뚱한 곳에 놓은 횟수(보호자용 신호는 단계마다 두 번째에 한 번만) */
+  const missCount = useRef({ step: -1, n: 0 });
   const miss = useCallback((reason: string) => {
     playSfx("boing");
     const at = stepRef.current;
+    const mc = missCount.current.step === at ? missCount.current : { step: at, n: 0 };
+    missCount.current = { step: at, n: mc.n + 1 };
+    if (mc.n + 1 === 2) useAppStore.getState().notePractice(LIFE_AREA[game.id], "miss");
     setAssist((a) => {
       const base = a.step === at ? a : { step: at, level: 0, misses: 0, last: "" };
       const misses = base.misses + 1;
@@ -71,7 +77,7 @@ export function useLifeSteps(game: LifeGame) {
       speak(toSpeakable(text), "ko-KR", {}, "bori");
       return { ...base, misses, last: reason };
     });
-  }, []);
+  }, [game.id]);
   const setHelpLevel = useCallback((level: number) => {
     const at = stepRef.current;
     setAssist((a) => ({ ...(a.step === at ? a : { step: at, level: 0, misses: 0, last: "" }), level }));
@@ -139,6 +145,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
       return;
     }
     flow.setHelpLevel(3);
+    useAppStore.getState().notePractice(LIFE_AREA[game.id], "help");
     setHelps((n) => n + 1);
     setHelping(true);
     playSfx("pop");

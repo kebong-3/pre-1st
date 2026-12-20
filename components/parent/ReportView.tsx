@@ -5,8 +5,9 @@ import { useMemo, useState } from "react";
 import WeeklyReport from "@/components/parent/WeeklyReport";
 import { checklist, radioEpisodes, scenarioById, SUBJECT_META } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
-import { lastDays } from "@/lib/pet";
 import { recentRadioIds } from "@/lib/radio";
+import { PLAY_KIND_LABEL, playSummary } from "@/lib/report";
+import { lastDays, localDateKey } from "@/lib/pet";
 import MoodWeek from "@/components/parent/MoodWeek";
 import { useAppStore, type Activity } from "@/lib/store";
 import type { Subject } from "@/lib/schema";
@@ -58,16 +59,19 @@ function TodayReport() {
   const report = useMemo(() => {
     const now = new Date();
     const today = activity.filter((a) => isSameLocalDay(a.at, now));
+    // 이야기·생활 놀이·공부 놀이를 한 기준으로(저장된 기록에서 매번 다시 계산)
+    const sum = playSummary(activity, [localDateKey(now)], (iso) => {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : localDateKey(d);
+    });
     const scenarioIds = [...new Set(today.filter((a) => a.kind === "scenario").map((a) => a.id))].filter((id) =>
       scenarioById.has(id),
     );
     const scenarios = scenarioIds.map((id) => scenarioById.get(id)!);
-    const questSubjects = today.filter((a) => a.kind === "quest" && a.subject).map((a) => a.subject as Subject);
-    const questCounts = questSubjects.reduce<Partial<Record<Subject, number>>>((m, s) => ({ ...m, [s]: (m[s] ?? 0) + 1 }), {});
-    const starsToday = today.reduce((n, a) => n + a.stars, 0);
+    const questCounts = sum.quests as Partial<Record<Subject, number>>;
     const items = checklist.filter((c) => matchesConditions(c.conditions, profile));
     const done = items.filter((c) => progress.checklistDoneIds.includes(c.id)).length;
-    return { now, scenarios, questCounts, starsToday, items: items.length, done, any: today.length > 0 };
+    return { now, sum, scenarios, questCounts, starsToday: sum.stars, items: items.length, done, any: sum.any };
   }, [activity, progress, profile]);
 
   const pct = report.items ? Math.round((report.done / report.items) * 100) : 0;
@@ -81,11 +85,32 @@ function TodayReport() {
       </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="오늘 받은 별" value={`⭐ ${report.starsToday}`} />
-        <Stat label="해 본 이야기" value={`${report.scenarios.length}개`} />
-        <Stat label="한글·수·영어 놀이" value={`${Object.values(report.questCounts).reduce((a, b) => a + (b ?? 0), 0)}판`} />
+        <Stat label="해 본 이야기" value={`${report.sum.stories.length}개`} />
+        <Stat label="생활 놀이" value={`${report.sum.life.length}개`} />
+        <Stat label="공부 놀이" value={`${Object.values(report.questCounts).reduce((a, b) => a + (b ?? 0), 0)}판`} />
         <Stat label="체크리스트" value={`${report.done}/${report.items}`} />
       </dl>
+      <p className="-mt-2 text-sm text-stone-600">
+        오늘 끝까지 해 본 이야기(학교 탐험·마을 이야기·1학년의 하루·그림책·라디오)와 놀이를 모았어요. 같은 것을 여러 번 해도 한 번으로 세요. 오늘 받은 별 ⭐ {report.starsToday}
+      </p>
+
+      {(report.sum.stories.length > 0 || report.sum.life.length > 0) && (
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold">오늘 해 본 이야기와 놀이</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {report.sum.stories.map((s) => (
+              <li key={`${s.kind}:${s.id}`} className="rounded-full bg-amber-100 px-3 py-1 font-medium">
+                <span className="text-sm text-amber-800">{PLAY_KIND_LABEL[s.kind]}</span> {s.title}
+              </li>
+            ))}
+            {report.sum.life.map((s) => (
+              <li key={`life:${s.id}`} className="rounded-full bg-lime-100 px-3 py-1 font-medium">
+                <span className="text-sm text-lime-800">생활 놀이</span> {s.title}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!report.any && (
         <p className="rounded-2xl bg-white p-4 shadow-sm">
@@ -95,19 +120,6 @@ function TodayReport() {
           </Link>
           부터 가볍게 시작해 보세요.
         </p>
-      )}
-
-      {report.scenarios.length > 0 && (
-        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="text-lg font-bold">오늘 해 본 이야기</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {report.scenarios.map((s) => (
-              <li key={s.id} className="rounded-full bg-amber-100 px-3 py-1 font-medium">
-                {s.title}
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
 
       {report.scenarios.length > 0 && (

@@ -11,6 +11,7 @@ import { matchesConditions } from "@/lib/conditions";
 import { stopSpeaking } from "@/lib/tts";
 import { XP } from "@/lib/pet";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { SCENARIO_AREA } from "@/lib/practice";
 import type { Scenario, ScenarioCategory, ScenarioChoice } from "@/lib/schema";
 
 const PAGE_SIZE = 3;
@@ -38,6 +39,8 @@ export default function PlayClient() {
   const [view, setView] = useState<View>({ screen: "categories" });
   const [page, setPage] = useState(0);
   const lock = useRef(false);
+  /** 이 장면에서 처음 고른 것을 이미 적었는지(다시 고르기는 세지 않음) */
+  const firstPick = useRef<string | null>(null);
 
   // 다른 화면으로 갔다가 돌아오면 카테고리 선택부터 다시
   useLayoutEffect(
@@ -68,6 +71,7 @@ export default function PlayClient() {
     if (!s) return;
     stopSpeaking();
     lock.current = false;
+    firstPick.current = null;
     setView({ screen: "scenario", id, order: shuffle(s.choices.map((c) => c.id)), phase: "situation" });
     window.scrollTo({ top: 0 });
   };
@@ -82,6 +86,12 @@ export default function PlayClient() {
     if (view.screen !== "scenario" || view.phase !== "situation" || lock.current) return;
     lock.current = true;
     stopSpeaking();
+    // 처음 고른 것이 덜 좋은 선택이면 보호자용 연습 신호로만 적는다(아이 화면에는 안 보임)
+    if (firstPick.current !== view.id) {
+      firstPick.current = view.id;
+      const sc = scenarioById.get(view.id);
+      if (!choice.isRecommended && sc) useAppStore.getState().notePractice(SCENARIO_AREA[sc.category], "pick");
+    }
     const earned = choice.isRecommended ? completeScenario(view.id) : 0;
     setView({ ...view, phase: "feedback", choiceId: choice.id, earned });
   };

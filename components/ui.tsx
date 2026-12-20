@@ -17,7 +17,8 @@ function subscribeVoices(cb: () => void) {
  * 브라우저에 Web Speech가 없거나 해당 언어 음성이 없다고 확인되면 false.
  * (음성 목록이 아직 비어 있으면 일단 시도할 수 있게 true)
  */
-function useTtsAvailable(lang: TtsLang) {
+/** 이 기기에서 읽어 주기(해당 언어 목소리)를 쓸 수 있는지 */
+export function useTtsAvailable(lang: TtsLang) {
   return useSyncExternalStore(
     subscribeVoices,
     () => isTtsSupported() && hasVoiceFor(lang) !== false,

@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import MoodWeek from "@/components/parent/MoodWeek";
 import { checklist } from "@/lib/content";
 import { matchesConditions } from "@/lib/conditions";
-import { lastDays } from "@/lib/pet";
+import { lastDays, localDateKey } from "@/lib/pet";
 import { AREA_LABEL, areaCounts, recommendAreas } from "@/lib/recommend";
-import { nextWeekChecklist, weeklyQuestions } from "@/lib/report";
+import { nextWeekChecklist, playSummary, weeklyQuestions } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
 import { villageReport } from "@/lib/villageBook";
+import { PRACTICE } from "@/lib/practice";
+import { usePracticeWeek } from "./usePractice";
 import type { Area } from "@/lib/schema";
 
 /** 부모 주간 리포트: 잘 자란 영역·기분 흐름·대화 질문·다음 주 체크리스트. 비교·점수 없음 */
@@ -23,6 +26,7 @@ export default function WeeklyReport() {
   const starsFound = useAppStore((s) => s.starsFound);
   const lettersRead = useAppStore((s) => s.lettersRead);
   const village = villageReport({ garden, errand, starsFound, lettersRead });
+  const pw = usePracticeWeek();
 
   const r = useMemo(() => {
     const days = lastDays(7);
@@ -30,7 +34,12 @@ export default function WeeklyReport() {
     const grown = (Object.keys(counts) as Area[]).filter((a) => counts[a] > 0).sort((a, b) => counts[b] - counts[a]);
     const least = recommendAreas(counts, days[6], 2);
     const items = checklist.filter((c) => matchesConditions(c.conditions, profile));
+    const sum = playSummary(activity, days, (iso) => {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : localDateKey(d);
+    });
     return {
+      sum,
       range: `${days[0].slice(5).replace("-", "/")} ~ ${days[6].slice(5).replace("-", "/")}`,
       counts,
       grown,
@@ -44,6 +53,10 @@ export default function WeeklyReport() {
       <div>
         <h1 className="text-2xl font-extrabold">이번 주 이야기</h1>
         <p className="text-stone-600">{r.range} · 최근 7일</p>
+        <p className="mt-1 text-sm text-stone-600">
+          이번 주에 끝까지 해 본 이야기와 놀이를 모았어요: 이야기 {r.sum.stories.length}개 · 생활 놀이 {r.sum.life.length}개 · 공부 놀이{" "}
+          {Object.values(r.sum.quests).reduce((a, b) => a + b, 0)}판
+        </p>
       </div>
 
       <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
@@ -72,6 +85,42 @@ export default function WeeklyReport() {
           </>
         )}
       </section>
+
+      {(pw.practice.length > 0 || pw.good.length > 0) && (
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
+          {pw.good.length > 0 && (
+            <>
+              <h2 className="text-lg font-bold">👏 이번 주 잘한 것</h2>
+              <ul className="mt-2 flex flex-col gap-1">
+                {pw.good.map((a) => (
+                  <li key={a}>
+                    {PRACTICE[a].emoji} {PRACTICE[a].good}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {pw.practice.length > 0 && (
+            <>
+              <h2 className={`text-lg font-bold ${pw.good.length ? "mt-4" : ""}`}>🏠 이번 주 집에서 연습하면 좋은 것</h2>
+              <ul className="mt-2 flex flex-col gap-3">
+                {pw.practice.map((a) => (
+                  <li key={a}>
+                    <p className="text-sm font-semibold text-sky-800">
+                      {PRACTICE[a].emoji} {PRACTICE[a].label}
+                    </p>
+                    <p>{PRACTICE[a].tip}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-sm text-stone-600">놀이에서 같은 곳을 여러 번 다시 해 보거나 선생님 도움을 받은 영역이에요. 아이에게는 보이지 않아요. 잘못이 아니라 연습할 기회예요.</p>
+              <Link href="/parent/checklist" className="mt-1 inline-flex min-h-12 items-center text-sm underline underline-offset-4">
+                체크리스트에서 보기
+              </Link>
+            </>
+          )}
+        </section>
+      )}
 
       <MoodWeek moods={moods} />
 

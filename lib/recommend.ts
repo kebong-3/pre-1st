@@ -12,7 +12,11 @@ export function areaOfLog(a: Log): Area | null {
   switch (a.kind) {
     case "scenario":
     case "day":
+    case "life":
       return "life";
+    case "story":
+      // 2부 이야기(tale-…)는 마음·관계, 1부 마을 이야기는 생활
+      return a.id.startsWith("tale-") ? "emotion" : "life";
     case "radio":
     case "book":
       return "emotion";

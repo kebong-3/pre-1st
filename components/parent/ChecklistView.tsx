@@ -8,6 +8,8 @@ import { CATEGORY_LABELS_CHECKLIST } from "./labels";
 import { PHASE_META, PHASE_ORDER } from "@/lib/profile";
 import { useAppStore } from "@/lib/store";
 import { XP } from "@/lib/pet";
+import { PRACTICE, practiceFor } from "@/lib/practice";
+import { usePracticeWeek } from "./usePractice";
 
 export default function ChecklistView() {
   const profile = useAppStore((s) => s.profile);
@@ -17,6 +19,8 @@ export default function ChecklistView() {
   const pet = useAppStore((s) => s.pet);
 
   const items = useMemo(() => checklist.filter((c) => matchesConditions(c.conditions, profile)), [profile]);
+  /** 이번 주 놀이에서 여러 번 막힌 영역(보호자 화면에만) */
+  const { practice } = usePracticeWeek();
   const doneCount = items.filter((c) => doneIds.includes(c.id)).length;
   const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
 
@@ -71,6 +75,7 @@ export default function ChecklistView() {
               {list.map((c) => {
                 const done = doneIds.includes(c.id);
                 const linked = c.linkedScenarioId ? scenarioById.get(c.linkedScenarioId) : undefined;
+                const pa = done ? null : practiceFor(c.id, practice);
                 return (
                   <li key={c.id} className={`checklist-item rounded-2xl bg-white p-4 shadow-sm ${done ? "opacity-70" : ""}`}>
                     <label className="flex cursor-pointer items-start gap-3">
@@ -96,6 +101,11 @@ export default function ChecklistView() {
                         <span className="mt-1 block text-stone-700">
                           <b className="font-semibold">이렇게</b> {c.howTo}
                         </span>
+                        {pa && (
+                          <span className="mt-2 block rounded-xl bg-sky-50 p-2 text-sky-900">
+                            <b className="font-semibold">🏠 집에서 연습해 보세요</b> · 이번 주 {PRACTICE[pa].label} 놀이에서 몇 번 다시 해 봤어요. {PRACTICE[pa].tip}
+                          </span>
+                        )}
                         {linked && (
                           <span className="mt-2 block text-sm text-amber-800">
                             🎮 아이와 함께: 「{linked.title}」 이야기를 놀이로 해 보세요

@@ -1,5 +1,6 @@
 "use client";
 
+import { PRACTICE_AREAS, type PracticeArea, type PracticeEntry, type PracticeKind } from "./practice";
 import { DECOR_BY_ID } from "./decor";
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
@@ -36,6 +37,9 @@ export const ActivitySchema = z.object({
   correct: z.number().int().min(0).optional(),
   total: z.number().int().min(0).optional(),
 });
+/** 막힌 신호는 최근 것만 */
+const MAX_PRACTICE = 300;
+
 export type Activity = z.infer<typeof ActivitySchema>;
 
 export type Gain = { key: number; xp: number; label: string };
@@ -145,6 +149,8 @@ export type PersistedState = {
   regionsSeen: string[];
   /** 찾은 숨은 보물(입학 준비물) id */
   treasures: string[];
+  /** 놀이 중 막힌 신호(보호자 화면에서만 본다): 영역·종류·때 */
+  practiceLog: PracticeEntry[];
   /** 하루 한 번 기분 체크인 */
   moods: MoodEntry[];
   radioDone: string[];
@@ -244,6 +250,8 @@ type Actions = {
   seeRegion: (id: string) => number | null;
   /** 숨은 보물을 열면 기록하고 지금까지 찾은 수, 이미 열었으면 null */
   openTreasure: (id: string) => number | null;
+  /** 막힌 신호 적기(아이 화면에는 드러내지 않음) */
+  notePractice: (area: PracticeArea, kind: PracticeKind) => void;
   /** 오늘 기분 기록(하루 1번, 다시 고르면 바꿈) */
   checkinMood: (mood: Mood) => void;
   /** 라디오 한 편 끝: 처음이면 성장 */
@@ -282,6 +290,7 @@ const INITIAL: PersistedState = {
   taleFound: [],
   regionsSeen: [],
   treasures: [],
+  practiceLog: [],
   moods: [],
   radioDone: [],
   booksRead: [],
@@ -341,6 +350,9 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const taleFound = z.array(z.number().int().min(0).max(20)).safeParse(obj.taleFound);
   const regionsSeen = strArr.safeParse(obj.regionsSeen);
   const treasures = strArr.safeParse(obj.treasures);
+  const practiceLog = z
+    .array(z.object({ area: z.enum(PRACTICE_AREAS as [PracticeArea, ...PracticeArea[]]), kind: z.enum(["miss", "help", "pick"]), at: z.string() }))
+    .safeParse(obj.practiceLog);
   const moods = z.array(z.unknown()).safeParse(obj.moods);
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
@@ -453,6 +465,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     taleFound: taleFound.success ? [...new Set(taleFound.data)].slice(0, 20) : [],
     regionsSeen: regionsSeen.success ? [...new Set(regionsSeen.data)].slice(0, 40) : [],
     treasures: treasures.success ? [...new Set(treasures.data)].slice(0, 40) : [],
+    practiceLog: practiceLog.success ? practiceLog.data.slice(-MAX_PRACTICE) : [],
     moods: moods.success
       ? moods.data
           .flatMap((m) => {
@@ -669,6 +682,9 @@ export const useAppStore = create<AppState>()(
         set({ treasures, ...withXp(st, 3, "숨은 보물") });
         return treasures.length;
       },
+      notePractice: (area, kind) => {
+        set({ practiceLog: [...get().practiceLog, { area, kind, at: nowIso() }].slice(-MAX_PRACTICE) });
+      },
       findAnt: (key) => {
         const st = get();
         if (st.ants.includes(key)) return false;
@@ -852,6 +868,7 @@ export const useAppStore = create<AppState>()(
         taleFound: s.taleFound,
         regionsSeen: s.regionsSeen,
         treasures: s.treasures,
+        practiceLog: s.practiceLog,
         moods: s.moods,
         radioDone: s.radioDone,
         booksRead: s.booksRead,
