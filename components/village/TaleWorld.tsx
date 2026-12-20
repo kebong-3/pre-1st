@@ -118,7 +118,7 @@ export default function TaleWorld({ night, reduce }: { night: boolean; reduce: b
 
   return (
     <>
-      <Cottage night={night} reduce={reduce} open={open} pounding={taleDone.includes("t3")} pouches={taleDone.includes("t5")} />
+      <Cottage night={night} reduce={reduce} open={open} pounding={taleDone.includes("t3")} pouches={taleDone.includes("t5")} letter={taleDone.includes("t6")} />
       <Mound peek={peek} reduce={reduce} />
       {trail && <PawTrail reduce={reduce} />}
       {tp?.step.kind === "fetch" && <TaleItems tp={tp} found={found} reduce={reduce} />}
@@ -135,13 +135,13 @@ function TaleItems({ tp, found, reduce }: { tp: TalePos; found: number[]; reduce
   return (
     <>
       {s.spots.map((p, i) => (
-        <TaleItem key={`${key}:${i}`} id={`${key}:${i}`} model={s.item.model} pos={p} found={found.includes(i)} reduce={reduce} onTap={() => pickItem(key, i, p)} phase={i * 1.3} />
+        <TaleItem key={`${key}:${i}`} id={`${key}:${i}`} model={s.item.model} pos={p} found={found.includes(i)} reduce={reduce} onTap={() => pickItem(key, i, p)} phase={i * 1.3} variant={i} />
       ))}
     </>
   );
 }
 
-function TaleItem({ id, model, pos, found, reduce, onTap, phase }: { id: string; model: TaleItemModel; pos: Vec2; found: boolean; reduce: boolean; onTap: () => void; phase: number }) {
+function TaleItem({ id, model, pos, found, reduce, onTap, phase, variant }: { id: string; model: TaleItemModel; pos: Vec2; found: boolean; reduce: boolean; onTap: () => void; phase: number; variant: number }) {
   const g = useRef<THREE.Group>(null);
   const glow = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -186,7 +186,7 @@ function TaleItem({ id, model, pos, found, reduce, onTap, phase }: { id: string;
       <group ref={glow}>
         <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
       </group>
-      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : <Tuft />}</group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : <Tuft />}</group>
       {!found && <SparkleRing reduce={reduce} />}
     </group>
   );
@@ -263,6 +263,31 @@ function RiceSack() {
 }
 
 /** 차 재료 바구니(꿀단지 + 빨간 대추 + 생강) */
+/** 크레파스: 빨강·노랑·파랑, 종이 띠를 두른 통통한 막대 */
+const CRAYON_COLORS = ["#F03E3E", "#FCC419", "#339AF0"];
+function Crayon({ color }: { color: string }) {
+  return (
+    <group rotation={[0, 0, 0.5]} position={[0, 0.05, 0]}>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.1, 0.1, 0.5, 12]} />
+        <Toon color={color} />
+      </mesh>
+      <mesh position={[0, 0.33, 0]}>
+        <coneGeometry args={[0.1, 0.16, 12]} />
+        <Toon color={color} />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.104, 0.104, 0.28, 12]} />
+        <Toon color="#FFF9DB" />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[0.106, 0.106, 0.05, 12]} />
+        <Toon color={color} />
+      </mesh>
+    </group>
+  );
+}
+
 function HoneyJar() {
   return (
     <group position={[0, -0.1, 0]}>
@@ -331,7 +356,7 @@ function Bowl() {
 
 /* ---------- 오두막 ---------- */
 
-function Cottage({ night, reduce, open, pounding, pouches }: { night: boolean; reduce: boolean; open: boolean; pounding: boolean; pouches: boolean }) {
+function Cottage({ night, reduce, open, pounding, pouches, letter }: { night: boolean; reduce: boolean; open: boolean; pounding: boolean; pouches: boolean; letter: boolean }) {
   const sign = useMemo(() => labelTexture("❄️ 눈꽃 언덕 오두막", "#FFF9DB"), []);
   const smoke = useRef<THREE.Group>(null);
   const pestle = useRef<THREE.Group>(null);
@@ -427,6 +452,7 @@ function Cottage({ night, reduce, open, pounding, pouches }: { night: boolean; r
         <Toon color={WOOD_DARK} />
       </mesh>
       {pouches && <Pouches />}
+      {letter && <LetterFrame />}
       {/* 절구와 공이 */}
       <group position={[0.95, 0, 1.55]}>
         <mesh castShadow position={[0, 0.28, 0]}>
@@ -623,5 +649,33 @@ function Pouches() {
         </group>
       ))}
     </>
+  );
+}
+
+/** 고마워 편지를 받은 뒤: 오두막 벽(문 오른쪽)에 편지 액자 */
+function LetterFrame() {
+  return (
+    <group position={[0.85, 1.1, 1.2]}>
+      <mesh>
+        <boxGeometry args={[0.5, 0.36, 0.04]} />
+        <Toon color="#C08457" />
+      </mesh>
+      <mesh position={[0, 0, 0.025]}>
+        <planeGeometry args={[0.4, 0.27]} />
+        <meshBasicMaterial color="#FFF9DB" />
+      </mesh>
+      <mesh position={[0.08, 0.02, 0.03]}>
+        <circleGeometry args={[0.05, 12]} />
+        <meshBasicMaterial color="#F03E3E" />
+      </mesh>
+      <mesh position={[-0.08, 0.04, 0.03]}>
+        <circleGeometry args={[0.04, 12]} />
+        <meshBasicMaterial color="#FCC419" />
+      </mesh>
+      <mesh position={[-0.02, -0.07, 0.03]}>
+        <planeGeometry args={[0.24, 0.03]} />
+        <meshBasicMaterial color="#339AF0" />
+      </mesh>
+    </group>
   );
 }

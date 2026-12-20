@@ -24,7 +24,7 @@ export type TaleBeat =
   /** 고르기(3개까지). ok가 아닌 걸 고르면 reply를 들려주고 다시 고른다 */
   | { kind: "choose"; who: CastId | "pet"; prompt: string; options: TaleOption[] };
 
-export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "letter";
+export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "letter";
 
 export type TaleStep =
   | { kind: "talk"; npc: CastId; hint: string; lines: TaleLine[] }
@@ -457,6 +457,82 @@ export const TALE: TaleChapter[] = [
     stamp: { icon: "🤲", label: "나눔 도장" },
     change: "오두막 처마에 복주머니가 주렁주렁! 떡국 덕분에 이웃들 마음이 따뜻해졌대.",
     parentTip: "세배는 '두 손 모으기 → 천천히 절하기 → 새해 복 많이 받으세요' 순서로 연습해 보세요. 먹을 것을 먼저 나눠 주는 경험을 하면, 학교에서 친구와 나눠 쓰는 마음도 자연스럽게 자라요.",
+  },
+  {
+    id: "t6",
+    no: 6,
+    title: "고마워 편지",
+    emoji: "💌",
+    steps: [
+      {
+        kind: "talk",
+        npc: "hotteok",
+        hint: "호떡이가 할 말이 있대. 오두막 옆으로 가 보자",
+        lines: [
+          { who: "hotteok", text: "있잖아… 할머니는 나한테 떡국도 주고, 차도 끓여 주고, 미안하다고 했을 때 안아 주셨어." },
+          { who: "hotteok", text: "나도 할머니께 고맙다고 말하고 싶어. 근데 말로 하려니까 부끄러워…" },
+          { who: "pet", text: "그럼 편지를 쓰자! 편지는 마음을 꼭꼭 담아서 전할 수 있어." },
+          { who: "hotteok", text: "좋아! 그런데 크레파스가 없어. 마을에 떨어진 크레파스를 같이 찾아 줄래?" },
+        ],
+      },
+      {
+        kind: "fetch",
+        hint: "마을에 떨어진 크레파스 3개 찾기",
+        item: { emoji: "🖍️", name: "크레파스", model: "crayon" },
+        spots: [
+          [6.6, 3.2],
+          [7.6, 22.4],
+          [-4.2, -15.6],
+        ],
+        found: ["빨간 크레파스 찾았다! 하트 그리기 딱 좋아.", "노란 크레파스다! 해님을 그려야지.", "파란 크레파스까지! 이제 편지를 쓸 수 있어."],
+        done: [
+          { who: "hotteok", text: "크레파스 다 모았다! 어흥, 고마워!" },
+          { who: "ttaeng", text: "땡! 몰래 편지를 써야 하니까, 할머니 몰래 이야기 속으로 들어가자." },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "호떡이와 고마워 편지 쓰기",
+        beats: [
+          { kind: "line", who: "hotteok", text: "(크레파스를 꼭 쥐고) 그런데… 나 글씨 잘 못 쓰는데." },
+          { kind: "line", who: "ttaeng", text: "괜찮아! 삐뚤빼뚤해도 마음이 담기면 최고의 편지야. 같이 천천히 따라 써 보자." },
+          { kind: "mini", id: "mg-tale-write" },
+          { kind: "line", who: "hotteok", text: "우와, 내가 '고마워'를 썼어! 글씨가 춤추는 것 같아. 헤헤." },
+          {
+            kind: "choose",
+            who: "ttaeng",
+            prompt: "편지 끝에는 무엇을 쓰면 좋을까?",
+            options: [
+              { emoji: "✍️", label: "보내는 사람 '호떡이가'", ok: true, reply: "맞아! 누가 보냈는지 알면 할머니가 더 기뻐하셔." },
+              { emoji: "🍡", label: "'떡 더 주세요'", ok: false, reply: "고마운 마음을 먼저 담아 볼까? 다시 골라 볼까?" },
+              { emoji: "⬜", label: "아무것도 안 쓰기", ok: false, reply: "누가 쓴 편지인지 궁금하실 거야. 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "kkokkal", text: "포항항! 빈 곳엔 그림도 그리자! 빨간 하트, 노란 해님, 파란 떡국 그릇!" },
+          { kind: "mini", id: "mg-tale-hearts" },
+          { kind: "line", who: "pet", text: "편지를 전할 땐 어떻게 하면 좋을까? 연습해 보자!" },
+          { kind: "mini", id: "mg-tale-give" },
+          { kind: "line", who: "ttaeng", text: "땡! 편지 완성! 이제 오두막의 방아 할머니께 전해 드리러 가자." },
+        ],
+      },
+      {
+        kind: "talk",
+        npc: "bangah",
+        hint: "방아 할머니께 편지 전해 드리기",
+        lines: [
+          { who: "hotteok", text: "할머니… 이거요. (편지를 두 손으로 내밀며) 고맙습니다!" },
+          { who: "bangah", text: "어머나, 편지구나! '할머니 고마워. 호떡이가'… 우리 호떡이가 글씨를 다 썼네." },
+          { who: "bangah", text: "살면서 받은 선물 중에 제일 귀한 선물이야. 액자에 넣어 오두막 벽에 걸어 두마." },
+          { who: "hotteok", text: "봄이 와도, 여름이 와도, 가을이 와도 또 놀러 올게요! 어흥!" },
+          { who: "bangah", text: "참, 너희에게 줄 선물이 있단다. 호떡이랑 몰래 숲속에 놀이터를 만들고 있었거든." },
+          { who: "kkokkal", text: "포항항! 놀이터? 나도 나도! 다 같이 파티하자!" },
+          { who: "ttaeng", text: "땡! 숲속 놀이터가 곧 문을 연대. 무엇이 기다리고 있을까?" },
+        ],
+      },
+    ],
+    stamp: { icon: "💌", label: "고마워 도장" },
+    change: "오두막 벽에 호떡이의 편지 액자가 걸렸어! 숲 쪽에서 뚝딱뚝딱 소리가 들려.",
+    parentTip: "고마운 일이 있을 때 '고마워'를 말이나 그림 편지로 표현해 보게 해 주세요. 글씨가 삐뚤어도 괜찮아요. 마음을 전해 본 경험이 먼저예요. 받은 편지를 눈에 보이는 곳에 붙여 두면 아이가 뿌듯해해요.",
   },
 ];
 

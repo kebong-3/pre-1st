@@ -495,6 +495,53 @@
     ]
   },
   {
+    "id": "mg-tale-write",
+    "kind": "trace",
+    "area": "life",
+    "level": 1,
+    "script": "word",
+    "glyph": "고마워",
+    "prompt": "호떡이와 함께 '고마워'를 손가락으로 따라 써 봐. 왼쪽부터 천천히!",
+    "praise": "'고마워' 완성! 삐뚤빼뚤해도 마음이 가득 담긴 글씨야."
+  },
+  {
+    "id": "mg-tale-hearts",
+    "kind": "count",
+    "area": "life",
+    "level": 1,
+    "prompt": "편지에 빨간 하트를 그렸어. 하트는 모두 몇 개일까? 하나씩 톡 눌러 세어 봐.",
+    "praise": "하트 일곱 개! 할머니 마음이 일곱 배로 따뜻해지겠다.",
+    "item": "❤️",
+    "count": 7,
+    "choices": [
+      6,
+      7,
+      8
+    ]
+  },
+  {
+    "id": "mg-tale-give",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "편지를 전해 드릴 때! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "곱게 접고, 두 손으로 드리고, 인사까지! 마음이 그대로 전해졌어.",
+    "steps": [
+      {
+        "label": "편지를 곱게 접기",
+        "emoji": "📄"
+      },
+      {
+        "label": "두 손으로 드리기",
+        "emoji": "🤲"
+      },
+      {
+        "label": "'고맙습니다' 말하기",
+        "emoji": "🗣️"
+      }
+    ]
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",

@@ -43,8 +43,11 @@ export function shuffle<T>(arr: readonly T[], rand: () => number = Math.random):
 /**
  * 영역에서 n개를 고른다: 종류를 번갈아(골고루), maxLevel 이하를 먼저, 쉬운 순.
  */
+/** 2부 이야기 장면 전용 놀이(호떡이·할머니가 나오는 문제)는 일반 놀이에 섞지 않는다 */
+export const isTaleGame = (g: MiniGame) => g.id.startsWith("mg-tale-");
+
 export function pickMiniGames(all: MiniGame[], area: Area, n: number, maxLevel: number, rand: () => number = Math.random): MiniGame[] {
-  const pool = all.filter((g) => g.area === area);
+  const pool = all.filter((g) => g.area === area && !isTaleGame(g));
   const kinds = shuffle([...new Set(pool.map((g) => g.kind))], rand);
   const want = Math.min(n, pool.length);
   const picked: MiniGame[] = [];

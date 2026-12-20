@@ -4,6 +4,8 @@ import { nextTale, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCas
 import { CHARACTERS } from "@/lib/cast";
 import { BANGAH_SPOT, blocked, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
+import { minigames } from "@/lib/content";
+import { pickMiniGames } from "@/lib/minigame";
 
 const st = () => useAppStore.getState();
 
@@ -79,6 +81,18 @@ describe("2부 호떡이 이야기 — 퀘스트 단계", () => {
         const text = b.kind === "line" ? b.text : b.kind === "choose" ? b.prompt + b.options.map((o) => o.reply).join(" ") : "";
         expect(text).not.toMatch(/빨리 해|틀렸|바보|나쁜 아이|혼날/);
       }
+  });
+});
+
+describe("이야기 장면 전용 놀이", () => {
+  it("일반 생활 놀이에는 섞이지 않는다", () => {
+    for (let seed = 0; seed < 5; seed++) {
+      let x = seed + 1;
+      const rand = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+      const picked = pickMiniGames(minigames, "life", 99, 3, rand);
+      expect(picked.length).toBeGreaterThan(5);
+      expect(picked.some((g) => g.id.startsWith("mg-tale-"))).toBe(false);
+    }
   });
 });
 
