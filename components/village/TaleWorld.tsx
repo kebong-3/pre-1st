@@ -186,7 +186,7 @@ function TaleItem({ id, model, pos, found, reduce, onTap, phase, variant }: { id
       <group ref={glow}>
         <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
       </group>
-      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : model === "yarn" ? <Yarn /> : model === "kit" ? <Kit variant={variant} /> : <Tuft />}</group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : model === "yarn" ? <Yarn /> : model === "kit" ? <Kit variant={variant} /> : model === "star" ? <StarPiece color={STAR_COLORS[variant % STAR_COLORS.length]} /> : <Tuft />}</group>
       {!found && <SparkleRing reduce={reduce} />}
     </group>
   );
@@ -280,6 +280,33 @@ function Yarn() {
       <mesh position={[0.28, -0.12, 0.1]} rotation={[0, 0, 1.2]}>
         <capsuleGeometry args={[0.02, 0.3, 4, 6]} />
         <Toon color="#E03131" />
+      </mesh>
+    </group>
+  );
+}
+
+/** 별 조각: 노랑·분홍·하늘색, 통통한 별(한 번 만든 모양을 같이 쓴다) */
+const STAR_COLORS = ["#FFD43B", "#FF8FB8", "#74C0FC"];
+let starGeo: THREE.ExtrudeGeometry | null = null;
+function starGeometry() {
+  if (starGeo) return starGeo;
+  const sh = new THREE.Shape();
+  for (let k = 0; k < 10; k++) {
+    const a = Math.PI / 2 + (k * Math.PI) / 5;
+    const r = k % 2 ? 0.14 : 0.32;
+    if (k) sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    else sh.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  sh.closePath();
+  starGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 });
+  starGeo.center();
+  return starGeo;
+}
+function StarPiece({ color }: { color: string }) {
+  return (
+    <group position={[0, 0.42, 0]}>
+      <mesh castShadow geometry={starGeometry()}>
+        <Toon color={color} emissive={color} emissiveIntensity={0.55} />
       </mesh>
     </group>
   );

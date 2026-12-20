@@ -9,7 +9,7 @@ import { LIFE_BY_ID, LIFE_GAMES } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTERS, type Chapter } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { chapterLabel, TALE, type TaleChapter } from "@/lib/tale";
+import { chapterLabel, FINALE_ID, TALE, type TaleChapter } from "@/lib/tale";
 import { useTaleOpen } from "@/components/village/taleState";
 
 type Tab = "stamps" | "practice" | "letters";
@@ -113,6 +113,11 @@ function Stamps() {
             </span>
           ))}
         </div>
+      )}
+      {taleDone.includes(FINALE_ID) && (
+        <Link href="/ending" className="mt-2 flex min-h-14 items-center justify-center gap-2 rounded-3xl bg-gradient-to-b from-amber-300 to-orange-400 px-4 font-display text-xl text-white shadow-lg active:scale-95">
+          🎬 엔딩 다시 보기
+        </Link>
       )}
       <Pager
         items={items}

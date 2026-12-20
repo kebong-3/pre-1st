@@ -64,6 +64,7 @@ export default function DreamIsle({ night, reduce }: { night: boolean; reduce: b
       {open && <Bunting reduce={reduce} />}
       <SkyThread reduce={reduce} />
       <MongleCloud reduce={reduce} />
+      <StarTrain reduce={reduce} />
       {night && <IsleLights />}
     </group>
   );
@@ -630,6 +631,172 @@ function SkyThread({ reduce }: { reduce: boolean }) {
           <Glow key={i} position={p} color="#FF8A8A" size={1.6} />
         ))}
       </group>
+    </group>
+  );
+}
+
+/* ---------- 3부 3장: 하늘을 빙글빙글 도는 별빛 기차 ---------- */
+
+const TRAIN_CARS = ["#FF8FB8", "#74C0FC", "#FFD43B"];
+const TRAIN_GAP = 0.045;
+
+/** 입학식 날(3부 3장 장면부터) 꿈 숲 섬 하늘에 별빛 기차역과 기차가 생긴다 */
+function StarTrain({ reduce }: { reduce: boolean }) {
+  const taleDone = useAppStore((s) => s.taleDone);
+  const tp = useTalePos();
+  const show = taleDone.includes("t9") || (tp?.chapter.id === "t9" && tp.index >= 3);
+  const { curve, rail, stars, station } = useMemo(() => {
+    const [cx, cz] = [DREAM.pos[0], DREAM.pos[1] - 1.2];
+    const pts = Array.from({ length: 16 }, (_, k) => {
+      const a = (k / 16) * Math.PI * 2;
+      return new THREE.Vector3(cx + Math.cos(a) * 6.4, 6.4 + Math.sin(a * 2) * 0.5, cz + Math.sin(a) * 4.6);
+    });
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    const stars = [0.06, 0.19, 0.31, 0.44, 0.56, 0.69, 0.81, 0.94].map((u) => curve.getPointAt(u)).map((p) => [p.x, p.y - 0.12, p.z] as [number, number, number]);
+    const sp = curve.getPointAt(0.75);
+    return { curve, rail: new THREE.TubeGeometry(curve, 120, 0.05, 5, true), stars, station: [sp.x, sp.y, sp.z] as [number, number, number] };
+  }, []);
+  const cars = useRef<(THREE.Group | null)[]>([]);
+  const puffs = useRef<THREE.Group>(null);
+  const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Vector3() }), []);
+  useFrame(({ clock }) => {
+    if (!show) return;
+    const t = clock.elapsedTime;
+    // 역(0.75)에서 잠깐 쉬었다가 한 바퀴(움직임 줄이기면 역에 서 있다)
+    const lap = 26;
+    const ph = reduce ? 0 : (t % lap) / lap;
+    const head = 0.75 + (ph < 0.15 ? 0 : (ph - 0.15) / 0.85);
+    cars.current.forEach((g, k) => {
+      if (!g) return;
+      const u = (((head - k * TRAIN_GAP) % 1) + 1) % 1;
+      curve.getPointAt(u, tmp.p);
+      curve.getPointAt((u + 0.01) % 1, tmp.q);
+      g.position.copy(tmp.p);
+      g.lookAt(tmp.q);
+    });
+    if (puffs.current && cars.current[0]) {
+      puffs.current.position.copy(cars.current[0].position);
+      puffs.current.children.forEach((c, k) => {
+        const f = reduce ? 0.5 : ((t * 0.8 + k / 3) % 1);
+        c.position.set(0, 0.55 + f * 0.9, 0);
+        c.scale.setScalar(0.12 + f * 0.22);
+      });
+    }
+  });
+  if (!show) return null;
+  return (
+    <group>
+      <mesh geometry={rail}>
+        <meshBasicMaterial color="#FFE8A3" toneMapped={false} fog={false} />
+      </mesh>
+      {stars.map((p, i) => (
+        <Glow key={i} position={p} color="#FFE066" size={0.9} />
+      ))}
+      <StarStation pos={station} />
+      {[0, 1, 2, 3].map((k) => (
+        <group key={k} ref={(g) => { cars.current[k] = g; }}>
+          {k === 0 ? <Engine /> : <TrainCar color={TRAIN_CARS[(k - 1) % TRAIN_CARS.length]} />}
+        </group>
+      ))}
+      <group ref={puffs}>
+        {[0, 1, 2].map((k) => (
+          <mesh key={k}>
+            <sphereGeometry args={[1, 10, 8]} />
+            <meshBasicMaterial color="#FFFFFF" transparent opacity={0.85} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** 기관차: 남색 몸통 + 금빛 굴뚝 + 별 헤드라이트(앞 = +z) */
+function Engine() {
+  return (
+    <group position={[0, 0.18, 0]}>
+      <mesh castShadow position={[0, 0.12, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.2, 0.2, 0.62, 14]} />
+        <Toon color="#4C6EF5" />
+      </mesh>
+      <mesh castShadow position={[0, 0.22, -0.26]}>
+        <boxGeometry args={[0.44, 0.5, 0.34]} />
+        <Toon color="#3B5BDB" />
+      </mesh>
+      <mesh position={[0, 0.5, -0.26]}>
+        <boxGeometry args={[0.52, 0.06, 0.42]} />
+        <Toon color="#FFD43B" />
+      </mesh>
+      <mesh position={[0, 0.42, 0.28]}>
+        <cylinderGeometry args={[0.07, 0.05, 0.22, 10]} />
+        <Toon color="#FFD43B" />
+      </mesh>
+      <mesh position={[0, 0.12, 0.44]}>
+        <sphereGeometry args={[0.07, 10, 8]} />
+        <meshBasicMaterial color="#FFF3BF" toneMapped={false} />
+      </mesh>
+      {[-0.17, 0.17].map((x) => [-0.22, 0.2].map((z) => (
+        <mesh key={`${x}${z}`} position={[x * 1.3, -0.1, z]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.05, 12]} />
+          <Toon color="#FF6B6B" />
+        </mesh>
+      )))}
+    </group>
+  );
+}
+
+/** 객차: 파스텔 몸통 + 노랗게 빛나는 창문 */
+function TrainCar({ color }: { color: string }) {
+  return (
+    <group position={[0, 0.18, 0]}>
+      <mesh castShadow position={[0, 0.16, 0]}>
+        <boxGeometry args={[0.44, 0.42, 0.56]} />
+        <Toon color={color} />
+      </mesh>
+      <mesh position={[0, 0.4, 0]}>
+        <boxGeometry args={[0.5, 0.06, 0.62]} />
+        <Toon color="#FFFFFF" />
+      </mesh>
+      {[-1, 1].map((sx) => (
+        <mesh key={sx} position={[sx * 0.225, 0.2, 0]}>
+          <boxGeometry args={[0.01, 0.14, 0.34]} />
+          <meshBasicMaterial color="#FFF3BF" toneMapped={false} />
+        </mesh>
+      ))}
+      {[-0.17, 0.17].map((x) => [-0.18, 0.18].map((z) => (
+        <mesh key={`${x}${z}`} position={[x * 1.3, -0.08, z]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.08, 0.08, 0.05, 12]} />
+          <Toon color="#495057" />
+        </mesh>
+      )))}
+    </group>
+  );
+}
+
+/** 구름 위 역: 솜구름 승강장 + 표지판 */
+function StarStation({ pos }: { pos: [number, number, number] }) {
+  const sign = useMemo(() => labelTexture("🚂 별빛 기차역", "#FFF9DB"), []);
+  return (
+    <group position={[pos[0], pos[1] - 0.35, pos[2]]}>
+      {(
+        [
+          [0, 0, 0, 0.7],
+          [-0.8, 0.05, 0.2, 0.55],
+          [0.8, 0.05, -0.1, 0.6],
+          [0.2, -0.1, 0.6, 0.5],
+        ] as const
+      ).map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y, z]} scale={[1, 0.5, 1]}>
+          <sphereGeometry args={[r, 14, 10]} />
+          <Toon color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.4} />
+        </mesh>
+      ))}
+      <mesh position={[0.9, 0.7, 0.4]}>
+        <cylinderGeometry args={[0.03, 0.03, 0.9, 6]} />
+        <Toon color="#FFD43B" />
+      </mesh>
+      <sprite position={[0.9, 1.3, 0.4]} scale={[1.6, 0.5, 1]}>
+        <spriteMaterial map={sign} transparent depthWrite={false} />
+      </sprite>
     </group>
   );
 }

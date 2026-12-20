@@ -29,7 +29,7 @@ export type TaleBeat =
   /** 고르기(3개까지). ok가 아닌 걸 고르면 reply를 들려주고 다시 고른다 */
   | { kind: "choose"; who: SceneWho; prompt: string; options: TaleOption[]; calm?: number };
 
-export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "kit" | "letter";
+export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "kit" | "letter" | "star";
 
 export type TaleStep =
   | { kind: "talk"; npc: CastId; hint: string; lines: TaleLine[] }
@@ -718,9 +718,95 @@ export const TALE: TaleChapter[] = [
     change: "몽글이가 하얀 솜구름이 되어 꿈 숲 하늘에 동동 떠 있어. 이제 마지막 매듭만 남았대!",
     parentTip: "입학 전날엔 가방과 옷을 아이와 함께 미리 챙기고 평소보다 조금 일찍 재워 주세요. 아이가 걱정을 말하면 '그럴 수 있어'로 먼저 받아 주고, 먼저 인사하기·손 들고 화장실 말하기처럼 구체적인 방법을 같이 연습하면 든든해져요.",
   },
+  {
+    id: "t9",
+    part: 3,
+    no: 3,
+    title: "별빛 기차 타고 입학식",
+    emoji: "🚂",
+    steps: [
+      {
+        kind: "talk",
+        npc: "kkokkal",
+        hint: "입학식 날 아침! 꿈 숲 섬의 꼬깔이에게 가 보자",
+        lines: [
+          { who: "kkokkal", text: "포항항! 드디어 입학식 날 아침이야! 밤새 마지막 매듭이 풀렸어!" },
+          { who: "kkokkal", text: "그런데 별빛 기차가 달리려면 별 조각 3개가 있어야 한대. 마을 어딘가에 반짝이고 있을 거야!" },
+          { who: "ttaeng", text: "땡! 별 조각을 모으고, 고마운 이웃들에게 '다녀오겠습니다' 인사도 하고 오자." },
+        ],
+      },
+      {
+        kind: "fetch",
+        hint: "마을에서 반짝이는 별 조각 3개 찾기",
+        item: { emoji: "⭐", name: "별 조각", model: "star" },
+        perSpot: true,
+        spots: [
+          [6.6, 3.2],
+          [7.6, 22.4],
+          [-4.2, -15.6],
+        ],
+        found: ["노란 별 조각! 겨울 내내 연습한 '혼자 해 보기'가 별이 됐대.", "분홍 별 조각! 친구랑 나눈 마음이 별이 됐대.", "하늘색 별 조각! 걱정을 말한 용기가 별이 됐대."],
+        done: [
+          { who: "pet", text: "별 조각 3개를 다 모았어! 손바닥 위에서 따뜻하게 반짝여." },
+          { who: "ttaeng", text: "땡! 떠나기 전에 고마운 이웃들에게 인사하러 가자." },
+        ],
+      },
+      {
+        kind: "deliver",
+        hint: "이웃 3명에게 '다녀오겠습니다!' 인사하기",
+        item: { emoji: "👋", name: "다녀오겠습니다 인사" },
+        npcs: ["bangah", "hotteok", "popo"],
+        thanks: [
+          "아이고, 씩씩하기도 하지! 잘 다녀오너라. 할미가 떡국 끓여 놓고 기다릴게.",
+          "어흥! 잘 다녀와! 나도 너처럼 '다녀오겠습니다' 크게 말해 볼래.",
+          "삐약! 학교에서 만나! 같은 반이면 좋겠다!",
+        ],
+        done: [
+          { who: "pet", text: "인사를 다 하고 나니까 가슴이 콩닥콩닥, 그런데 기분 좋은 콩닥콩닥이야." },
+          { who: "ttaeng", text: "땡! 빠아앙~ 별빛 기차가 왔어! 이야기 속으로 들어가 보자." },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "별빛 기차 타고 입학식에 가기",
+        beats: [
+          { kind: "line", who: "ttaeng", text: "(빠아앙~ 하늘에서 별빛 기차가 반짝반짝 내려왔다) 입학식 날 아침이야!" },
+          { kind: "line", who: "kkokkal", text: "짠! 오늘을 위해 아껴 둔 입학 꼬깔이야! 어때, 1학년 같아?" },
+          { kind: "line", who: "mongle", calm: 3, text: "나도 배웅하러 왔어! 혹시 걱정이 생기면, 내가 솜구름으로 폭신하게 안아 줄게." },
+          { kind: "mini", id: "mg-tale-morning" },
+          { kind: "line", who: "ttaeng", text: "(칙칙폭폭) 기차가 학교 정문 앞에 멈췄어. 저기 보리 선생님이 손을 흔드셔!" },
+          {
+            kind: "choose",
+            who: "bori",
+            prompt: "교문 앞에서 엄마 아빠와 헤어질 때, 어떻게 할까?",
+            options: [
+              { emoji: "👋", label: "손 흔들며 '다녀오겠습니다!'", ok: true, reply: "멋지다! 끝나면 바로 여기서 다시 만나. 엄마 아빠도 손 흔들어 주실 거야." },
+              { emoji: "🫣", label: "옷자락 꼭 잡고 안 놓기", ok: false, reply: "헤어지기 아쉬운 마음, 당연해. 끝나면 꼭 다시 만나니까 크게 손 흔들어 볼까? 다시 골라 볼까?" },
+              { emoji: "🚂", label: "몰래 기차 타고 돌아가기", ok: false, reply: "기차는 끝나고 데리러 올 거야. 교실에서 친구들이 기다려! 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "bori", text: "1학년 친구들, 반가워요! 첫날엔 이름표에 내 이름을 써 볼 거예요." },
+          { kind: "mini", id: "mg-tale-hello" },
+          { kind: "line", who: "pet", text: "나 해냈어! 겨울 내내 연습한 거, 하나도 안 잊어버렸어." },
+          { kind: "line", who: "kkokkal", text: "(빨간 실이 반짝반짝) 봐! 우리가 만난 친구들이랑 실이 다 이어져 있어. 그러니까 혼자가 아니야." },
+          { kind: "line", who: "ttaeng", text: "땡! 오늘은 끝이 아니라 시작이야. 씩씩한 1학년 이야기, 지금부터 시작!" },
+        ],
+      },
+    ],
+    stamp: { icon: "🎓", label: "1학년 도장" },
+    change: "꿈 숲 섬 하늘에 별빛 기차역이 생겼어! 별빛 기차가 빙글빙글 하늘을 달려.",
+    parentTip: "입학식 날엔 헤어질 때 짧고 밝게 인사하고 '끝나면 여기서 만나'처럼 다시 만날 곳을 꼭 말해 주세요. 첫 주는 아이가 피곤해할 수 있으니 저녁은 느긋하게, '오늘 제일 재밌던 것 하나'만 물어봐 주세요.",
+  },
 ];
 
 export const TALE_BY_ID = new Map(TALE.map((c) => [c.id, c]));
+
+/** 마지막 장(입학식). 이 장의 장면부터 꼬깔이가 입학 꼬깔을 쓰고, 다 하면 엔딩이 열린다 */
+export const FINALE_ID = "t9";
+export const FINALE_SCENE = 3;
+export function schoolHatOn(taleDone: string[], tp: { chapter: { id: string }; index: number } | null): boolean {
+  return taleDone.includes(FINALE_ID) || (tp?.chapter.id === FINALE_ID && tp.index >= FINALE_SCENE);
+}
 
 /** 1부 장 수(새싹 종 잎 8장) */
 export const PART1_CHAPTERS = 8;

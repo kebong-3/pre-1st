@@ -13,6 +13,7 @@ export const OFFLINE_ROUTES: string[] = [
   "/closet",
   "/collection",
   "/day",
+  "/ending",
   "/feelings",
   "/heart",
   "/notebook",

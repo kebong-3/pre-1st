@@ -2531,5 +2531,37 @@
         "bin": 0
       }
     ]
+  },
+  {
+    "id": "mg-tale-morning",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "입학식 날 아침! 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "세수하고, 아침 먹고, 가방 메고 출발! 준비 끝!",
+    "steps": [
+      {
+        "label": "일어나서 세수하기",
+        "emoji": "🫧"
+      },
+      {
+        "label": "아침밥 꼭꼭 먹기",
+        "emoji": "🍚"
+      },
+      {
+        "label": "가방 메고 신발 신기",
+        "emoji": "🎒"
+      }
+    ]
+  },
+  {
+    "id": "mg-tale-hello",
+    "kind": "trace",
+    "area": "life",
+    "level": 1,
+    "script": "word",
+    "glyph": "안녕",
+    "prompt": "새 친구에게 건넬 첫인사 '안녕'을 손가락으로 따라 써 봐.",
+    "praise": "'안녕' 완성! 이 한마디면 누구랑도 친구가 될 수 있어."
   }
 ]

@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { localDateKey } from "@/lib/pet";
 import { storyPos } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { parseTaleKey, stepIcon, talePos, taleOpen, TALE_BY_ID, type TalePos } from "@/lib/tale";
+import { parseTaleKey, schoolHatOn, stepIcon, talePos, taleOpen, TALE_BY_ID, type TalePos } from "@/lib/tale";
 
 /** 서버 렌더·복원 전에는 날짜를 읽지 않는다(미리 그리기에서 오늘 날짜가 굳지 않게) */
 export function useTaleOpen(): boolean {
@@ -20,6 +20,13 @@ export function useTalePos(): TalePos | null {
   const taleDone = useAppStore((s) => s.taleDone);
   const taleStep = useAppStore((s) => s.taleStep);
   return useMemo(() => talePos(open, taleDone, taleStep), [open, taleDone, taleStep]);
+}
+
+/** 꼬깔이가 입학 꼬깔을 쓰는 때인지 */
+export function useSchoolHat(): boolean {
+  const taleDone = useAppStore((s) => s.taleDone);
+  const tp = useTalePos();
+  return schoolHatOn(taleDone, tp);
 }
 
 /** 훅 밖(톡 처리 등)에서 지금 단계 */

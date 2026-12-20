@@ -19,7 +19,7 @@ import type { Emote } from "@/lib/emote";
 import { errandMet, errandOf, errandToday } from "@/lib/errand";
 import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
 import { taleNpcVisible, taleOpen } from "@/lib/tale";
-import { useTalePos } from "./taleState";
+import { useSchoolHat, useTalePos } from "./taleState";
 import { BANGAH_SPOT, blocked, BUILDING_BY_ID, doorOf, findPath, HOTTEOK_SPOT, KKOKKAL_PARTY, KKOKKAL_SPOT, seeded, type Vec2 } from "@/lib/village";
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -136,7 +136,8 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
 
 function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: string; pos: Vec2; phase: number; focus: boolean; mark: Emote | null; reduce: boolean }) {
   const c = CHARACTERS[id];
-  const look = useMemo(() => castLook(id, localDateKey()), [id]);
+  const school = useSchoolHat();
+  const look = useMemo(() => castLook(id, localDateKey(), school), [id, school]);
   const tex = useMemo(() => labelTexture(c.name, focus ? "#FFF3BF" : "#FFFFFF"), [c.name, focus]);
   const g = useRef<THREE.Group>(null);
   const float = id === "ttaeng";

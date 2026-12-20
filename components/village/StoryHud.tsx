@@ -16,7 +16,7 @@ import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 import { chapterLabel, parseTaleKey, stepIcon, stepTotal, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
-import { finishTaleKey, useTalePos, type TaleAdvance } from "./taleState";
+import { finishTaleKey, useSchoolHat, useTalePos, type TaleAdvance } from "./taleState";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID, dist, DREAM_STAND, findPath, reachablePoint, type Vec2 } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
@@ -269,6 +269,7 @@ function Speaker({ who }: { who: Line["who"] }) {
   const pet = useAppStore((s) => s.pet);
   const xp = useAppStore((s) => s.xp);
   const look = usePetLook();
+  const school = useSchoolHat();
   if (who === "note") {
     return <span className="grid size-20 shrink-0 place-items-center rounded-3xl bg-orange-100 text-5xl">🥕</span>;
   }
@@ -276,7 +277,7 @@ function Speaker({ who }: { who: Line["who"] }) {
     return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={80} mood="cheer" /> : null;
   }
   const c = CHARACTERS[who];
-  return <Pet color={c.color} species={c.species} stage={3} look={castLook(who, localDateKey())} size={80} mood="happy" />;
+  return <Pet color={c.color} species={c.species} stage={3} look={castLook(who, localDateKey(), school)} size={80} mood="happy" />;
 }
 
 /* ---------------- 지금 할 일 ---------------- */

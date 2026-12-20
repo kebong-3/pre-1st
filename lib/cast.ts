@@ -106,8 +106,12 @@ export const CHARACTERS: Record<CastId, Character> = {
 };
 
 /** 그날의 차림: 꼬깔이는 12월에 루돌프 머리띠를 쓴다 */
-export function castLook(id: CastId, dateKey: string): PetLook {
+/** 3부 3장(입학식 날)부터 꼬깔이가 쓰는 남색·금색 입학 꼬깔 */
+export const SCHOOL_HAT = { shape: "party", top: "#4C6EF5", rim: "#FFD43B" } as const;
+
+export function castLook(id: CastId, dateKey: string, school = false): PetLook {
   const c = CHARACTERS[id];
+  if (id === "kkokkal" && school) return { ...c.look, hat: { ...SCHOOL_HAT } };
   if (id === "kkokkal" && xmasPhase(dateKey) !== "none") return { ...c.look, hat: { shape: "antlers" } };
   return c.look;
 }

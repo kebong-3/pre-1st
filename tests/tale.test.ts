@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { minigameById } from "@/lib/content";
-import { isGuest, nextTale, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
-import { CHARACTERS } from "@/lib/cast";
+import { FINALE_ID, FINALE_SCENE, isGuest, nextTale, schoolHatOn, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
+import { castLook, CHARACTERS, SCHOOL_HAT } from "@/lib/cast";
 import { BANGAH_SPOT, blocked, setDreamOpen, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
 import { minigames } from "@/lib/content";
@@ -159,5 +159,20 @@ describe("2부가 마을에 보이는 것", () => {
     expect(tailPeeks(["t1"], 0)).toBe(true);
     expect(tailPeeks(["t1"], 3)).toBe(false);
     expect(tailPeeks([], 0)).toBe(false);
+  });
+
+  it("마지막 장(입학식): 맨 끝 장이고, 장면부터 꼬깔이가 입학 꼬깔을 쓴다", () => {
+    const fin = TALE[TALE.length - 1];
+    expect(fin.id).toBe(FINALE_ID);
+    expect(fin.steps[FINALE_SCENE].kind).toBe("scene");
+    expect(schoolHatOn([], null)).toBe(false);
+    expect(schoolHatOn([], { chapter: fin, index: FINALE_SCENE - 1 })).toBe(false);
+    expect(schoolHatOn([], { chapter: fin, index: FINALE_SCENE })).toBe(true);
+    expect(schoolHatOn([FINALE_ID], null)).toBe(true);
+    expect(castLook("kkokkal", "2027-03-02", true).hat).toEqual(SCHOOL_HAT);
+    expect(castLook("kkokkal", "2027-03-02").hat).toEqual(CHARACTERS.kkokkal.look.hat);
+    // 크리스마스 머리띠보다 입학 꼬깔이 먼저
+    expect(castLook("kkokkal", "2026-12-24", true).hat).toEqual(SCHOOL_HAT);
+    expect(castLook("bori", "2027-03-02", true)).toEqual(CHARACTERS.bori.look);
   });
 });

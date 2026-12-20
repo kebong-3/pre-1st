@@ -12,14 +12,14 @@ import GameShell from "@/components/game/GameShell";
 import Pet from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
-import { useTalePos } from "@/components/village/taleState";
+import { useSchoolHat, useTalePos } from "@/components/village/taleState";
 import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
 import { castLook, CHARACTERS } from "@/lib/cast";
 import { minigameById } from "@/lib/content";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { chapterLabel, PART_TITLE, stepIcon, TALE_BY_ID, taleBeats, type SceneWho, type TaleBeat, type TaleOption } from "@/lib/tale";
+import { chapterLabel, FINALE_ID, PART_TITLE, stepIcon, TALE_BY_ID, taleBeats, type SceneWho, type TaleBeat, type TaleOption } from "@/lib/tale";
 import Mongle from "./Mongle";
 import { speak, stopSpeaking } from "@/lib/tts";
 
@@ -130,6 +130,11 @@ export default function TaleClient({ id }: { id: string }) {
             <Speakable text={chapter.change} className="text-xl leading-relaxed text-slate-700" />
           </Card>
           {view.first && <p className="font-display text-lg text-amber-600">⭐ 별 하나와 경험치를 받았어!</p>}
+          {chapter.id === FINALE_ID && (
+            <BigButton href="/ending" color="bg-gradient-to-b from-amber-300 to-orange-400 text-white" className="w-full max-w-sm">
+              🎬 엔딩 보기
+            </BigButton>
+          )}
           <BigButton href="/" color="bg-gradient-to-b from-lime-300 to-emerald-500 text-white" className="w-full max-w-sm">
             🏡 마을로 돌아가기
           </BigButton>
@@ -171,10 +176,11 @@ function Portrait({ who, size, mood, calm = 0 }: { who: SceneWho; size: number; 
   const pet = useAppStore((s) => s.pet);
   const xp = useAppStore((s) => s.xp);
   const look = usePetLook();
+  const school = useSchoolHat();
   if (who === "mongle") return <Mongle calm={calm} size={size} />;
   if (who === "pet") return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={size} mood={mood ?? "cheer"} /> : null;
   const c = CHARACTERS[who];
-  return <Pet color={c.color} species={c.species} stage={3} look={castLook(c.id, localDateKey())} size={size} mood={mood ?? (who === "hotteok" ? "yummy" : "happy")} />;
+  return <Pet color={c.color} species={c.species} stage={3} look={castLook(c.id, localDateKey(), school)} size={size} mood={mood ?? (who === "hotteok" ? "yummy" : "happy")} />;
 }
 
 function useName(who: SceneWho) {
