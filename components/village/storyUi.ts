@@ -98,6 +98,7 @@ export const useStoryUi = create<StoryUi>((set) => ({
       const es = errandToday(st.errand, today);
       if (!es.done && errandMet(e, es, st.nature, st.garden, today)) {
         st.finishErrand();
+        playSfx("coin");
         set({ talk: { lines: thanksLines(e, 1, es.asked), gift: id } });
         return;
       }

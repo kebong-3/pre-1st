@@ -24,8 +24,8 @@ function open(t: Treasure) {
     if (dist(player.pos, t.pos) > TREASURE_REACH + 0.6 || openedAt.has(t.id)) return;
     player.ry = Math.atan2(t.pos[0] - player.pos[0], t.pos[1] - player.pos[1]);
     openedAt.set(t.id, performance.now());
-    playSfx("crack");
-    setTimeout(() => playSfx("sparkle"), 500);
+    playSfx("chest");
+    setTimeout(() => playSfx("treasure"), 550);
     setTimeout(() => {
       const n = useAppStore.getState().openTreasure(t.id);
       useTreasureUi.getState().show(t.id, n ?? useAppStore.getState().treasures.length);

@@ -118,6 +118,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 배경 음악 파일은 브라우저가 조각(Range)으로 받으므로 그대로 둔다(담지 않음)
+  if (url.pathname.startsWith("/audio/bgm/")) return;
   // 이름이 바뀌지 않는 빌드 파일: 캐시 먼저
   if (url.pathname.startsWith("/_next/static/")) {
     e.respondWith(cacheFirst(req));

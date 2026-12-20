@@ -239,6 +239,7 @@ export function TaleCelebrate() {
   const c = id ? TALE_BY_ID.get(id) : null;
   useEffect(() => {
     if (!c) return;
+    playSfx("fanfare");
     const t = setTimeout(() => speak(`${c.stamp.label}을 받았어! ${c.change}`), 500);
     return () => clearTimeout(t);
   }, [c]);
@@ -514,7 +515,7 @@ export function ChapterReward() {
     const k = `${id}-${page}`;
     if (spoke.current === k) return;
     spoke.current = k;
-    playSfx(page === 0 ? "sparkle" : "chime");
+    playSfx(page === 0 ? "fanfare" : "chime");
     playBgm("celebrate");
     const t = setTimeout(() => speak(toSpeakable(`${cur.title} ${cur.text}`)), 300);
     return () => clearTimeout(t);

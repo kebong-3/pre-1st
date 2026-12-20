@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import GameShell from "@/components/game/GameShell";
+import { playSfx } from "@/lib/sfx";
 import Pet from "@/components/game/Pet";
 import { BigButton, Speakable } from "@/components/ui";
 import { storybooks } from "@/lib/content";
@@ -104,6 +105,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
     if (n === pageRef.current) return;
     pageRef.current = n;
     stopSpeaking();
+    playSfx("page");
     setDir(d);
     setPage(n);
   };

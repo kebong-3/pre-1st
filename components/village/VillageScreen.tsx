@@ -25,6 +25,7 @@ import { VillageMenu, VillageTopBar } from "./VillageMenu";
 import CinemaOverlay from "./CinemaOverlay";
 import TreasureCard from "./TreasureCard";
 import { useCinema } from "./cinema";
+import { useRegionNow } from "./regionUi";
 import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
 import NewsSheet from "./NewsSheet";
@@ -107,10 +108,15 @@ export default function VillageScreen() {
     };
   }, []);
 
-  // 마을 음악: 시간대에 맞춰(대화 중에는 이야기 음악)
+  // 마을 음악: 둘러보기 → 지역(바닷가·꿈 숲) → 시간대 순으로(대화 중에는 이야기 음악)
+  const regionNow = useRegionNow((s) => s.id);
   useEffect(() => {
-    if (!talking) playBgm(part === "night" ? "village-night" : part === "evening" ? "village-evening" : "village-day");
-  }, [part, talking]);
+    if (talking) return;
+    if (touring) playBgm("tour");
+    else if (regionNow === "beach") playBgm("beach");
+    else if (regionNow === "dream") playBgm("dream");
+    else playBgm(part === "night" ? "village-night" : part === "evening" ? "village-evening" : "village-day");
+  }, [part, talking, touring, regionNow]);
 
   // 이야기 목표 "○○에 가 보기": 문 앞에 도착하면 진행
   useEffect(() => {
@@ -209,7 +215,7 @@ export default function VillageScreen() {
                       key={a.href}
                       href={a.href}
                       onClick={() => {
-                        playSfx("pop");
+                        playSfx("door");
                         // 돌아왔을 때 같은 안내가 다시 뜨지 않게
                         useVillageUi.getState().dismiss();
                       }}

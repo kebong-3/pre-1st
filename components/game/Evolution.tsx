@@ -83,7 +83,7 @@ function EvolutionShow({ from, to, pet, look, onDone }: { from: Stage; to: Stage
       });
       at(t + 520, () => {
         setPhase("reveal");
-        playSfx("chime");
+        playSfx("levelup");
       });
     }
     return () => list.forEach(clearTimeout);

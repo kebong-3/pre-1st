@@ -10,6 +10,7 @@ import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { speakWhenFree } from "@/lib/tts";
 import { player } from "./playerState";
+import { useRegionNow } from "./regionUi";
 import { useStoryUi } from "./storyUi";
 
 type Shown = { region: Region; found: number | null; at: number };
@@ -23,12 +24,14 @@ export default function RegionBanner() {
     // 처음 자리(보통 우리 집 마당)는 조용히 기록만
     const first = regionAt(player.pos);
     cur.current = first?.id ?? null;
+    useRegionNow.setState({ id: cur.current });
     if (first) useAppStore.getState().seeRegion(first.id);
     let stopSpeak: (() => void) | null = null;
     const id = setInterval(() => {
       const next = nextRegion(cur.current, player.pos);
       if (!next || next === cur.current) return;
       cur.current = next;
+      useRegionNow.setState({ id: next });
       const region = REGION_BY_ID.get(next);
       if (!region) return;
       const found = useAppStore.getState().seeRegion(next);
@@ -39,7 +42,7 @@ export default function RegionBanner() {
       if (ui.talk || next === "dream" || (busyToast && found === null)) return;
       setShown({ region, found, at: Date.now() });
       if (found !== null) {
-        playSfx("sparkle");
+        playSfx("discover");
         stopSpeak?.();
         stopSpeak = speakWhenFree(`새로운 곳 발견! ${region.name}. ${region.line}`);
       }

@@ -1,8 +1,49 @@
 /**
- * 짧은 효과음(Web Audio). 파일 없이 음을 만들어 낸다.
+ * 짧은 효과음(Web Audio).
+ * 무료(CC0) 소리 파일(public/audio/sfx, 출처는 public/audio/CREDITS.md)이 있으면 그것을, 아직 못 불러왔거나 실패하면 직접 만든 소리를 낸다.
  * 지원하지 않거나 막혀 있으면 조용히 넘어간다.
  */
-export type Sfx = "pop" | "ding" | "boing" | "tick" | "splash" | "chime" | "drum" | "piano" | "nom" | "sparkle" | "crack" | "jump" | "song" | "whoosh";
+export type Sfx =
+  | "pop" | "ding" | "boing" | "tick" | "splash" | "chime" | "drum" | "piano" | "nom" | "sparkle" | "crack" | "jump" | "song" | "whoosh"
+  // 파일 소리(실패하면 비슷한 만든 소리)
+  | "door" | "page" | "coin" | "chest" | "find" | "yay" | "discover" | "treasure" | "fanfare" | "levelup" | "open" | "close";
+
+/** 파일로 내는 소리와 음량 */
+const SAMPLES: Partial<Record<Sfx, number>> = {
+  pop: 0.5, tick: 0.35, ding: 0.5, chime: 0.5, open: 0.45, close: 0.45,
+  door: 0.55, page: 0.6, coin: 0.5, chest: 0.6, find: 0.5, yay: 0.5, discover: 0.45, treasure: 0.45, fanfare: 0.4, levelup: 0.4,
+};
+/** 파일을 못 쓸 때 대신 낼 만든 소리 */
+const FALLBACK: Partial<Record<Sfx, Sfx>> = {
+  door: "whoosh", page: "tick", coin: "ding", chest: "crack", find: "sparkle", yay: "chime", discover: "chime", treasure: "sparkle", fanfare: "song", levelup: "song", open: "pop", close: "pop",
+};
+const buffers = new Map<Sfx, AudioBuffer>();
+let loading = false;
+
+/** 처음 소리를 낼 때 파일들을 한 번에 불러 둔다(작은 파일 16개, 모두 합쳐 약 220KB) */
+function loadSamples(c: AudioContext) {
+  if (loading || typeof fetch === "undefined") return;
+  loading = true;
+  for (const k of Object.keys(SAMPLES) as Sfx[]) {
+    fetch(`/audio/sfx/${k}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => c.decodeAudioData(b))
+      .then((buf) => void buffers.set(k, buf))
+      .catch(() => undefined);
+  }
+}
+
+function playSample(c: AudioContext, kind: Sfx): boolean {
+  const buf = buffers.get(kind);
+  if (!buf) return false;
+  const src = c.createBufferSource();
+  const g = c.createGain();
+  src.buffer = buf;
+  g.gain.value = SAMPLES[kind] ?? 0.5;
+  src.connect(g).connect(c.destination);
+  src.start();
+  return true;
+}
 
 let ctx: AudioContext | null = null;
 
@@ -37,7 +78,11 @@ function tone(c: AudioContext, freq: number, start: number, dur: number, type: O
 export function playSfx(kind: Sfx, note = 0): boolean {
   const c = audio();
   if (!c) return false;
+  loadSamples(c);
   try {
+    if (SAMPLES[kind] !== undefined && playSample(c, kind)) return true;
+    const fb = FALLBACK[kind];
+    if (fb) return playSfx(fb, note);
     switch (kind) {
       case "pop":
         tone(c, 520, 0, 0.12, "sine", 0.2, 900);

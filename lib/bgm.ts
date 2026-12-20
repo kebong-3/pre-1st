@@ -1,9 +1,41 @@
 /**
- * 배경음악(Web Audio). 파일 없이 작은 스텝 시퀀서로 곡을 만들어 반복한다.
- * 모든 곡은 이 파일에서 새로 지은 창작곡이다.
+ * 배경음악(Web Audio).
+ * 1) 무료 곡 파일(Kevin MacLeod · FreePD, 퍼블릭 도메인 — public/audio/CREDITS.md)을 장면마다 골라 반복한다. 같은 장면도 날마다 곡이 바뀐다.
+ * 2) 파일을 못 불러오면 이 파일의 작은 스텝 시퀀서로 만든 창작곡이 대신 울린다.
  * 지원하지 않거나 막혀 있으면 조용히 넘어간다. 서버(SSR)에서는 아무것도 하지 않는다.
  */
-export type BgmTrack = "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate";
+export type BgmTrack = "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate" | "ending" | "dream" | "beach" | "tour";
+
+/** 장면별 곡 파일(public/audio/bgm). 여러 개면 날마다 돌아가며 */
+export const BGM_FILES: Record<BgmTrack, string[]> = {
+  "village-day": ["day-ukulele", "day-ukulele2", "day-chicken"],
+  "village-evening": ["evening-piano", "evening-garden"],
+  "village-night": ["night-stars", "night-peace"],
+  school: ["school-slice", "school-fancy"],
+  minigame: ["game-mischief", "game-frolic"],
+  story: ["story-hopeful", "story-dream"],
+  celebrate: ["celebrate"],
+  ending: ["ending-graduation"],
+  dream: ["dream-rainbows"],
+  beach: ["beach-aquarium"],
+  tour: ["tour-wonder"],
+};
+const XMAS_FILES = ["xmas-deck", "xmas-wish"];
+/** 파일이 없을 때 대신 울릴 만든 곡 */
+const SYNTH_OF: Record<BgmTrack, SynthTrack> = {
+  "village-day": "village-day", "village-evening": "village-evening", "village-night": "village-night", school: "school", minigame: "minigame",
+  story: "story", celebrate: "celebrate", ending: "celebrate", dream: "story", beach: "village-day", tour: "story",
+};
+
+/** 오늘 이 장면에 울릴 파일 이름(12월 1~25일 낮에는 이틀에 한 번 캐럴) */
+export function bgmFileFor(track: BgmTrack, date = new Date()): string {
+  const day = Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
+  if (track === "village-day" && date.getMonth() === 11 && date.getDate() <= 25 && day % 2 === 0) return XMAS_FILES[Math.floor(day / 2) % XMAS_FILES.length];
+  const list = BGM_FILES[track];
+  return list[day % list.length];
+}
+type SynthTrack = "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate";
+const FILE_VOLUME = 0.3;
 
 // ───────── 설정 ─────────
 const VOLUME = 0.08; // 전체 음량(읽어주기 목소리가 잘 들리도록 작게)
@@ -40,7 +72,7 @@ const V = [7, 11, 14];
 const vi = [9, 12, 16];
 
 // ───────── 곡 데이터 ─────────
-const TRACKS: Record<BgmTrack, TrackDef> = {
+const TRACKS: Record<SynthTrack, TrackDef> = {
   // 마을 낮: F장조, 통통 튀는 마림바 느낌. A(8마디) + B(8마디)
   "village-day": {
     bpm: 100, spb: 8, root: 65, swing: 0.12, lead: "pluck", leadVol: 0.42,
@@ -106,6 +138,11 @@ interface Player {
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+/** 파일 곡 음량(저역통과 없이 바로 스피커로) */
+let fileMaster: GainNode | null = null;
+type FilePlayer = { el: HTMLAudioElement; bus: GainNode; stopAt: number | null };
+let files: FilePlayer[] = [];
+const failed = new Set<string>();
 let noise: AudioBuffer | null = null;
 let players: Player[] = [];
 let current: BgmTrack | null = null; // 지금 울리는 곡
@@ -148,8 +185,12 @@ function ensureCtx(): AudioContext | null {
     const g = c.createGain();
     g.gain.value = isBgmMuted() ? 0 : VOLUME;
     g.connect(lp).connect(c.destination);
+    const fg = c.createGain();
+    fg.gain.value = isBgmMuted() ? 0 : FILE_VOLUME;
+    fg.connect(c.destination);
     ctx = c;
     master = g;
+    fileMaster = fg;
     return c;
   } catch {
     return null;
@@ -333,9 +374,30 @@ function stopTimer() {
   timer = null;
 }
 
+/** 파일 곡 하나 끝내기 */
+function dropFile(p: FilePlayer) {
+  try {
+    p.el.pause();
+    p.el.removeAttribute("src");
+    p.el.load();
+    p.bus.disconnect();
+  } catch { /* 조용히 넘어감 */ }
+}
+
 /** 재생 중인 곡 모두 페이드아웃 */
 function fadeOutAll(c: AudioContext, time: number) {
   const now = c.currentTime;
+  for (const p of files) {
+    if (p.stopAt !== null) continue;
+    p.stopAt = now + time;
+    p.bus.gain.cancelScheduledValues(now);
+    p.bus.gain.setValueAtTime(p.bus.gain.value, now);
+    p.bus.gain.linearRampToValueAtTime(0, now + time);
+    setTimeout(() => {
+      dropFile(p);
+      files = files.filter((f) => f !== p);
+    }, time * 1000 + 200);
+  }
   for (const p of players) {
     if (p.stopAt !== null) continue;
     p.stopAt = now + time;
@@ -345,16 +407,63 @@ function fadeOutAll(c: AudioContext, time: number) {
   }
 }
 
-/** 새 곡 시작(이전 곡과 크로스페이드) */
+/** 파일 곡 시작. 못 하면 false */
+function startFile(c: AudioContext, track: BgmTrack): boolean {
+  if (!fileMaster || typeof Audio === "undefined") return false;
+  const name = bgmFileFor(track);
+  if (failed.has(name)) return false;
+  try {
+    const el = new Audio(`/audio/bgm/${name}.mp3`);
+    el.loop = true;
+    el.preload = "auto";
+    const src = c.createMediaElementSource(el);
+    const bus = c.createGain();
+    const now = c.currentTime;
+    bus.gain.setValueAtTime(0, now);
+    bus.gain.linearRampToValueAtTime(1, now + FADE);
+    src.connect(bus).connect(fileMaster);
+    const p: FilePlayer = { el, bus, stopAt: null };
+    files.push(p);
+    const fail = () => {
+      if (failed.has(name)) return;
+      failed.add(name);
+      dropFile(p);
+      files = files.filter((f) => f !== p);
+      // 아직 이 곡을 원하면 만든 곡으로 대신
+      if (current === track && desired === track && ctx) {
+        current = null;
+        startSynth(ctx, track);
+      }
+    };
+    el.addEventListener("error", fail);
+    if (document.visibilityState !== "hidden") void el.play().catch(() => {
+      // 자동 재생 막힘은 실패가 아님(다음 터치에 다시 시도)
+      if (el.error) fail();
+    });
+    return true;
+  } catch {
+    failed.add(name);
+    return false;
+  }
+}
+
+/** 새 곡 시작(이전 곡과 크로스페이드): 파일 곡 먼저, 안 되면 만든 곡 */
 function startTrack(c: AudioContext, track: BgmTrack) {
   if (!master) return;
   fadeOutAll(c, FADE);
+  current = track;
+  if (startFile(c, track)) return;
+  startSynth(c, track);
+}
+
+function startSynth(c: AudioContext, track: BgmTrack) {
+  if (!master) return;
   const now = c.currentTime;
   const bus = c.createGain();
   bus.gain.setValueAtTime(0, now);
   bus.gain.linearRampToValueAtTime(1, now + FADE);
   bus.connect(master);
-  const def = TRACKS[track];
+  const def = TRACKS[SYNTH_OF[track]];
   const { map, len } = parseMelody(def.melody);
   players.push({ def, bus, mel: map, melLen: len, step: 0, next: now + 0.05, stopAt: null });
   current = track;
@@ -377,10 +486,12 @@ function onVisibility() {
   try {
     if (document.visibilityState === "hidden") {
       stopTimer();
+      files.forEach((p) => p.el.pause());
       void c.suspend().catch(() => undefined);
     } else if (unlocked) {
       void c.resume().catch(() => undefined);
       if (players.length > 0) startTimer();
+      files.filter((p) => p.stopAt === null).forEach((p) => void p.el.play().catch(() => undefined));
     }
   } catch { /* 조용히 넘어감 */ }
 }
@@ -434,7 +545,15 @@ export function setBgmMuted(muted: boolean): void {
     master.gain.cancelScheduledValues(now);
     master.gain.setValueAtTime(master.gain.value, now);
     master.gain.linearRampToValueAtTime(muted ? 0 : VOLUME, now + 0.2);
+    if (fileMaster) {
+      fileMaster.gain.cancelScheduledValues(now);
+      fileMaster.gain.setValueAtTime(fileMaster.gain.value, now);
+      fileMaster.gain.linearRampToValueAtTime(muted ? 0 : FILE_VOLUME, now + 0.2);
+    }
     if (muted) {
+      const oldFiles = files;
+      files = [];
+      setTimeout(() => oldFiles.forEach(dropFile), 300);
       // 스케줄러를 멈추고 곡을 비운다(CPU 쓰지 않기)
       stopTimer();
       const old = players;
@@ -470,6 +589,8 @@ export function unlockBgm(): void {
   unlocked = true;
   try {
     if (c.state !== "running" && document.visibilityState !== "hidden") void c.resume().catch(() => undefined);
+    // 자동 재생이 막혀 멈춰 있던 파일 곡을 이 터치로 다시
+    files.filter((p) => p.stopAt === null && p.el.paused).forEach((p) => void p.el.play().catch(() => undefined));
   } catch { /* 조용히 넘어감 */ }
   sync();
 }

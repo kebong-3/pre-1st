@@ -42,6 +42,7 @@ function BgmRouter() {
     else if (/^\/(play|classroom|day)/.test(pathname)) playBgm("school");
     else if (/^\/(book|heart|feelings)/.test(pathname)) playBgm("story");
     else if (pathname.startsWith("/quest")) playBgm("minigame");
+    else if (pathname.startsWith("/ending")) playBgm("ending");
     else playBgm("village-day");
   }, [pathname]);
   return null;
