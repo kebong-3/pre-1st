@@ -9,7 +9,7 @@ import { LIFE_BY_ID, LIFE_GAMES } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTERS, type Chapter } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { TALE, type TaleChapter } from "@/lib/tale";
+import { chapterLabel, TALE, type TaleChapter } from "@/lib/tale";
 import { useTaleOpen } from "@/components/village/taleState";
 
 type Tab = "stamps" | "practice" | "letters";
@@ -106,10 +106,10 @@ function Stamps() {
         ))}
       </div>
       {open && (
-        <div className="glass mt-2 flex justify-between rounded-3xl px-3 py-2 shadow ring-2 ring-orange-200" role="img" aria-label={`2부 도장 ${TALE.length}개 중 ${taleDone.length}개`}>
+        <div className="glass mt-2 flex justify-between gap-1 rounded-3xl px-3 py-2 shadow ring-2 ring-orange-200" role="img" aria-label={`2부·3부 도장 ${TALE.length}개 중 ${taleDone.length}개`}>
           {TALE.map((c) => (
-            <span key={c.id} className={`text-2xl ${taleDone.includes(c.id) ? "" : "opacity-30 grayscale"}`} aria-hidden>
-              {taleDone.includes(c.id) ? c.stamp.icon : "🐯"}
+            <span key={c.id} className={`text-xl ${taleDone.includes(c.id) ? "" : "opacity-30 grayscale"}`} aria-hidden>
+              {taleDone.includes(c.id) ? c.stamp.icon : c.part === 3 ? "⭐" : "🐯"}
             </span>
           ))}
         </div>
@@ -148,10 +148,10 @@ function TaleStamp({ c, got, i }: { c: TaleChapter; got: boolean; i: number }) {
   return (
     <motion.li initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % PER) * 0.05 }} className={`glass flex items-center gap-3 rounded-3xl p-3 shadow ${got ? "" : "opacity-70"}`}>
       <div className={`grid size-16 shrink-0 place-items-center rounded-full border-4 text-4xl ${got ? "border-orange-300 bg-orange-50" : "border-dashed border-slate-300 bg-white grayscale"}`} aria-hidden>
-        {got ? c.stamp.icon : "🐯"}
+        {got ? c.stamp.icon : c.part === 3 ? "⭐" : "🐯"}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-display text-sm text-orange-700">2부 {c.no}장</p>
+        <p className="font-display text-sm text-orange-700">{chapterLabel(c)}</p>
         <p className="font-display text-lg leading-tight text-slate-700">{got ? c.stamp.label : c.title}</p>
       </div>
       {got && (

@@ -5,6 +5,8 @@ import { LIFE_GAMES } from "@/lib/life";
 import { storyPos } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { nextTale, TALE } from "@/lib/tale";
+
+const PART2 = TALE.filter((c) => c.part === 2);
 import { useTaleOpen } from "@/components/village/taleState";
 
 /** 보호자용: 이야기 진행·지금 장의 집에서 해 보기 팁·생활 놀이별 실전 연습 팁(비교·평가 없음) */
@@ -46,8 +48,13 @@ export default function ParentStoryCard() {
         <div className="mt-3 rounded-xl bg-orange-50 p-3 text-base leading-relaxed text-stone-700">
           <p>
             <b>🐯 2부 「배고픈 호떡이와 열두 그릇 떡국」</b> · 몰래 먹던 아기 호랑이가 허락 구하기·사과·아플 때 말하기·나누기·고마워 표현을 배우는 이야기예요.{" "}
-            {tale ? `지금 ${tale.no}장 「${tale.title}」` : "2부를 모두 마쳤어요. 꿈 숲 섬 놀이터가 열렸어요 🌳"}
+            {tale && tale.part === 2 ? `지금 ${tale.no}장 「${tale.title}」` : "2부를 모두 마쳤어요. 꿈 숲 섬 놀이터가 열렸어요 🌳"}
           </p>
+          {tale && tale.part === 3 && (
+            <p className="mt-1">
+              <b>⭐ 3부 「빨간 실과 별빛 기차」</b> · 입학식까지 남은 밤을 기다리며 걱정을 말하고, 입학식 아침을 미리 겪어 보는 이야기예요. 지금 {tale.no}장 「{tale.title}」
+            </p>
+          )}
           {tale && (
             <p className="mt-1">
               <b>집에서 해 보기</b> · {tale.parentTip}
@@ -58,7 +65,7 @@ export default function ParentStoryCard() {
           </button>
           {taleList && (
             <ul className="mt-2 flex flex-col gap-2">
-              {TALE.map((c) => (
+              {PART2.map((c) => (
                 <li key={c.id} className="rounded-xl border border-orange-200 bg-white p-3">
                   <b>
                     {c.emoji} {c.no}장 {c.title}

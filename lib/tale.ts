@@ -24,7 +24,7 @@ export type TaleBeat =
   /** 고르기(3개까지). ok가 아닌 걸 고르면 reply를 들려주고 다시 고른다 */
   | { kind: "choose"; who: CastId | "pet"; prompt: string; options: TaleOption[] };
 
-export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "letter";
+export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "letter";
 
 export type TaleStep =
   | { kind: "talk"; npc: CastId; hint: string; lines: TaleLine[] }
@@ -54,6 +54,10 @@ export function stepTotal(s: TaleStep): number {
   return s.kind === "fetch" ? s.spots.length : s.kind === "deliver" ? s.npcs.length : 0;
 }
 
+export const PART_TITLE: Record<TaleChapter["part"], string> = { 2: "배고픈 호떡이와 열두 그릇 떡국", 3: "빨간 실과 별빛 기차" };
+/** "2부 3장" */
+export const chapterLabel = (c: Pick<TaleChapter, "part" | "no">) => `${c.part}부 ${c.no}장`;
+
 /** 단계 아이콘(안내 줄·알림) */
 export function stepIcon(s: TaleStep): string {
   return s.kind === "talk" ? "💬" : s.kind === "fetch" || s.kind === "deliver" ? s.item.emoji : "🎬";
@@ -61,6 +65,8 @@ export function stepIcon(s: TaleStep): string {
 
 export type TaleChapter = {
   id: string;
+  /** 몇 부인지(2부 호떡이 · 3부 빨간 실) */
+  part: 2 | 3;
   no: number;
   title: string;
   emoji: string;
@@ -75,6 +81,7 @@ export type TaleChapter = {
 export const TALE: TaleChapter[] = [
   {
     id: "t1",
+    part: 2,
     no: 1,
     title: "눈 위의 커다란 발자국",
     emoji: "🐾",
@@ -139,6 +146,7 @@ export const TALE: TaleChapter[] = [
   },
   {
     id: "t2",
+    part: 2,
     no: 2,
     title: "열두 개의 빈 그릇",
     emoji: "🥣",
@@ -217,6 +225,7 @@ export const TALE: TaleChapter[] = [
   },
   {
     id: "t3",
+    part: 2,
     no: 3,
     title: "미안해, 그리고 괜찮아",
     emoji: "🤝",
@@ -302,6 +311,7 @@ export const TALE: TaleChapter[] = [
   },
   {
     id: "t4",
+    part: 2,
     no: 4,
     title: "배가 아파요",
     emoji: "🩹",
@@ -387,6 +397,7 @@ export const TALE: TaleChapter[] = [
   },
   {
     id: "t5",
+    part: 2,
     no: 5,
     title: "설날 떡국 나누기",
     emoji: "🍲",
@@ -460,6 +471,7 @@ export const TALE: TaleChapter[] = [
   },
   {
     id: "t6",
+    part: 2,
     no: 6,
     title: "고마워 편지",
     emoji: "💌",
@@ -533,6 +545,82 @@ export const TALE: TaleChapter[] = [
     stamp: { icon: "💌", label: "고마워 도장" },
     change: "오두막 벽에 호떡이의 편지 액자가 걸렸어! 숲 쪽에서 뚝딱뚝딱 소리가 들려.",
     parentTip: "고마운 일이 있을 때 '고마워'를 말이나 그림 편지로 표현해 보게 해 주세요. 글씨가 삐뚤어도 괜찮아요. 마음을 전해 본 경험이 먼저예요. 받은 편지를 눈에 보이는 곳에 붙여 두면 아이가 뿌듯해해요.",
+  },
+  {
+    id: "t7",
+    part: 3,
+    no: 1,
+    title: "꿈 숲의 빨간 실",
+    emoji: "🧶",
+    steps: [
+      {
+        kind: "talk",
+        npc: "kkokkal",
+        hint: "꿈 숲 섬의 꼬깔이가 뭔가를 발견했대!",
+        lines: [
+          { who: "kkokkal", text: "포항항! 큰일 났어. 아니, 신나는 일이야! 나무집 꼭대기에서 반짝이는 빨간 실을 봤어!" },
+          { who: "kkokkal", text: "실이 하늘로, 구름 위로 쭉 이어져 있어. 그런데 실이 엉켜서 매듭이 떨어져 버렸대." },
+          { who: "ttaeng", text: "땡! 꿈 숲 섬 곳곳에 빨간 실 매듭이 있을 거야. 같이 찾아볼까?" },
+        ],
+      },
+      {
+        kind: "fetch",
+        hint: "꿈 숲 섬에서 빨간 실 매듭 3개 찾기",
+        item: { emoji: "🧶", name: "실 매듭", model: "yarn" },
+        spots: [
+          [41.6, -5.2],
+          [45.6, -0.6],
+          [39.6, 1.6],
+        ],
+        found: ["빨간 실 매듭 하나 찾았다! 손에 쥐니까 따뜻해.", "또 하나! 살살 풀었더니 반짝 빛났어.", "마지막 매듭까지! 실이 하늘 쪽으로 쭉 당겨져!"],
+        done: [
+          { who: "pet", text: "매듭을 다 풀었더니 실이 하늘까지 반짝 이어졌어!" },
+          { who: "ttaeng", text: "땡! 실 끝에 무엇이 있는지 이야기 속에서 알아보자." },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "빨간 실의 비밀 알아보기",
+        beats: [
+          { kind: "line", who: "ttaeng", text: "이 빨간 실은 '기다림의 실'이야. 좋아하는 친구와 마음이 이어질 때마다 실이 길어져." },
+          { kind: "line", who: "kkokkal", text: "그럼 우리가 만난 포포, 호떡이, 방아 할머니… 다 이 실로 이어진 거야?" },
+          { kind: "line", who: "ttaeng", text: "맞아! 그리고 실 끝은 하늘 위 별빛 기차역까지 이어져 있어. 입학식 날 아침, 마지막 매듭이 풀리면 별빛 기차가 데리러 온대." },
+          { kind: "mini", id: "mg-tale-thread" },
+          { kind: "line", who: "kkokkal", text: "밤마다 매듭이 하나씩 풀린대. 입학식까지 남은 밤만큼!" },
+          { kind: "mini", id: "mg-tale-knots" },
+          {
+            kind: "choose",
+            who: "kkokkal",
+            prompt: "입학식을 기다리는 동안 무엇을 하면 좋을까?",
+            options: [
+              { emoji: "🎒", label: "하루에 하나씩 학교 연습하기", ok: true, reply: "좋아! 조금씩 연습하면 학교 가는 날이 점점 기다려질 거야." },
+              { emoji: "😟", label: "혼자 걱정만 하기", ok: false, reply: "걱정이 들면 말해도 돼. 그리고 같이 연습해 보자! 다시 골라 볼까?" },
+              { emoji: "🙈", label: "입학식 날까지 숨어 있기", ok: false, reply: "숨지 않아도 괜찮아. 친구들이 기다리고 있어! 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "ttaeng", text: "땡! 빨간 실로 팔찌를 만들어서 고마운 친구들 손목에 묶어 주자. 마음이 꼭 이어지게!" },
+        ],
+      },
+      {
+        kind: "deliver",
+        hint: "빨간 실 팔찌를 친구 4명에게 묶어 주기",
+        item: { emoji: "🧶", name: "빨간 실 팔찌" },
+        npcs: ["popo", "hotteok", "nabi", "bori"],
+        thanks: [
+          "삐약! 나랑 너랑 이어졌다! 학교에서도 우리 같이 놀자.",
+          "어흥, 팔찌 멋지다! 나도 한 살 더 먹었으니까 의젓하게 기다릴게!",
+          "어머, 고마워! 급식실에서 맛있는 밥 해 놓고 기다릴게.",
+          "고마워요! 선생님도 교실에서 여러분을 손꼽아 기다리고 있어요.",
+        ],
+        done: [
+          { who: "kkokkal", text: "포항항! 다 같이 이어졌다! 실이 하늘까지 반짝반짝!" },
+          { who: "ttaeng", text: "땡! 입학식까지 밤마다 매듭이 하나씩 풀린대. 다음 이야기도 기대해!" },
+        ],
+      },
+    ],
+    stamp: { icon: "🧶", label: "이어진 실 도장" },
+    change: "꿈 숲 나무집 꼭대기에서 빨간 실이 하늘까지 이어졌어! 밤마다 매듭이 하나씩 풀린대.",
+    parentTip: "입학까지 남은 날을 달력에 표시하며 하루에 한 가지씩 학교 준비 놀이를 해 보세요. 기다림을 걱정보다 설렘으로 느끼게 도와줘요. 고마운 이웃이나 친구에게 마음을 전해 보는 것도 좋아요.",
   },
 ];
 

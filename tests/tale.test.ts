@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { minigameById } from "@/lib/content";
 import { nextTale, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
 import { CHARACTERS } from "@/lib/cast";
-import { BANGAH_SPOT, blocked, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
+import { BANGAH_SPOT, blocked, setDreamOpen, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
 import { minigames } from "@/lib/content";
 import { pickMiniGames } from "@/lib/minigame";
@@ -46,6 +46,8 @@ describe("2부 호떡이 이야기 — 퀘스트 단계", () => {
   });
 
   it("모으기 물건은 걸어서 갈 수 있는 땅 위, 서로 떨어져 있다", () => {
+    // 3부 물건은 꿈 숲 섬 위(2부를 끝내면 다리가 놓인 뒤)
+    setDreamOpen(true);
     for (const c of TALE)
       for (const s of c.steps)
         if (s.kind === "fetch")
@@ -54,6 +56,7 @@ describe("2부 호떡이 이야기 — 퀘스트 단계", () => {
             expect(findPath(SPAWN, p).length, `${c.id}:${i} 길`).toBeGreaterThan(0);
             s.spots.forEach((q, j) => j !== i && expect(dist(p, q)).toBeGreaterThan(2.5));
           });
+    setDreamOpen(false);
   });
 
   it("1부를 다 했거나 새해가 되면 열린다", () => {

@@ -15,7 +15,7 @@ import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
-import { parseTaleKey, stepIcon, stepTotal, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
+import { chapterLabel, parseTaleKey, stepIcon, stepTotal, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
 import { finishTaleKey, useTalePos, type TaleAdvance } from "./taleState";
 import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID, dist, DREAM_STAND, findPath, reachablePoint, type Vec2 } from "@/lib/village";
@@ -222,14 +222,14 @@ export function TaleCelebrate() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
       <motion.div
         role="dialog"
-        aria-label={`2부 ${c.no}장 끝`}
+        aria-label={`${chapterLabel(c)} 끝`}
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 260, damping: 18 }}
         className="glass-strong w-full max-w-sm rounded-[32px] p-5 text-center shadow-2xl"
       >
         <p className="font-display text-lg text-orange-600">
-          2부 {c.no}장 「{c.title}」 끝!
+          {chapterLabel(c)} 「{c.title}」 끝!
         </p>
         <motion.div
           aria-hidden
@@ -317,10 +317,10 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
       <div className="glass flex items-center gap-2 rounded-[24px] p-1.5 shadow ring-2 ring-orange-200">
-        <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl" aria-label={`2부 ${tp.chapter.no}장 ${tp.chapter.title}`} role="img">
+        <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl" aria-label={`${chapterLabel(tp.chapter)} ${tp.chapter.title}`} role="img">
           <span aria-hidden>{icon}</span>
           <span className="font-display absolute -top-1 -left-1 rounded-full bg-orange-500 px-1.5 text-xs text-white" aria-hidden>
-            2부 {tp.chapter.no}장
+            {chapterLabel(tp.chapter)}
           </span>
           {total > 0 && (
             <span className="font-display absolute -right-1 -bottom-1 rounded-full bg-white px-1.5 text-sm text-orange-600 shadow" aria-hidden>

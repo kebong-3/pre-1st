@@ -20,6 +20,7 @@ import { ACT_TAPS, HitArea, startAct, tapper } from "./Playthings";
 import { player } from "./playerState";
 import { onGroundTap } from "./Scenery";
 import { useStoryUi } from "./storyUi";
+import { useTalePos } from "./taleState";
 import { labelTexture, Toon } from "./toon";
 
 const RAINBOW = ["#FF6B6B", "#FFA94D", "#FFE066", "#8CE99A", "#74C0FC", "#5C7CFA", "#B197FC"];
@@ -61,6 +62,7 @@ export default function DreamIsle({ night, reduce }: { night: boolean; reduce: b
       <BigSwing open={open} />
       <Sandbox open={open} />
       {open && <Bunting reduce={reduce} />}
+      <SkyThread reduce={reduce} />
       {night && <IsleLights />}
     </group>
   );
@@ -588,6 +590,45 @@ function Bunting({ reduce }: { reduce: boolean }) {
           <Toon color={RAINBOW[i % RAINBOW.length]} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/* ---------- 3부: 하늘로 이어진 빨간 실 ---------- */
+
+/** 나무집 꼭대기에서 구름 위 별빛 기차역 쪽으로(매듭을 다 풀면 보인다) */
+function SkyThread({ reduce }: { reduce: boolean }) {
+  const taleDone = useAppStore((s) => s.taleDone);
+  const tp = useTalePos();
+  const show = taleDone.includes("t7") || (tp?.chapter.id === "t7" && tp.index >= 2) || (tp?.chapter.part === 3 && tp.chapter.id !== "t7");
+  const { tube, bows } = useMemo(() => {
+    const [x, z] = DREAM_PLAY.tree;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, 6.6, z),
+      new THREE.Vector3(x + 1.5, 12, z - 4),
+      new THREE.Vector3(x - 2, 22, z - 14),
+      new THREE.Vector3(x - 8, 34, z - 30),
+      new THREE.Vector3(x - 16, 46, z - 48),
+    ]);
+    const bows = [0.15, 0.32, 0.5, 0.68].map((u) => curve.getPointAt(u)).map((p) => [p.x, p.y, p.z] as [number, number, number]);
+    return { tube: new THREE.TubeGeometry(curve, 80, 0.07, 6, false), bows };
+  }, []);
+  const glow = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!glow.current || reduce) return;
+    glow.current.children.forEach((c, i) => c.scale.setScalar(1.6 + Math.sin(clock.elapsedTime * 2 + i) * 0.35));
+  });
+  if (!show) return null;
+  return (
+    <group>
+      <mesh geometry={tube}>
+        <meshBasicMaterial color="#FF4D5E" toneMapped={false} fog={false} />
+      </mesh>
+      <group ref={glow}>
+        {bows.map((p, i) => (
+          <Glow key={i} position={p} color="#FF8A8A" size={1.6} />
+        ))}
+      </group>
     </group>
   );
 }

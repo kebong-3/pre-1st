@@ -542,6 +542,40 @@
     ]
   },
   {
+    "id": "mg-tale-thread",
+    "kind": "pattern",
+    "area": "life",
+    "level": 1,
+    "prompt": "빨간 실에 털실과 별이 규칙대로 달려 있어. 다음엔 무엇이 올까?",
+    "praise": "털실, 별, 털실, 별! 규칙을 찾았더니 실이 반짝 빛났어.",
+    "unit": [
+      "🧶",
+      "⭐"
+    ],
+    "shownLength": 5,
+    "choices": [
+      "🧶",
+      "⭐",
+      "🚂"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "mg-tale-knots",
+    "kind": "count",
+    "area": "life",
+    "level": 1,
+    "prompt": "빨간 실에 리본 매듭이 줄줄이 달렸어. 하나씩 톡 눌러 세어 봐.",
+    "praise": "여섯 개! 밤마다 하나씩 풀리면 기차가 점점 가까워져.",
+    "item": "🎀",
+    "count": 6,
+    "choices": [
+      5,
+      6,
+      7
+    ]
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",

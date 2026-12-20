@@ -19,7 +19,7 @@ import { minigameById } from "@/lib/content";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { stepIcon, TALE_BY_ID, taleBeats, type TaleBeat, type TaleOption } from "@/lib/tale";
+import { chapterLabel, PART_TITLE, stepIcon, TALE_BY_ID, taleBeats, type TaleBeat, type TaleOption } from "@/lib/tale";
 import { speak, stopSpeaking } from "@/lib/tts";
 
 type Plan = { mode: "quest"; index: number; beats: TaleBeat[] } | { mode: "replay"; beats: TaleBeat[] };
@@ -71,7 +71,7 @@ export default function TaleClient({ id }: { id: string }) {
   };
 
   if (view.screen === "intro") {
-    const intro = `2부 ${chapter.no}장, ${chapter.title}`;
+    const intro = `${chapterLabel(chapter)}, ${chapter.title}`;
     const waitText = current ? `지금 할 퀘스트: ${current.step.hint}` : "앞 이야기를 먼저 끝내면 열려. 마을에서 기다려 줘!";
     return (
       <GameShell>
@@ -79,7 +79,7 @@ export default function TaleClient({ id }: { id: string }) {
           <motion.span className="text-8xl" aria-hidden initial={{ scale: 0.6, rotate: -10 }} animate={{ scale: 1, rotate: 0 }}>
             {chapter.emoji}
           </motion.span>
-          <p className="font-display text-lg text-violet-600">2부 「배고픈 호떡이와 열두 그릇 떡국」</p>
+          <p className="font-display text-lg text-violet-600">{chapter.part}부 「{PART_TITLE[chapter.part]}」</p>
           <Speakable as="h1" text={`${chapter.no}장 · ${chapter.title}`} speakText={intro} className="font-display text-3xl text-slate-700" />
           {sceneNow || done ? (
             <BigButton color="bg-gradient-to-b from-amber-300 to-orange-400 text-white" onClick={start} className="w-full max-w-sm">

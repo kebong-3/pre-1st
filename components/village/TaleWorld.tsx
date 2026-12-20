@@ -186,7 +186,7 @@ function TaleItem({ id, model, pos, found, reduce, onTap, phase, variant }: { id
       <group ref={glow}>
         <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
       </group>
-      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : <Tuft />}</group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : model === "yarn" ? <Yarn /> : <Tuft />}</group>
       {!found && <SparkleRing reduce={reduce} />}
     </group>
   );
@@ -263,6 +263,28 @@ function RiceSack() {
 }
 
 /** 차 재료 바구니(꿀단지 + 빨간 대추 + 생강) */
+/** 빨간 실 매듭: 털실 뭉치 + 감긴 줄 + 풀린 실 끝 */
+function Yarn() {
+  return (
+    <group position={[0, 0.1, 0]}>
+      <mesh castShadow>
+        <sphereGeometry args={[0.26, 16, 12]} />
+        <Toon color="#E03131" emissive="#E03131" emissiveIntensity={0.25} />
+      </mesh>
+      {[0, 0.9, 1.8].map((r) => (
+        <mesh key={r} rotation={[r, r * 0.7, 0]}>
+          <torusGeometry args={[0.265, 0.02, 6, 24]} />
+          <Toon color="#FF8787" />
+        </mesh>
+      ))}
+      <mesh position={[0.28, -0.12, 0.1]} rotation={[0, 0, 1.2]}>
+        <capsuleGeometry args={[0.02, 0.3, 4, 6]} />
+        <Toon color="#E03131" />
+      </mesh>
+    </group>
+  );
+}
+
 /** 크레파스: 빨강·노랑·파랑, 종이 띠를 두른 통통한 막대 */
 const CRAYON_COLORS = ["#F03E3E", "#FCC419", "#339AF0"];
 function Crayon({ color }: { color: string }) {
