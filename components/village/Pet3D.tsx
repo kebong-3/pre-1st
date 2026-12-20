@@ -128,7 +128,7 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
             <meshBasicMaterial color={p.cheek} transparent opacity={0.85} />
           </mesh>
         ))}
-        {species === "chick" ? (
+        {species === "chick" || species === "penguin" ? (
           <mesh position={[0, 0.62, 0.56]} rotation={[Math.PI / 2, 0, 0]}>
             <coneGeometry args={[0.08, 0.16, 12]} />
             <Toon color="#FFA94D" />
@@ -180,19 +180,21 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
           </mesh>
         )}
 
+        <Face3D species={species} stage={stage} p={p} covered={covers} />
+
         <Ears species={species} stage={stage} p={p} covered={covers} />
 
         {/* 팔 */}
         {[-1, 1].map((s) =>
-          species === "chick" && stage >= 2 ? (
-            <mesh key={s} position={[s * 0.52, 0.6, 0]} rotation={[0, 0, s * -0.6]} scale={[0.5, 1, 0.9]}>
+          (species === "chick" && stage >= 2) || species === "penguin" ? (
+            <mesh key={s} position={[s * 0.52, 0.56, 0]} rotation={[0, 0, s * -0.4]} scale={[0.4, species === "penguin" ? 1.3 : 1, 0.9]}>
               <sphereGeometry args={[0.2, 12, 10]} />
               <Toon color={p.dark} />
             </mesh>
           ) : (
             <mesh key={s} castShadow position={[s * 0.5, 0.48, 0.12]}>
               <sphereGeometry args={[0.13, 12, 10]} />
-              <Toon color={p.base} />
+              <Toon color={species === "panda" && stage >= 2 ? PANDA_INK : p.base} />
             </mesh>
           ),
         )}
@@ -318,7 +320,7 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
       ].map(([x, ref]) => (
         <mesh key={String(x)} ref={ref as React.RefObject<THREE.Mesh>} castShadow position={[x as number, 0.08, 0.12]} scale={[1, 0.55, 1.25]}>
           <sphereGeometry args={[0.15, 12, 10]} />
-          <Toon color={species === "chick" ? "#FFA94D" : p.dark} />
+          <Toon color={species === "chick" || species === "penguin" ? "#FFA94D" : p.dark} />
         </mesh>
       ))}
     </group>
@@ -326,6 +328,110 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
 }
 
 type Pal = (typeof PALETTES)[PetColor];
+
+const PANDA_INK = "#3E3656";
+const RAINBOW = ["#FF8FAB", "#FFD43B", "#8CE99A", "#74C0FC", "#B197FC"];
+
+/** 얼굴·몸 무늬(새 동물들) */
+function Face3D({ species, stage, p, covered }: { species: Species; stage: Stage; p: Pal; covered: boolean }) {
+  const big = stage >= 2;
+  switch (species) {
+    case "panda":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[s * 0.19, 0.73, 0.45]} rotation={[0, 0, s * -0.4]} scale={[0.85, 1.15, 0.35]}>
+              <sphereGeometry args={[0.13, 14, 10]} />
+              <Toon color={PANDA_INK} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.63, 0.52]} scale={[1, 0.7, 0.5]}>
+            <sphereGeometry args={[0.05, 10, 8]} />
+            <meshBasicMaterial color={INK} />
+          </mesh>
+        </>
+      );
+    case "fox":
+      return (
+        <mesh position={[0, 0.58, 0.4]} scale={[1.3, 0.75, 0.55]}>
+          <sphereGeometry args={[0.2, 16, 12]} />
+          <Toon color="#ffffff" />
+        </mesh>
+      );
+    case "penguin":
+      return (
+        <mesh position={[0, 0.7, 0.34]} scale={[1.15, 0.85, 0.5]}>
+          <sphereGeometry args={[0.36, 20, 14]} />
+          <Toon color="#ffffff" />
+        </mesh>
+      );
+    case "hamster":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[s * 0.34, 0.56, 0.32]} scale={[1, 0.85, 0.7]}>
+              <sphereGeometry args={[big ? 0.18 : 0.15, 14, 10]} />
+              <Toon color={p.belly} />
+            </mesh>
+          ))}
+        </>
+      );
+    case "koala":
+      return (
+        <mesh position={[0, 0.62, 0.52]} scale={[0.8, 1.05, 0.55]}>
+          <sphereGeometry args={[0.1, 14, 10]} />
+          <Toon color={INK} />
+        </mesh>
+      );
+    case "frog":
+      return big ? (
+        <>
+          {[-1, 1].map((s) =>
+            [0.66, 0.46].map((y) => (
+              <mesh key={`${s}${y}`} position={[s * 0.5, y, 0.1]} scale={[0.4, 1, 1]}>
+                <sphereGeometry args={[0.06, 10, 8]} />
+                <Toon color={p.dark} />
+              </mesh>
+            )),
+          )}
+        </>
+      ) : null;
+    case "lion":
+      return (
+        <group position={[0, 0.68, -0.12]}>
+          {Array.from({ length: 14 }, (_, i) => {
+            const a = (i / 14) * Math.PI * 2;
+            const r = big ? 0.56 : 0.5;
+            return (
+              <mesh key={i} castShadow position={[Math.cos(a) * r, Math.sin(a) * r * 0.9, 0]}>
+                <sphereGeometry args={[big ? 0.2 : 0.16, 12, 10]} />
+                <Toon color={p.dark} />
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    case "unicorn":
+      return (
+        <>
+          {!covered && (
+            <mesh castShadow position={[0.1, 1.2, 0.26]} rotation={[0.2, 0, -0.3]}>
+              <coneGeometry args={[0.09, big ? 0.46 : 0.36, 12]} />
+              <Toon color="#FFE066" />
+            </mesh>
+          )}
+          {RAINBOW.slice(0, 4).map((c, i) => (
+            <mesh key={c} position={[-0.16 - i * 0.11, 1.08 - i * 0.12, 0.2 - i * 0.04]}>
+              <sphereGeometry args={[0.11, 10, 8]} />
+              <Toon color={c} />
+            </mesh>
+          ))}
+        </>
+      );
+    default:
+      return null;
+  }
+}
 
 function Ears({ species, stage, p, covered }: { species: Species; stage: Stage; p: Pal; covered: boolean }) {
   const big = stage >= 2;
@@ -382,6 +488,81 @@ function Ears({ species, stage, p, covered }: { species: Species; stage: Stage; 
               <mesh position={[0, 0, 0.08]} scale={[1, 1, 0.4]}>
                 <sphereGeometry args={[0.09, 10, 8]} />
                 <Toon color={p.ear} />
+              </mesh>
+            </group>
+          ))}
+        </>
+      );
+    case "panda":
+    case "hamster":
+    case "lion":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * (covered ? 0.44 : 0.34), covered ? 0.98 : 1.06, -0.02]} scale={species === "hamster" ? 0.72 : 0.92}>
+              <mesh castShadow>
+                <sphereGeometry args={[0.15, 14, 10]} />
+                <Toon color={species === "panda" ? PANDA_INK : p.base} />
+              </mesh>
+              {species !== "panda" && (
+                <mesh position={[0, 0, 0.08]} scale={[1, 1, 0.4]}>
+                  <sphereGeometry args={[0.09, 10, 8]} />
+                  <Toon color={p.ear} />
+                </mesh>
+              )}
+            </group>
+          ))}
+        </>
+      );
+    case "koala":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * 0.5, 0.98, -0.02]} scale={big ? 1.15 : 1}>
+              <mesh castShadow>
+                <sphereGeometry args={[0.22, 16, 12]} />
+                <Toon color={p.base} />
+              </mesh>
+              <mesh position={[0, 0, 0.1]} scale={[1, 1, 0.45]}>
+                <sphereGeometry args={[0.14, 12, 10]} />
+                <Toon color={p.belly} />
+              </mesh>
+            </group>
+          ))}
+        </>
+      );
+    case "fox":
+    case "unicorn":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * (covered ? 0.4 : 0.3), covered ? 1.04 : 1.1, 0]} rotation={[0, 0, s * (covered ? -0.9 : -0.3)]}>
+              <mesh castShadow>
+                <coneGeometry args={[0.15, species === "fox" ? (big ? 0.46 : 0.38) : 0.26, 12]} />
+                <Toon color={p.base} />
+              </mesh>
+              {species === "fox" && (
+                <mesh position={[0, big ? 0.17 : 0.13, 0]}>
+                  <coneGeometry args={[0.06, 0.12, 10]} />
+                  <Toon color={PANDA_INK} />
+                </mesh>
+              )}
+            </group>
+          ))}
+        </>
+      );
+    case "frog":
+      return (
+        <>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * 0.24, 1.04, 0.1]}>
+              <mesh castShadow>
+                <sphereGeometry args={[big ? 0.17 : 0.15, 14, 10]} />
+                <Toon color={p.base} />
+              </mesh>
+              <mesh position={[0, 0.02, 0.1]} scale={[1, 1, 0.5]}>
+                <sphereGeometry args={[0.09, 10, 8]} />
+                <Toon color={p.belly} />
               </mesh>
             </group>
           ))}
@@ -469,11 +650,57 @@ function Tail({ species, stage, p }: { species: Species; stage: Stage; p: Pal })
         </mesh>
       );
     case "chick":
+    case "penguin":
       return (
         <mesh position={[0, 0.1, -0.05]} rotation={[-1, 0, 0]}>
           <coneGeometry args={[0.1, 0.22, 6]} />
           <Toon color={p.dark} />
         </mesh>
+      );
+    case "panda":
+    case "hamster":
+      return (
+        <mesh>
+          <sphereGeometry args={[species === "panda" ? 0.1 : 0.07, 10, 8]} />
+          <Toon color={species === "panda" ? PANDA_INK : p.base} />
+        </mesh>
+      );
+    case "fox":
+      return (
+        <group position={[0, 0.2, -0.15]} rotation={[-0.7, 0, 0]} scale={big ? 1.25 : 1}>
+          <mesh castShadow scale={[0.8, 1.6, 0.8]}>
+            <sphereGeometry args={[0.18, 14, 10]} />
+            <Toon color={p.base} />
+          </mesh>
+          <mesh position={[0, 0.26, 0]} scale={[0.75, 0.9, 0.75]}>
+            <sphereGeometry args={[0.12, 12, 10]} />
+            <Toon color="#ffffff" />
+          </mesh>
+        </group>
+      );
+    case "lion":
+      return (
+        <group rotation={[-1.4, 0, 0]} scale={0.8}>
+          <mesh castShadow>
+            <tubeGeometry args={[curve, 20, 0.045, 8]} />
+            <Toon color={p.base} />
+          </mesh>
+          <mesh position={curve.getPointAt(1)}>
+            <sphereGeometry args={[big ? 0.12 : 0.09, 10, 8]} />
+            <Toon color={p.dark} />
+          </mesh>
+        </group>
+      );
+    case "unicorn":
+      return (
+        <group rotation={[-1.4, 0, 0]} scale={0.8}>
+          {(big ? RAINBOW : RAINBOW.slice(0, 2)).map((c, i) => (
+            <mesh key={c} position={[(i - (big ? 2 : 0.5)) * 0.06, 0, 0]}>
+              <tubeGeometry args={[curve, 16, 0.045, 6]} />
+              <Toon color={c} />
+            </mesh>
+          ))}
+        </group>
       );
     default:
       return null;

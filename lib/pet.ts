@@ -44,9 +44,12 @@ export type Pet = z.infer<typeof PetSchema>;
 
 export type Stage = 0 | 1 | 2 | 3 | 4;
 
+/** 알을 고르면 바로 깨어난다: 처음부터 '아기' 단계 경험치로 시작 */
+export const HATCH_XP = 20;
+
 export const STAGES: { stage: Stage; minXp: number; title: string; desc: string }[] = [
-  { stage: 0, minXp: 0, title: "신비한 알", desc: "퀘스트를 하면 알이 따뜻해져요" },
-  { stage: 1, minXp: 20, title: "아기", desc: "막 태어난 아기! 무엇이든 궁금해요" },
+  { stage: 0, minXp: 0, title: "신비한 알", desc: "톡톡 두드리면 깨어나요" },
+  { stage: 1, minXp: HATCH_XP, title: "아기", desc: "막 태어난 아기! 무엇이든 궁금해요" },
   { stage: 2, minXp: 80, title: "꼬마", desc: "새싹이 돋았어요. 혼자 할 수 있는 게 늘었어요" },
   { stage: 3, minXp: 170, title: "예비 1학년", desc: "노란 모자와 책가방을 받았어요" },
   { stage: 4, minXp: 300, title: "1학년 반짝이", desc: "학교 갈 준비 완료! 반짝반짝 빛나요" },

@@ -4,7 +4,24 @@ import { z } from "zod";
  * 펫 동물 친구. 몸(말랑한 몸·배·볼)은 같고 귀·꼬리·코·무늬만 다르다.
  * 희귀도·등급 없음: 모두 처음부터 고를 수 있고 언제든 바꿀 수 있다.
  */
-export const SpeciesSchema = z.enum(["mochi", "bunny", "cat", "puppy", "bear", "chick", "dino", "tiger"]);
+export const SpeciesSchema = z.enum([
+  "mochi",
+  "bunny",
+  "cat",
+  "puppy",
+  "bear",
+  "chick",
+  "dino",
+  "tiger",
+  "panda",
+  "fox",
+  "penguin",
+  "hamster",
+  "koala",
+  "frog",
+  "lion",
+  "unicorn",
+]);
 export type Species = z.infer<typeof SpeciesSchema>;
 
 export type SpeciesMeta = {
@@ -86,10 +103,91 @@ export const SPECIES: Record<Species, SpeciesMeta> = {
     sound: "쿵쿵",
     grown: { emoji: "🦕", label: "등 뿔" },
   },
+  panda: {
+    label: "판다",
+    intro: "데굴데굴 아기 판다야. 동그란 눈 무늬가 있어서 늘 웃는 것 같아.",
+    names: ["판판이", "대굴이", "몽글이"],
+    snack: { emoji: "🎋", label: "대나무" },
+    sound: "냠냠",
+    grown: { emoji: "🐼", label: "까만 팔 무늬" },
+  },
+  fox: {
+    label: "여우",
+    intro: "꾀가 많은 아기 여우야. 복슬복슬 꼬리 끝이 하얘.",
+    names: ["여울이", "단풍이", "보송이"],
+    snack: { emoji: "🍇", label: "포도" },
+    sound: "캥캥",
+    grown: { emoji: "🦊", label: "커다란 복슬 꼬리" },
+  },
+  penguin: {
+    label: "펭귄",
+    intro: "뒤뚱뒤뚱 아기 펭귄이야. 줄을 서서 차례차례 걷는 걸 잘해.",
+    names: ["뒤뚱이", "펭펭이", "얼음이"],
+    snack: { emoji: "🐟", label: "작은 물고기" },
+    sound: "꽥꽥",
+    grown: { emoji: "🐧", label: "파닥 날개" },
+  },
+  hamster: {
+    label: "햄스터",
+    intro: "볼이 빵빵한 햄스터야. 볼에 간식을 쏙쏙 모아 둬.",
+    names: ["햄찌", "볼빵이", "도토리"],
+    snack: { emoji: "🌻", label: "해바라기씨" },
+    sound: "찍찍",
+    grown: { emoji: "🐹", label: "더 빵빵한 볼" },
+  },
+  koala: {
+    label: "코알라",
+    intro: "꼭 안기는 걸 좋아하는 코알라야. 커다란 코와 복슬 귀가 있어.",
+    names: ["코코", "포근이", "유칼이"],
+    snack: { emoji: "🌿", label: "유칼립투스 잎" },
+    sound: "쿨쿨",
+    grown: { emoji: "🐨", label: "복슬복슬 큰 귀" },
+  },
+  frog: {
+    label: "개구리",
+    intro: "폴짝폴짝 아기 개구리야. 큰 소리로 인사를 잘해.",
+    names: ["폴짝이", "개굴이", "초롱이"],
+    snack: { emoji: "🍀", label: "네잎클로버 쿠키" },
+    sound: "개굴개굴",
+    grown: { emoji: "🐸", label: "초록 점무늬" },
+  },
+  lion: {
+    label: "사자",
+    intro: "용감한 아기 사자야. 처음은 떨려도 어흥 하고 힘을 내.",
+    names: ["사랑이", "갈기", "용감이"],
+    snack: { emoji: "🍖", label: "고기 완자" },
+    sound: "으르렁",
+    grown: { emoji: "🦁", label: "멋진 갈기" },
+  },
+  unicorn: {
+    label: "유니콘",
+    intro: "꿈나라에서 온 아기 유니콘이야. 반짝 뿔에 무지개 갈기가 있어.",
+    names: ["반짝이", "무지개", "별콩이"],
+    snack: { emoji: "🍬", label: "별사탕" },
+    sound: "히힝",
+    grown: { emoji: "🦄", label: "무지개 꼬리" },
+  },
 };
 
 /** 고르기 화면 순서 */
-export const SPECIES_ORDER: Species[] = ["bunny", "cat", "puppy", "bear", "chick", "dino", "mochi", "tiger"];
+export const SPECIES_ORDER: Species[] = [
+  "bunny",
+  "cat",
+  "puppy",
+  "panda",
+  "fox",
+  "penguin",
+  "bear",
+  "chick",
+  "dino",
+  "hamster",
+  "koala",
+  "frog",
+  "lion",
+  "unicorn",
+  "tiger",
+  "mochi",
+];
 
 /** 저장된 펫에 동물이 없으면(이전 버전) 말랑이 */
 export const DEFAULT_SPECIES: Species = "mochi";

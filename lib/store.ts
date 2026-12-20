@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist, type PersistStorage } from "zustand/middleware";
 import { z } from "zod";
-import { PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
+import { HATCH_XP, PetSchema, XP, localDateKey, stageFromXp, type Pet, type PetColor, type Stage } from "./pet";
 import { SpeciesSchema, type Species } from "./species";
 import { CHAPTER_BY_ID, stepKey, storyPos } from "./story";
 import { collectSpot, EMPTY_NATURE, NATURE_BY_ID, type NatureState, type Spot } from "./nature";
@@ -426,7 +426,8 @@ export function sanitizePersisted(raw: unknown): PersistedState {
         }).slice(-MAX_LOG)
       : [],
     pet: pet.success ? pet.data : null,
-    xp: xp.success ? xp.data : 0,
+    // 이전 버전의 알 상태(경험치 20 미만)는 깨어난 모습으로
+    xp: Math.max(xp.success ? xp.data : 0, pet.success ? HATCH_XP : 0),
     hearts: hearts.success ? hearts.data : 0,
     checklistXpIds: checklistXpIds.success ? [...new Set(checklistXpIds.data)] : [],
     dailyClaimed: dailyClaimed.success ? dailyClaimed.data.slice(-60) : [],
@@ -547,8 +548,11 @@ export const useAppStore = create<AppState>()(
       setProfile: (profile) => set({ profile }),
 
       createPet: (name, color, species = "mochi") => {
-        if (get().pet) return;
-        set({ pet: { name, color, species, hatchedAt: nowIso() } });
+        const st = get();
+        if (st.pet) return;
+        // 알을 고르면 바로 깨어난다: 아기 단계로 시작하고 첫 기념 사진을 남긴다
+        const album = st.album.some((a) => a.stage === 1) ? st.album : [...st.album, { stage: 1, at: nowIso(), species, color, outfit: cleanOutfit(st.outfit) }];
+        set({ pet: { name, color, species, hatchedAt: nowIso() }, xp: Math.max(st.xp, HATCH_XP), album: album.slice(-MAX_ALBUM) });
       },
       setPetForm: (species, color) => {
         const pet = get().pet;

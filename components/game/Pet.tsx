@@ -226,11 +226,11 @@ export default function Pet({
             <Arms species={species} stage={stage} mood={mood} paint={paint} />
 
             {/* 발 */}
-            <g fill={flat(species === "chick" ? "#FFA62B" : p.dark)}>
+            <g fill={flat(BEAKED.includes(species) ? "#FFA62B" : p.dark)}>
               <ellipse cx="94" cy="212" rx="17" ry="9" />
               <ellipse cx="146" cy="212" rx="17" ry="9" />
             </g>
-            {!silhouette && species !== "chick" && (
+            {!silhouette && !BEAKED.includes(species) && (
               <g fill={p.belly} opacity="0.7">
                 <ellipse cx="94" cy="210" rx="7" ry="3.5" />
                 <ellipse cx="146" cy="210" rx="7" ry="3.5" />
@@ -249,7 +249,7 @@ export default function Pet({
             {!silhouette && species === "bear" && <ellipse cx="120" cy="155" rx="25" ry="16" fill={p.belly} />}
 
             {/* 얼굴 */}
-            {!silhouette && <Face mood={mood} cheek={p.cheek} animate={animate} beak={species === "chick"} gaze={gaze} />}
+            {!silhouette && <Face mood={mood} cheek={p.cheek} animate={animate} beak={BEAKED.includes(species)} gaze={gaze} />}
             {!silhouette && <Nose species={species} mood={mood} />}
 
             {/* 목·안경 꾸미기 */}
@@ -275,6 +275,9 @@ export default function Pet({
 
             {/* 병아리 머리털(모자 없을 때) */}
             {species === "chick" && !covered && <Tuft stage={stage} paint={paint} />}
+
+            {/* 유니콘 뿔·갈기 */}
+            {species === "unicorn" && <UnicornCrest stage={stage} paint={paint} covered={covered} />}
 
             {/* 모자 */}
             {hasHat && <HatLayer look={look} stage={stage} paint={paint} goldFill={fill("hat")} />}
@@ -305,6 +308,45 @@ export default function Pet({
         </g>
       )}
     </svg>
+  );
+}
+
+/** 부리가 있는 동물(주황 부리·주황 발) */
+const BEAKED: Species[] = ["chick", "penguin"];
+const PANDA_INK = "#3E3656";
+const RAINBOW = ["#FF8FAB", "#FFD43B", "#8CE99A", "#74C0FC", "#B197FC"];
+
+function UnicornCrest({ stage, paint, covered }: { stage: Stage; paint: Paint; covered: boolean }) {
+  const { flat, sil } = paint;
+  const curls: [number, number][] = covered
+    ? [
+        [62, 118],
+        [58, 136],
+      ]
+    : [
+        [104, 80],
+        [88, 86],
+        [74, 98],
+        [64, 114],
+      ];
+  return (
+    <g>
+      {curls.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={stage >= 2 ? 12 : 10} fill={flat(RAINBOW[i % RAINBOW.length])} stroke={sil ? undefined : "#fff"} strokeOpacity="0.6" strokeWidth="2" />
+      ))}
+      {!covered && (
+        <g transform="rotate(16 136 94)">
+          <path d={stage >= 2 ? "M124 96 L136 36 L148 96Z" : "M127 96 L136 52 L145 96Z"} fill={flat("#FFE066")} stroke={flat("#F2B600")} strokeWidth="2.5" strokeLinejoin="round" />
+          {!sil && (
+            <g stroke="#F2B600" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M129 84 L143 78" />
+              <path d="M131 72 L141 67" />
+              {stage >= 2 && <path d="M133 58 L139 55" />}
+            </g>
+          )}
+        </g>
+      )}
+    </g>
   );
 }
 
@@ -408,6 +450,91 @@ function BackParts({ species, stage, paint, hasHat }: { species: Species; stage:
         </g>
       );
     }
+    case "panda":
+    case "hamster": {
+      const panda = species === "panda";
+      const r = panda ? (big ? 18 : 14) : big ? 13 : 11;
+      const lx = hasHat ? 64 : panda ? (big ? 80 : 84) : 84;
+      const rx = hasHat ? 176 : panda ? (big ? 160 : 156) : 156;
+      const cy = hasHat ? 98 : panda ? (big ? 84 : 88) : 88;
+      return (
+        <g>
+          <circle cx={lx} cy={cy} r={r} fill={panda ? flat(PANDA_INK) : fill("ear")} {...edge} />
+          <circle cx={rx} cy={cy} r={r} fill={panda ? flat(PANDA_INK) : fill("ear")} {...edge} />
+          {!panda && <circle cx={lx} cy={cy + 1} r={r * 0.55} fill={flat(p.ear)} />}
+          {!panda && <circle cx={rx} cy={cy + 1} r={r * 0.55} fill={flat(p.ear)} />}
+        </g>
+      );
+    }
+    case "koala": {
+      const r = big ? 32 : 26;
+      return (
+        <g className={wiggle} style={{ transformOrigin: "120px 100px" }}>
+          <circle cx={60} cy={100} r={r} fill={fill("ear")} {...edge} />
+          <circle cx={180} cy={100} r={r} fill={fill("ear")} {...edge} />
+          <circle cx={62} cy={102} r={r * 0.58} fill={flat(p.belly)} />
+          <circle cx={178} cy={102} r={r * 0.58} fill={flat(p.belly)} />
+          {!paint.sil && (
+            <g fill="#fff" opacity="0.8">
+              <circle cx={48} cy={90} r={5} />
+              <circle cx={192} cy={90} r={5} />
+            </g>
+          )}
+        </g>
+      );
+    }
+    case "fox":
+    case "unicorn": {
+      const tl = hasHat ? "rotate(-30 92 98)" : undefined;
+      const tr = hasHat ? "rotate(30 148 98)" : undefined;
+      const tall = species === "fox";
+      const top = tall ? (big ? 30 : 42) : 58;
+      return (
+        <g className={wiggle} style={{ transformOrigin: "120px 100px" }}>
+          <path d={`M64 106 L74 ${top} L114 80Z`} fill={fill("ear")} strokeLinejoin="round" transform={tl} {...edge} />
+          <path d={`M176 106 L166 ${top} L126 80Z`} fill={fill("ear")} strokeLinejoin="round" transform={tr} {...edge} />
+          <path d={`M75 96 L78 ${top + 22} L102 82Z`} fill={flat(p.ear)} transform={tl} />
+          <path d={`M165 96 L162 ${top + 22} L138 82Z`} fill={flat(p.ear)} transform={tr} />
+          {tall && !paint.sil && <path d={`M74 ${top} L70 ${top + 16} L84 ${top + 12}Z`} fill={PANDA_INK} transform={tl} />}
+          {tall && !paint.sil && <path d={`M166 ${top} L170 ${top + 16} L156 ${top + 12}Z`} fill={PANDA_INK} transform={tr} />}
+        </g>
+      );
+    }
+    case "frog": {
+      const r = big ? 24 : 20;
+      return (
+        <g>
+          <circle cx={88} cy={86} r={r} fill={fill("body")} {...edge} />
+          <circle cx={152} cy={86} r={r} fill={fill("body")} {...edge} />
+          <circle cx={88} cy={84} r={r * 0.55} fill={flat(p.belly)} />
+          <circle cx={152} cy={84} r={r * 0.55} fill={flat(p.belly)} />
+        </g>
+      );
+    }
+    case "lion": {
+      const n = 14;
+      const R = big ? 84 : 70;
+      const cr = big ? 26 : 19;
+      const lx = hasHat ? 66 : 82;
+      const rx = hasHat ? 174 : 158;
+      return (
+        <g>
+          <g fill={flat(p.dark)} opacity={paint.sil ? 1 : 0.92}>
+            {Array.from({ length: n }, (_, i) => {
+              const a = Math.PI + (i / (n - 1)) * Math.PI;
+              return <circle key={i} cx={120 + Math.cos(a) * R} cy={140 + Math.sin(a) * R * 0.86} r={cr} />;
+            })}
+            {[-1, 1].map((s) => (
+              <circle key={s} cx={120 + s * (R - 4)} cy={164} r={cr * 0.9} />
+            ))}
+          </g>
+          <circle cx={lx} cy={90} r={14} fill={fill("ear")} {...edge} />
+          <circle cx={rx} cy={90} r={14} fill={fill("ear")} {...edge} />
+          <circle cx={lx} cy={91} r={7} fill={flat(p.belly)} />
+          <circle cx={rx} cy={91} r={7} fill={flat(p.belly)} />
+        </g>
+      );
+    }
     case "dino": {
       const plates: [number, number, number][] = big
         ? [
@@ -485,6 +612,36 @@ function Markings({ species, stage, p }: { species: Species; stage: Stage; p: Pa
       </g>
     );
   if (species === "puppy" && stage >= 2) return <ellipse cx="149" cy="134" rx="21" ry="19" fill={p.dark} opacity="0.42" />;
+  if (species === "panda")
+    return (
+      <g fill={PANDA_INK} opacity="0.5">
+        <ellipse cx="98" cy="138" rx="17" ry="21" transform="rotate(24 98 138)" />
+        <ellipse cx="142" cy="138" rx="17" ry="21" transform="rotate(-24 142 138)" />
+      </g>
+    );
+  if (species === "fox") return <path d="M70 140 Q96 128 120 150 Q144 128 170 140 Q164 180 120 184 Q76 180 70 140Z" fill="#fff" opacity="0.9" />;
+  if (species === "penguin") return <path d="M120 112 C100 92 64 100 66 136 C68 166 98 178 120 168 C142 178 172 166 174 136 C176 100 140 92 120 112Z" fill="#fff" opacity="0.95" />;
+  if (species === "hamster") {
+    const rx = stage >= 2 ? 25 : 20;
+    const ry = stage >= 2 ? 21 : 17;
+    return (
+      <g fill="#fff" stroke={p.dark} strokeOpacity="0.25" strokeWidth="2">
+        <ellipse cx="74" cy="160" rx={rx} ry={ry} />
+        <ellipse cx="166" cy="160" rx={rx} ry={ry} />
+      </g>
+    );
+  }
+  if (species === "frog" && stage >= 2)
+    return (
+      <g fill={p.dark} opacity="0.35">
+        <circle cx="54" cy="140" r="7" />
+        <circle cx="62" cy="122" r="4.5" />
+        <circle cx="186" cy="140" r="7" />
+        <circle cx="178" cy="122" r="4.5" />
+        <circle cx="64" cy="176" r="5" />
+        <circle cx="176" cy="176" r="5" />
+      </g>
+    );
   return null;
 }
 
@@ -523,6 +680,40 @@ function Tail({ species, stage, paint }: { species: Species; stage: Stage; paint
       return <circle cx="196" cy="198" r="10" fill={body} stroke={edge} strokeOpacity={op} strokeWidth="2" />;
     case "chick":
       return <path d="M188 176 L214 166 L204 180 L218 184 L192 194Z" fill={body} stroke={edge} strokeOpacity={op} strokeWidth="2" strokeLinejoin="round" />;
+    case "panda":
+      return <circle cx="196" cy="198" r="10" fill={flat(PANDA_INK)} stroke={edge} strokeOpacity={op} strokeWidth="2" />;
+    case "hamster":
+      return <circle cx="194" cy="202" r="7" fill={body} stroke={edge} strokeOpacity={op} strokeWidth="2" />;
+    case "penguin":
+      return <path d="M186 196 L210 204 L188 210Z" fill={flat(p.dark)} stroke={edge} strokeOpacity={op} strokeWidth="2" strokeLinejoin="round" />;
+    case "fox": {
+      const big = stage >= 2;
+      const d = big ? "M184 196 C214 196 238 160 226 112 C212 128 196 140 182 168Z" : "M184 194 C206 194 222 166 214 132 C204 144 192 154 182 172Z";
+      return (
+        <g className={animate ? "tail-swish" : ""} style={{ transformOrigin: "186px 194px" }}>
+          <path d={d} fill={body} stroke={edge} strokeOpacity={op} strokeWidth="2.5" strokeLinejoin="round" />
+          {!sil && <path d={big ? "M226 112 C228 124 226 134 222 140 C214 136 210 130 212 126Z" : "M214 132 C216 140 215 148 212 152 C206 150 203 146 204 142Z"} fill="#fff" />}
+        </g>
+      );
+    }
+    case "lion":
+      return (
+        <g className={animate ? "tail-swish" : ""} style={{ transformOrigin: "188px 194px" }}>
+          <path d="M186 196 C214 196 224 176 218 150" stroke={edge} strokeWidth="10" strokeOpacity={sil ? 1 : 0.45} fill="none" strokeLinecap="round" />
+          <path d="M186 196 C214 196 224 176 218 150" stroke={body} strokeWidth="7" fill="none" strokeLinecap="round" />
+          <circle cx="218" cy="146" r={stage >= 2 ? 11 : 8} fill={flat(p.dark)} />
+        </g>
+      );
+    case "unicorn": {
+      const cols = stage >= 2 ? RAINBOW : RAINBOW.slice(0, 2);
+      return (
+        <g className={animate ? "tail-swish" : ""} style={{ transformOrigin: "188px 194px" }}>
+          {cols.map((c, i) => (
+            <path key={c} d={`M184 ${196 - i * 3} C${214 + i * 2} ${194 - i * 4} ${226 + i * 3} ${160 - i * 6} ${212 + i * 4} ${128 - i * 4}`} stroke={flat(c)} strokeWidth="9" fill="none" strokeLinecap="round" />
+          ))}
+        </g>
+      );
+    }
     case "dino":
       return (
         <path
@@ -542,6 +733,32 @@ function Tail({ species, stage, paint }: { species: Species; stage: Stage; paint
 function Arms({ species, stage, mood, paint }: { species: Species; stage: Stage; mood: PetMood; paint: Paint }) {
   const { fill, line, sil } = paint;
   const edge = { stroke: line, strokeOpacity: sil ? 1 : 0.3, strokeWidth: 2 };
+  if (species === "penguin" && mood !== "cheer") {
+    const ry = stage >= 2 ? 30 : 24;
+    return (
+      <g fill={paint.flat(paint.p.dark)} {...edge}>
+        <ellipse cx="42" cy="160" rx="10" ry={ry} transform="rotate(18 42 160)" />
+        <ellipse cx="198" cy="160" rx="10" ry={ry} transform="rotate(-18 198 160)" />
+      </g>
+    );
+  }
+  if (species === "panda" && stage >= 2) {
+    // 까만 팔 무늬: 기본 팔 모양에 먹물 색
+    const ink = paint.flat(PANDA_INK);
+    if (mood === "cheer")
+      return (
+        <g fill={ink}>
+          <ellipse cx="44" cy="120" rx="12" ry="20" transform="rotate(-35 44 120)" />
+          <ellipse cx="196" cy="120" rx="12" ry="20" transform="rotate(35 196 120)" />
+        </g>
+      );
+    return (
+      <g fill={ink}>
+        <ellipse cx="44" cy="168" rx="11" ry="17" transform="rotate(25 44 168)" />
+        <ellipse cx="196" cy="168" rx="11" ry="17" transform="rotate(-25 196 168)" />
+      </g>
+    );
+  }
   if (species === "chick" && stage >= 2 && mood !== "cheer") {
     return (
       <g fill={fill("body")} {...edge} strokeLinejoin="round">
@@ -585,9 +802,47 @@ function Tuft({ stage, paint }: { stage: Stage; paint: Paint }) {
 
 function Nose({ species, mood }: { species: Species; mood: PetMood }) {
   switch (species) {
+    case "koala":
+      return (
+        <g>
+          <ellipse cx="120" cy="150" rx="12" ry="14" fill={INK} />
+          <ellipse cx="116" cy="145" rx="3.5" ry="2.5" fill="#fff" opacity="0.7" />
+        </g>
+      );
+    case "lion":
+      return (
+        <g>
+          <path d="M112 145 L128 145 L120 154Z" fill="#7A4A2A" strokeLinejoin="round" />
+          {mood !== "sleeping" && (
+            <g fill={INK} opacity="0.45">
+              <circle cx="100" cy="156" r="1.8" />
+              <circle cx="94" cy="151" r="1.8" />
+              <circle cx="140" cy="156" r="1.8" />
+              <circle cx="146" cy="151" r="1.8" />
+            </g>
+          )}
+        </g>
+      );
+    case "fox":
+    case "panda":
+      return (
+        <g>
+          <ellipse cx="120" cy="147.5" rx="6.5" ry="5" fill={INK} />
+          <ellipse cx="118" cy="146" rx="2" ry="1.3" fill="#fff" opacity="0.8" />
+        </g>
+      );
+    case "frog":
+      return (
+        <g fill={INK} opacity="0.55">
+          <circle cx="114" cy="148" r="1.9" />
+          <circle cx="126" cy="148" r="1.9" />
+        </g>
+      );
     case "bunny":
     case "cat":
     case "tiger":
+    case "hamster":
+    case "unicorn":
       return (
         <g>
           <path d="M114.5 146 Q120 143.5 125.5 146 Q122.5 152 120 152.5 Q117.5 152 114.5 146Z" fill="#FF8FA3" />
@@ -912,6 +1167,86 @@ export function EggPattern({ species, spot }: { species: Species; spot: string }
           <path d="M60 140 L76 128 L90 142 L106 128 L120 142 L134 128 L150 142 L164 128 L180 140" stroke={spot} strokeWidth="6" fill="none" strokeLinejoin="round" opacity="0.6" />
           <circle cx="98" cy="170" r="6" fill={spot} opacity="0.45" />
           <circle cx="142" cy="96" r="6" fill={spot} opacity="0.45" />
+        </g>
+      );
+    case "panda":
+      return (
+        <g fill={PANDA_INK} opacity="0.4">
+          {[[90, 120], [150, 104], [146, 168], [100, 178]].map(([x, y]) => (
+            <g key={x}>
+              <circle cx={x - 6} cy={y} r="6" />
+              <circle cx={x + 6} cy={y} r="6" />
+            </g>
+          ))}
+        </g>
+      );
+    case "fox":
+      return (
+        <g fill={spot} opacity="0.55">
+          {[[92, 126, -20], [150, 106, 20], [146, 170, -10], [100, 182, 15]].map(([x, y, a]) => (
+            <path key={x} transform={`translate(${x} ${y}) rotate(${a})`} d="M0 -12 L4 -4 L12 -6 L7 2 L10 10 L0 6 L-10 10 L-7 2 L-12 -6 L-4 -4Z" />
+          ))}
+        </g>
+      );
+    case "penguin":
+      return (
+        <g stroke={spot} strokeWidth="6" fill="none" strokeLinecap="round" opacity="0.55">
+          <path d="M62 128 Q74 118 86 128 T110 128" />
+          <path d="M132 112 Q144 102 156 112 T180 112" />
+          <path d="M66 172 Q80 162 94 172 T122 172 T150 172" />
+        </g>
+      );
+    case "hamster":
+      return (
+        <g fill={spot} opacity="0.55">
+          {[[90, 120, -30], [148, 104, 20], [152, 168, -15], [104, 178, 30], [126, 140, 0]].map(([x, y, a]) => (
+            <ellipse key={x} cx={x} cy={y} rx="5" ry="9" transform={`rotate(${a} ${x} ${y})`} />
+          ))}
+        </g>
+      );
+    case "koala":
+      return (
+        <g fill={spot} opacity="0.5">
+          {[[92, 126, -35], [150, 106, 35], [148, 168, -20], [102, 180, 25]].map(([x, y, a]) => (
+            <g key={x} transform={`rotate(${a} ${x} ${y})`}>
+              <ellipse cx={x} cy={y} rx="7" ry="14" />
+            </g>
+          ))}
+        </g>
+      );
+    case "frog":
+      return (
+        <g opacity="0.55">
+          {[[92, 128, 12], [150, 106, 9], [146, 168, 14], [102, 182, 8]].map(([x, y, r]) => (
+            <g key={x}>
+              <circle cx={x} cy={y} r={r} fill={spot} />
+              <circle cx={x} cy={y} r={r * 0.45} fill="#fff" />
+            </g>
+          ))}
+        </g>
+      );
+    case "lion":
+      return (
+        <g fill={spot} opacity="0.55">
+          {[[96, 130], [148, 106], [144, 172]].map(([x, y]) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <circle r="8" />
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
+                <rect key={a} x="-2" y="-16" width="4" height="6" rx="2" transform={`rotate(${a})`} />
+              ))}
+            </g>
+          ))}
+        </g>
+      );
+    case "unicorn":
+      return (
+        <g>
+          {RAINBOW.slice(0, 4).map((c, i) => (
+            <path key={c} d={`M${70 + i * 6} 160 Q120 ${96 + i * 6} ${170 - i * 6} 160`} stroke={c} strokeWidth="5" fill="none" opacity="0.6" />
+          ))}
+          {[[94, 112], [150, 100], [120, 186]].map(([x, y]) => (
+            <path key={x} transform={`translate(${x} ${y})`} d="M0 -8 L2.2 -2.2 L8 0 L2.2 2.2 L0 8 L-2.2 2.2 L-8 0 L-2.2 -2.2Z" fill="#FFD43B" opacity="0.8" />
+          ))}
         </g>
       );
     case "dino":

@@ -28,15 +28,18 @@ describe("성장하면 새로 생긴 것", () => {
 describe("성장 앨범", () => {
   it("성장 화면을 닫으면 그때 모습으로 기념 사진이 생긴다(같은 단계는 한 번만)", () => {
     st().createPet("토순이", "mint", "bunny");
+    // 알을 고르면 바로 깨어나 첫 사진(아기)이 생긴다
+    expect(st().album).toHaveLength(1);
+    expect(st().album[0]).toMatchObject({ stage: 1, species: "bunny", color: "mint" });
     st().setOutfit("hat", "hat-sky");
-    useAppStore.setState({ levelUp: { from: 0, to: 1 } });
+    useAppStore.setState({ levelUp: { from: 1, to: 2 } });
     st().dismissLevelUp();
     expect(st().levelUp).toBeNull();
-    expect(st().album).toHaveLength(1);
-    expect(st().album[0]).toMatchObject({ stage: 1, species: "bunny", color: "mint", outfit: { hat: "hat-sky" } });
-    useAppStore.setState({ levelUp: { from: 0, to: 1 } });
+    expect(st().album).toHaveLength(2);
+    expect(st().album[1]).toMatchObject({ stage: 2, species: "bunny", color: "mint", outfit: { hat: "hat-sky" } });
+    useAppStore.setState({ levelUp: { from: 1, to: 2 } });
     st().dismissLevelUp();
-    expect(st().album).toHaveLength(1);
+    expect(st().album).toHaveLength(2);
   });
   it("앨범 사진은 받았는지 다시 따지지 않고 그때 꾸민 그대로 그린다", () => {
     expect(lookOf({ hat: "hat-crown", bag: null, sticker: null, glasses: null, neck: null, bg: "bg-night" }).hat?.shape).toBe("crown");
@@ -66,6 +69,6 @@ describe("기념 사진 꾸미기", () => {
     st().setOutfit("hat", "hat-crown");
     useAppStore.setState({ levelUp: { from: 1, to: 2 } });
     st().dismissLevelUp({ hat: null, neck: "nk-scarf", bg: "없는거" });
-    expect(st().album[0].outfit).toEqual({ hat: null, bag: null, sticker: null, glasses: null, neck: "nk-scarf", bg: null });
+    expect(st().album[1].outfit).toEqual({ hat: null, bag: null, sticker: null, glasses: null, neck: "nk-scarf", bg: null });
   });
 });

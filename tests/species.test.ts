@@ -10,8 +10,8 @@ beforeEach(() => st().resetAll());
 const zero: DecorSnapshot = { stage: 0, books: 0, radio: 0, days: 0, schoolBadges: 0, stars: 0, checkins: 0 };
 
 describe("동물 친구", () => {
-  it("7종 + 말랑이, 고르기 순서에 모두 한 번씩", () => {
-    expect(SPECIES_ORDER).toHaveLength(8);
+  it("15종 + 말랑이, 고르기 순서에 모두 한 번씩", () => {
+    expect(SPECIES_ORDER).toHaveLength(16);
     expect(new Set(SPECIES_ORDER)).toEqual(new Set(SpeciesSchema.options));
   });
   it("이름 후보 3개씩, 서로 다르고 12자 이하, 금지어 없음", () => {
@@ -46,7 +46,7 @@ describe("이전 저장값 호환", () => {
     expect(s.pet).toEqual({ name: "말랑이", color: "mint", species: "mochi", hatchedAt: "2026-01-01T00:00:00Z" });
   });
   it("모르는 동물이어도 펫을 잃지 않고 말랑이로", () => {
-    const s = sanitizePersisted({ pet: { name: "말랑이", color: "mint", species: "unicorn", hatchedAt: "x" } });
+    const s = sanitizePersisted({ pet: { name: "말랑이", color: "mint", species: "dragon", hatchedAt: "x" } });
     expect(s.pet?.species).toBe("mochi");
     expect(s.pet?.name).toBe("말랑이");
   });

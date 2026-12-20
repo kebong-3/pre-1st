@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { sanitizePersisted, useAppStore } from "@/lib/store";
-import { STAGES, XP, stageFromXp, stageProgress } from "@/lib/pet";
+import { HATCH_XP, STAGES, XP, stageFromXp, stageProgress } from "@/lib/pet";
 import { scenarios, checklist } from "@/lib/content";
 import { euro, iGa } from "@/lib/josa";
 
@@ -21,15 +21,19 @@ describe("펫 성장 단계", () => {
 });
 
 describe("스토어 성장 보상", () => {
-  it("시나리오 2개면 알이 부화한다(levelUp 0→1)", () => {
+  it("알을 고르면 바로 깨어나 아기 단계로 시작한다(부화 연출은 첫 만남에서)", () => {
     st().createPet("말랑이", "mint");
+    expect(st().xp).toBe(HATCH_XP);
+    expect(stageFromXp(st().xp)).toBe(1);
     st().completeScenario(scenarios[0].id);
-    expect(st().levelUp).toBeNull();
     st().completeScenario(scenarios[1].id);
-    expect(st().xp).toBe(XP.scenarioFirst * 2);
-    expect(st().levelUp).toEqual({ from: 0, to: 1 });
-    st().dismissLevelUp();
+    expect(st().xp).toBe(HATCH_XP + XP.scenarioFirst * 2);
     expect(st().levelUp).toBeNull();
+  });
+
+  it("이전 버전의 알(경험치 20 미만) 저장값은 깨어난 모습으로", () => {
+    expect(sanitizePersisted({ pet: { name: "말랑이", color: "mint", species: "cat", hatchedAt: "x" }, xp: 4 }).xp).toBe(HATCH_XP);
+    expect(sanitizePersisted({ xp: 4 }).xp).toBe(4);
   });
 
   it("다시 한 시나리오는 작은 보상만", () => {

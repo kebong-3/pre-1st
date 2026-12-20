@@ -9,6 +9,8 @@ export function hasBatchim(word: string): boolean {
 export const eul = (w: string) => `${w}${hasBatchim(w) ? "을" : "를"}`;
 /** 은/는 */
 export const eun = (w: string) => `${w}${hasBatchim(w) ? "은" : "는"}`;
+/** 와/과 */
+export const wa = (w: string) => `${w}${hasBatchim(w) ? "과" : "와"}`;
 /** 이/가 */
 export const iGa = (w: string) => `${w}${hasBatchim(w) ? "이" : "가"}`;
 /** 으로/로 (ㄹ 받침은 로) */
