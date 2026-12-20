@@ -152,7 +152,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
   const p = book.pages[page];
   const meta = PLACE_META[p.place];
   return (
-    <GameShell>
+    <GameShell focus>
       <div className="flex flex-1 flex-col gap-3">
         <div className="font-display flex items-center justify-between text-lg text-slate-600">
           <span className="rounded-full bg-white/80 px-3">📖 {book.title}</span>

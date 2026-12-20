@@ -229,7 +229,7 @@ export default function DayClient() {
   const scene = scenes[index];
   const last = index + 1 >= scenes.length;
   return (
-    <GameShell scene={shell(scene.place)}>
+    <GameShell focus scene={shell(scene.place)}>
       <div className="flex flex-1 flex-col gap-4">
         <ol className="flex justify-center gap-1" aria-label={`${scenes.length}곳 중 ${index + 1}번째`}>
           {scenes.map((s, i) => (

@@ -104,6 +104,8 @@ export default function CrosswalkGame({ onAgain }: { onAgain: () => void }) {
   /* 2·3. 고개 돌리기 */
   const lookDrag = useSvgDrag(svg, {
     disabled: (s !== 2 && s !== 3) || Math.abs(lookV) >= 1,
+    // 톡 한 번이면 그쪽으로 고개를 돌린다
+    tap: { dx: s === 2 ? -60 : 60, dy: 0 },
     onMove: ({ dx }) => {
       const v = s === 2 ? Math.max(-1, Math.min(0, dx / 60)) : Math.max(0, Math.min(1, dx / 60));
       setLook({ step: s, v });
@@ -116,6 +118,7 @@ export default function CrosswalkGame({ onAgain }: { onAgain: () => void }) {
         finishStep(s);
       } else {
         setLook({ step: s, v: 0 });
+        if ((s === 2 && v >= 0.65) || (s === 3 && v <= -0.65)) flow.miss(s === 2 ? "먼저 왼쪽을 봐야 해. 왼쪽으로 고개를 돌려 볼까?" : "이번에는 오른쪽을 볼 차례야.");
       }
     },
   });
@@ -123,6 +126,7 @@ export default function CrosswalkGame({ onAgain }: { onAgain: () => void }) {
   /* 4. 손 들기 */
   const armDrag = useSvgDrag(svg, {
     disabled: s !== 4 || raiseV >= 1,
+    tap: { dx: 0, dy: -80 },
     onMove: ({ dy }) => setRaise({ step: 4, v: Math.max(0, Math.min(1, -dy / 80)) }),
     onEnd: ({ dy }) => {
       if (-dy / 80 > 0.65) {

@@ -14,7 +14,7 @@ import { useAppStore } from "@/lib/store";
 import { isSpeaking, speak, speakWhenFree, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { playBgm } from "@/lib/bgm";
 import { usePetLook } from "@/components/game/usePetLook";
-import { Burst, HintDelayScale } from "./kit";
+import { AssistContext, Burst, HintDelayScale, type Assist } from "./kit";
 import { POPO_AFTER, metPopo, storyReturnFor } from "@/lib/story";
 
 /** 단계 진행: 다음 단계로 넘어가기 전에 칭찬을 잠깐 보여 준다(연타해도 한 번만) */
@@ -56,7 +56,27 @@ export function useLifeSteps(game: LifeGame) {
     helpedNow.current = true;
   }, []);
   const isBusy = useCallback(() => busy.current, []);
-  return { step, next, toast, finished: step >= game.steps.length, stepRef, isBusy, markHelp };
+
+  /** 이번 단계의 도움 단계(1 말+손가락, 2 목표 반짝, 3 같이 하기)와 엉뚱한 곳에 놓은 횟수. 단계가 바뀌면 처음부터 */
+  const [assistState, setAssist] = useState({ step: -1, level: 0, misses: 0, last: "" });
+  const assist = assistState.step === step ? assistState : { step, level: 0, misses: 0, last: "" };
+  /** 엉뚱한 곳에 놓았을 때: 이유 한 문장(같은 말 되풀이 없이), 두 번째부터 목표 반짝 */
+  const miss = useCallback((reason: string) => {
+    playSfx("boing");
+    const at = stepRef.current;
+    setAssist((a) => {
+      const base = a.step === at ? a : { step: at, level: 0, misses: 0, last: "" };
+      const misses = base.misses + 1;
+      const text = reason === base.last ? "반짝이는 곳을 봐! 거기에 놓으면 돼." : misses >= 2 ? `${reason} 반짝이는 곳을 봐!` : reason;
+      speak(toSpeakable(text), "ko-KR", {}, "bori");
+      return { ...base, misses, last: reason };
+    });
+  }, []);
+  const setHelpLevel = useCallback((level: number) => {
+    const at = stepRef.current;
+    setAssist((a) => ({ ...(a.step === at ? a : { step: at, level: 0, misses: 0, last: "" }), level }));
+  }, []);
+  return { step, next, toast, finished: step >= game.steps.length, stepRef, isBusy, markHelp, assist, miss, setHelpLevel };
 }
 
 type Props = {
@@ -75,6 +95,8 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
   const [phase, setPhase] = useState<"intro" | "play">("intro");
   const [helping, setHelping] = useState(false);
   const [helps, setHelps] = useState(0);
+  const cur = flow.assist;
+  const assistValue: Assist = { level: cur.level, misses: cur.misses, miss: flow.miss };
   // 이미 해 본 놀이면 도움 손가락을 늦게(처음 들어올 때 값으로 고정: 끝나고 기록이 바뀌어도 그대로)
   const [replay] = useState(() => (useAppStore.getState().lifeDone[game.id] ?? 0) > 0);
   const teacher = CAST.teacher;
@@ -102,6 +124,21 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
   const help = () => {
     if (helping || flow.isBusy()) return;
     const at = flow.stepRef.current;
+    // 1번: 말로 다시 + 도움 손가락 바로, 2번: 놓을 곳 반짝, 3번: 선생님이랑 같이 하기
+    if (cur.level < 2) {
+      const level = cur.level + 1;
+      flow.setHelpLevel(level);
+      playSfx("pop");
+      const step = game.steps[at];
+      speak(
+        toSpeakable(level === 1 ? `${step.say} 손가락이 알려 주는 대로 해 봐.` : "반짝이는 곳을 봐! 끌기가 어려우면 톡 누르고, 놓을 곳을 톡 눌러도 돼."),
+        "ko-KR",
+        {},
+        "bori",
+      );
+      return;
+    }
+    flow.setHelpLevel(3);
     setHelps((n) => n + 1);
     setHelping(true);
     playSfx("pop");
@@ -142,9 +179,12 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
       ) : (
         <>
           {/* 장면 */}
-          <div className={`relative mx-auto min-h-0 w-full max-w-lg flex-1 ${helping ? "pointer-events-none" : ""}`}>
+          {/* touch-none: 그림(SVG) 안의 물건은 touch-action이 안 먹는 브라우저가 있어, 장면 전체에서 스크롤로 손가락을 빼앗기지 않게 한다 */}
+          <div className={`relative mx-auto min-h-0 w-full max-w-lg flex-1 touch-none select-none ${helping ? "pointer-events-none" : ""}`}>
             <HintDelayScale.Provider value={replay ? 2 : 1}>
-              <div className="absolute inset-0">{children}</div>
+              <AssistContext.Provider value={assistValue}>
+                <div className="absolute inset-0">{children}</div>
+              </AssistContext.Provider>
             </HintDelayScale.Provider>
           </div>
 
@@ -186,7 +226,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
               <span className="text-2xl" aria-hidden>
                 🙋
               </span>
-              선생님, 도와주세요!
+              {cur.level === 0 ? "선생님, 도와주세요!" : cur.level === 1 ? "어디에 하는지 보여 주세요!" : "선생님이랑 같이 할래요!"}
             </button>
           </footer>
         </>

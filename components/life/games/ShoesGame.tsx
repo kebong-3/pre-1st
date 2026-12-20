@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { SvgHint, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
+import { SvgHint, TargetGlow, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { nextShoesRound, type SneakerLook } from "@/lib/schoolVariety";
 import { playSfx } from "@/lib/sfx";
@@ -89,20 +89,24 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
   }
   function wear(side: Side, p: SvgDragInfo) {
     const f = footAt(p);
-    if (!f) return;
+    if (!f) {
+      setNudge((n) => n + 1);
+      flow.miss(side === "L" ? "실내화를 아래 왼발에 신겨 보자." : "실내화를 아래 오른발에 신겨 보자.");
+      return;
+    }
     if (f === side) {
       setOn((o) => ({ ...o, [side]: true }));
       playSfx("jump");
       flow.next();
     } else {
-      playSfx("boing");
       setNudge((n) => n + 1);
-      speak("어? 발이 간질간질해. 반대 발에 신어 볼까?");
+      flow.miss("어? 발이 간질간질해. 반대 발에 신어 볼까?");
     }
   }
 
-  const sneakerL = useDragItem(svg, !canOff("L"), (p) => takeOff("L", p));
-  const sneakerR = useDragItem(svg, !canOff("R"), (p) => takeOff("R", p));
+  // 운동화 벗기: 톡 한 번이면 쏙(끌어도 됨)
+  const sneakerL = useDragItem(svg, !canOff("L"), (p) => takeOff("L", p), { dx: 0, dy: 60 });
+  const sneakerR = useDragItem(svg, !canOff("R"), (p) => takeOff("R", p), { dx: 0, dy: 60 });
   const pair = useDragItem(svg, s !== 3 || inCubby, (p) => {
     const i = cubbyAt(p);
     if (i === cub.mineAt) {
@@ -110,9 +114,11 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
       playSfx("drum");
       flow.next();
     } else if (i >= 0) {
-      playSfx("boing");
       setNudge((n) => n + 1);
-      speak("어? 여기는 친구 칸이야. 내 그림 스티커가 붙은 칸을 찾아볼까?");
+      flow.miss("어? 여기는 친구 칸이야. 내 그림 스티커가 붙은 칸을 찾아볼까?");
+    } else {
+      setNudge((n) => n + 1);
+      flow.miss("운동화는 위쪽 신발장, 내 그림 스티커 칸에 넣어 보자.");
     }
   });
   const indoorL = useDragItem(svg, s !== 5 || on.L, (p) => wear("L", p));
@@ -338,6 +344,8 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
           </Movable>
         )}
 
+        {s === 3 && !inCubby && <TargetGlow rect={[CUBBY_X[cub.mineAt], CUBBY_Y, CUBBY_W, CUBBY_H]} pad={4} />}
+        {(s === 5 || s === 6) && <TargetGlow rect={s === 5 ? [FEET[0], FEET[1], FEET[2] / 2, FEET[3]] : [FEET[0] + FEET[2] / 2, FEET[1], FEET[2] / 2, FEET[3]]} pad={6} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}-${wrong.n}-${nudge}`} delay={s === 0 ? 7 : 5} />}
       </svg>
       <PetFace className="absolute bottom-1 left-1 z-20" size={72} mood={s >= 5 ? "cheer" : "happy"} />
@@ -350,11 +358,12 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
 type DragItem = ReturnType<typeof useDragItem>;
 
 /** 끌다가 놓으면 onDrop. 받아들이지 않으면 제자리로 '통' 돌아간다 */
-function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, onDrop: (p: SvgDragInfo) => void) {
+function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, onDrop: (p: SvgDragInfo) => void, tap: "pick" | { dx: number; dy: number } = "pick") {
   const [off, setOff] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const h = useSvgDrag(svg, {
     disabled,
+    tap,
     onStart: () => {
       setDragging(true);
       playSfx("tick");

@@ -194,7 +194,7 @@ export default function PlayClient() {
 
   if (view.phase === "situation") {
     return (
-      <GameShell>
+      <GameShell focus>
                 <div className="flex flex-1 flex-col gap-5">
           {header}
           <SceneArt scene={sceneOf(scenario.id, scenario.category)} antId={scenario.id} />
@@ -240,7 +240,7 @@ export default function PlayClient() {
   })();
 
   return (
-    <GameShell>
+    <GameShell focus>
             <div className="flex flex-1 flex-col gap-5">
         {header}
         <SceneArt scene={sceneOf(scenario.id, scenario.category)} mood={feedbackMood(choice.isRecommended)} />

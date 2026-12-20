@@ -15,6 +15,21 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
  * 이미 해 본 놀이는 2배로 늦게 나와서 스스로 먼저 해 볼 시간을 준다(LifeShell이 넣어 준다).
  */
 export const HintDelayScale = createContext(1);
+
+/**
+ * 도움 상태(LifeShell이 단계마다 새로 넣어 준다).
+ * - level: "선생님, 도와주세요!"를 몇 번 눌렀는지(1: 말+손가락 바로, 2: 목표 반짝, 3: 같이 하기)
+ * - misses: 이번 단계에서 엉뚱한 곳에 놓은 횟수(2번이면 목표 반짝)
+ * - miss(reason): 엉뚱한 곳에 놓았을 때 이유 한 문장을 말해 준다(같은 말을 바로 되풀이하지 않음)
+ */
+export type Assist = { level: number; misses: number; miss: (reason: string) => void };
+export const AssistContext = createContext<Assist>({ level: 0, misses: 0, miss: () => {} });
+export const useAssist = () => useContext(AssistContext);
+/** 목표를 반짝여 보여 줄 때인지 */
+export const useShowTarget = () => {
+  const a = useAssist();
+  return a.level >= 2 || a.misses >= 2;
+};
 import { playSfx } from "@/lib/sfx";
 
 /* ---------------- 끌어다 놓기 ---------------- */
@@ -132,6 +147,18 @@ export function SlideHandle({
   const st = useRef<{ id: number; sx: number; sy: number; base: number } | null>(null);
   const [t, setT] = useState(0);
   const done = useRef(false);
+  /** 톡으로도 조금씩(세 번이면 끝) */
+  const bump = () => {
+    if (done.current) return;
+    const n = Math.min(1, t + 0.34);
+    setT(n);
+    onProgress?.(n);
+    playSfx("tick");
+    if (n >= 1) {
+      done.current = true;
+      onDone();
+    }
+  };
   const v = (dx: number, dy: number) => (dir === "left" ? -dx : dir === "right" ? dx : dir === "up" ? -dy : dy);
   const tx = dir === "left" ? -t * length : dir === "right" ? t * length : 0;
   const ty = dir === "up" ? -t * length : dir === "down" ? t * length : 0;
@@ -181,7 +208,10 @@ export function SlideHandle({
         }
       }}
       onPointerUp={(e) => {
-        if (st.current?.id === e.pointerId) st.current = null;
+        const s = st.current;
+        if (s?.id !== e.pointerId) return;
+        st.current = null;
+        if (Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < 10) bump();
       }}
       onPointerCancel={() => (st.current = null)}
     >
@@ -296,7 +326,7 @@ export function RubArea({
   className?: string;
   label: string;
 }) {
-  const p = useRef<{ id: number; x: number; y: number } | null>(null);
+  const p = useRef<{ id: number; x: number; y: number; moved: number } | null>(null);
   const total = useRef(0);
   const done = useRef(false);
   const lastSfx = useRef(0);
@@ -323,13 +353,13 @@ export function RubArea({
         } catch {
           /* noop */
         }
-        p.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        p.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
       }}
       onPointerMove={(e) => {
         const s = p.current;
         if (!s || s.id !== e.pointerId || done.current) return;
         const d = Math.hypot(e.clientX - s.x, e.clientY - s.y);
-        p.current = { ...s, x: e.clientX, y: e.clientY };
+        p.current = { ...s, x: e.clientX, y: e.clientY, moved: s.moved + d };
         total.current += Math.min(d, 60);
         const t = Math.min(1, total.current / need);
         onProgress?.(t);
@@ -344,7 +374,20 @@ export function RubArea({
         }
       }}
       onPointerUp={(e) => {
-        if (p.current?.id === e.pointerId) p.current = null;
+        const s = p.current;
+        if (s?.id !== e.pointerId) return;
+        p.current = null;
+        // 문지르기가 어려우면 톡톡 두드려도 조금씩 찬다(여섯 번이면 끝)
+        if (s.moved < 10 && !done.current) {
+          total.current += need / 6;
+          const t = Math.min(1, total.current / need);
+          onProgress?.(t);
+          playSfx("splash");
+          if (t >= 0.999) {
+            done.current = true;
+            onDone();
+          }
+        }
       }}
       onPointerCancel={() => (p.current = null)}
     >
@@ -361,8 +404,10 @@ export function RubArea({
  */
 export function HintHand({ from, to, delay = 6, resetKey }: { from: [number, number]; to?: [number, number]; delay?: number; resetKey?: unknown }) {
   const reduce = useReducedMotion();
-  const k = String(resetKey);
-  const wait = delay * useContext(HintDelayScale);
+  const assist = useAssist();
+  const k = `${String(resetKey)}:${assist.level}:${assist.misses}`;
+  const scale = useContext(HintDelayScale);
+  const wait = assist.level >= 1 || assist.misses >= 1 ? 0.2 : delay * scale;
   const [shownFor, setShownFor] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setShownFor(k), wait * 1000);
@@ -440,22 +485,67 @@ export function shuffled<T>(arr: T[]): T[] {
 
 export type SvgDragInfo = { dx: number; dy: number; x: number; y: number };
 
-/** SVG 좌표(viewBox 단위)로 끄는 손잡이. 처음 닿은 손가락 하나만 */
+/** 이만큼(viewBox 단위)보다 덜 움직이고 떼면 "톡"으로 본다 */
+const TAP_MOVE = 9;
+
+/**
+ * SVG 좌표(viewBox 단위)로 끄는 손잡이. 처음 닿은 손가락 하나만.
+ * 끌기가 어려운 아이를 위해 톡으로도 된다(tap):
+ * - "pick": 물건을 톡 → 들어 올림 → 놓을 곳을 톡 → 그 자리로 옮겨 놓음(물건을 다시 톡 하면 내려놓기)
+ * - { dx, dy }: 톡 한 번이면 그만큼 끈 것으로 친다(고개 돌리기·날개 펴기 같은 한 방향 밀기)
+ * - 없으면 예전처럼 톡도 onEnd(거의 0만큼 움직임)로 간다
+ */
 export function useSvgDrag(
   svg: React.RefObject<SVGSVGElement | null>,
-  h: { onStart?: (p: SvgDragInfo) => void; onMove?: (p: SvgDragInfo) => void; onEnd?: (p: SvgDragInfo) => void; disabled?: boolean },
+  h: {
+    onStart?: (p: SvgDragInfo) => void;
+    onMove?: (p: SvgDragInfo) => void;
+    onEnd?: (p: SvgDragInfo) => void;
+    disabled?: boolean;
+    tap?: "pick" | { dx: number; dy: number };
+  },
 ) {
-  const st = useRef<{ id: number; sx: number; sy: number } | null>(null);
+  const st = useRef<{ id: number; sx: number; sy: number; moved: number } | null>(null);
+  const latest = useRef(h);
+  useEffect(() => {
+    latest.current = h;
+  });
+  /** 톡으로 들고 있는 동안: 다음 톡을 기다리는 리스너 정리 함수 */
+  const held = useRef<(() => void) | null>(null);
+  useEffect(() => () => held.current?.(), []);
   const toSvg = (cx: number, cy: number) => {
     const m = svg.current?.getScreenCTM();
     if (!m) return { x: cx, y: cy };
     const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   };
-  const info = (e: React.PointerEvent): SvgDragInfo => {
+  const info = (e: { clientX: number; clientY: number }): SvgDragInfo => {
     const p = toSvg(e.clientX, e.clientY);
     const s = st.current ?? { sx: p.x, sy: p.y };
     return { dx: p.x - s.sx, dy: p.y - s.sy, x: p.x, y: p.y };
+  };
+  /** 들고 있다가 다음 톡에 놓는다 */
+  const hold = (el: Element, sx: number, sy: number) => {
+    held.current?.();
+    const onDown = (ev: PointerEvent) => {
+      cleanup();
+      ev.stopPropagation();
+      ev.preventDefault();
+      const p = toSvg(ev.clientX, ev.clientY);
+      const inSvg = svg.current?.contains(ev.target as Node) ?? false;
+      const onItem = el.contains(ev.target as Node);
+      // 물건을 다시 톡 하거나 장면 밖을 누르면 제자리에 내려놓기
+      const i = onItem || !inSvg ? { dx: 0, dy: 0, x: sx, y: sy } : { dx: p.x - sx, dy: p.y - sy, x: p.x, y: p.y };
+      latest.current.onMove?.(i);
+      latest.current.onEnd?.(i);
+    };
+    const cleanup = () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      held.current = null;
+    };
+    // 지금 이 톡이 끝난 다음부터 받는다
+    setTimeout(() => document.addEventListener("pointerdown", onDown, true), 0);
+    held.current = cleanup;
   };
   return {
     style: { touchAction: "none" as const, cursor: h.disabled ? "default" : "grab" },
@@ -467,17 +557,32 @@ export function useSvgDrag(
         /* noop */
       }
       const p = toSvg(e.clientX, e.clientY);
-      st.current = { id: e.pointerId, sx: p.x, sy: p.y };
+      st.current = { id: e.pointerId, sx: p.x, sy: p.y, moved: 0 };
       h.onStart?.(info(e));
     },
     onPointerMove: (e: React.PointerEvent<SVGElement>) => {
       if (!st.current || st.current.id !== e.pointerId) return;
-      h.onMove?.(info(e));
+      const i = info(e);
+      st.current.moved = Math.max(st.current.moved, Math.hypot(i.dx, i.dy));
+      h.onMove?.(i);
     },
     onPointerUp: (e: React.PointerEvent<SVGElement>) => {
-      if (!st.current || st.current.id !== e.pointerId) return;
+      const s = st.current;
+      if (!s || s.id !== e.pointerId) return;
       const i = info(e);
       st.current = null;
+      const tapped = Math.max(s.moved, Math.hypot(i.dx, i.dy)) < TAP_MOVE;
+      if (tapped && h.tap === "pick") {
+        hold(e.currentTarget, s.sx, s.sy);
+        return;
+      }
+      if (tapped && h.tap && h.tap !== "pick") {
+        const g = h.tap;
+        const t = { dx: g.dx, dy: g.dy, x: s.sx + g.dx, y: s.sy + g.dy };
+        h.onMove?.(t);
+        h.onEnd?.(t);
+        return;
+      }
       h.onEnd?.(i);
     },
     onPointerCancel: (e: React.PointerEvent<SVGElement>) => {
@@ -489,6 +594,31 @@ export function useSvgDrag(
   };
 }
 
+/** 목표 자리 반짝(두 번 엉뚱한 곳에 놓았거나 도움 2번째) */
+export function TargetGlow({ rect, show, pad = 10 }: { rect: [number, number, number, number]; show?: boolean; pad?: number }) {
+  const auto = useShowTarget();
+  const reduce = useReducedMotion();
+  if (!(show ?? auto)) return null;
+  const [x, y, w, hh] = rect;
+  return (
+    <motion.rect
+      pointerEvents="none"
+      x={x - pad}
+      y={y - pad}
+      width={w + pad * 2}
+      height={hh + pad * 2}
+      rx={18}
+      fill="rgba(253,224,71,.25)"
+      stroke="#FACC15"
+      strokeWidth={6}
+      strokeDasharray="14 8"
+      initial={{ opacity: 0 }}
+      animate={reduce ? { opacity: 1 } : { opacity: [0.35, 1, 0.35] }}
+      transition={reduce ? { duration: 0.2 } : { duration: 1.1, repeat: Infinity }}
+    />
+  );
+}
+
 /** 점이 사각형(x, y, w, h) 안(여유 pad 포함)인지 */
 export function inRect(p: { x: number; y: number }, r: [number, number, number, number], pad = 30) {
   return p.x > r[0] - pad && p.x < r[0] + r[2] + pad && p.y > r[1] - pad && p.y < r[1] + r[3] + pad;
@@ -497,8 +627,10 @@ export function inRect(p: { x: number; y: number }, r: [number, number, number, 
 /** SVG 안의 도움 손가락: 가만히 있으면 몇 초 뒤 동작을 보여 준다(SVG 좌표) */
 export function SvgHint({ from, to, delay = 6, resetKey }: { from: [number, number]; to?: [number, number]; delay?: number; resetKey?: unknown }) {
   const reduce = useReducedMotion();
-  const k = String(resetKey);
-  const wait = delay * useContext(HintDelayScale);
+  const assist = useAssist();
+  const k = `${String(resetKey)}:${assist.level}:${assist.misses}`;
+  const scale = useContext(HintDelayScale);
+  const wait = assist.level >= 1 || assist.misses >= 1 ? 0.2 : delay * scale;
   const [shownFor, setShownFor] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setShownFor(k), wait * 1000);

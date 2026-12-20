@@ -3,10 +3,9 @@
 import { motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { HoldButton, Meter, SvgHint, inRect, useSvgDrag } from "../kit";
+import { HoldButton, Meter, SvgHint, TargetGlow, inRect, useSvgDrag } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
-import { speak } from "@/lib/tts";
 import { PetFace } from "./common";
 
 const game = LIFE_BY_ID.get("milk")!;
@@ -33,6 +32,7 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
 
   const wingLDrag = useSvgDrag(svg, {
     disabled: s !== 1,
+    tap: { dx: -70, dy: 0 },
     onMove: ({ dx }) => setWingL((w) => Math.max(w, Math.min(1, -dx / 70))),
     onEnd: ({ dx }) => {
       const t = Math.max(wingL, Math.min(1, -dx / 70));
@@ -45,6 +45,7 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
   });
   const wingRDrag = useSvgDrag(svg, {
     disabled: s !== 2,
+    tap: { dx: 70, dy: 0 },
     onMove: ({ dx }) => setWingR((w) => Math.max(w, Math.min(1, dx / 70))),
     onEnd: ({ dx }) => {
       const t = Math.max(wingR, Math.min(1, dx / 70));
@@ -57,6 +58,7 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
   });
   const spoutDrag = useSvgDrag(svg, {
     disabled: s !== 3,
+    tap: { dx: 0, dy: 60 },
     onMove: ({ dy }) => setSpout((v) => Math.max(v, Math.min(1, dy / 60))),
     onEnd: ({ dy }) => {
       const t = Math.max(spout, Math.min(1, dy / 60));
@@ -69,14 +71,16 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
   });
   const cartonDrag = useSvgDrag(svg, {
     disabled: s !== 6 || inBasket,
+    tap: "pick",
     onMove: ({ dx, dy }) => setPos({ x: dx, y: dy }),
     onEnd: (p) => {
-      if (inRect(p, BASKET, 40)) {
+      if (inRect(p, BASKET, 55)) {
         setInBasket(true);
         playSfx("drum");
         flow.next();
       } else {
         setPos({ x: 0, y: 0 });
+        flow.miss("다 먹은 우유갑은 오른쪽 우유 바구니에 넣어 보자.");
       }
     },
   });
@@ -110,9 +114,8 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
       playSfx("ding");
       flow.next(1300);
     } else {
-      playSfx("boing");
       setWrongTap((n) => n + 1);
-      speak("이쪽은 꽁꽁 붙어 있네. 글자가 있는 쪽을 찾아볼까?");
+      flow.miss("이쪽은 꽁꽁 붙어 있네. 글자가 있는 쪽을 찾아볼까?");
     }
   }
 
@@ -173,6 +176,7 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
           </g>
         )}
 
+        {s === 6 && !inBasket && <TargetGlow rect={BASKET} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}-${wrongTap}`} delay={s === 0 ? 7 : 5} />}
       </svg>
 

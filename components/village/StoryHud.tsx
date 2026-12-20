@@ -348,7 +348,7 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   };
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
-      <div className="glass flex items-center gap-2 rounded-[24px] p-1.5 shadow ring-2 ring-orange-200">
+      <div className="flex items-center gap-2 rounded-[24px] bg-white p-1.5 shadow-lg ring-2 ring-orange-200">
         <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl" aria-label={`${chapterLabel(tp.chapter)} ${tp.chapter.title}`} role="img">
           <span aria-hidden>{icon}</span>
           <span className="font-display absolute -top-1 -left-1 rounded-full bg-orange-500 px-1.5 text-xs text-white" aria-hidden>
@@ -387,7 +387,7 @@ function DreamTracker() {
   };
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
-      <div className="glass flex items-center gap-2 rounded-[24px] p-1.5 shadow ring-2 ring-emerald-200">
+      <div className="flex items-center gap-2 rounded-[24px] bg-white p-1.5 shadow-lg ring-2 ring-emerald-200">
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-3xl" role="img" aria-label="꿈 숲 놀이터">
           <span aria-hidden>🌳</span>
         </span>
@@ -421,7 +421,7 @@ export function QuestTracker() {
   if (!pos.chapter || !s) {
     return (
       <div className="mx-auto mt-2 flex max-w-md items-center gap-2 px-3">
-        <p className="glass font-display flex-1 rounded-3xl px-4 py-2 text-lg text-slate-700 shadow">{DONE_TEXT}</p>
+        <p className="font-display flex-1 rounded-3xl bg-white px-4 py-2 text-lg text-slate-700 shadow-lg">{DONE_TEXT}</p>
         <SpeakButton text={DONE_TEXT} />
       </div>
     );
@@ -436,7 +436,7 @@ export function QuestTracker() {
 
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
-      <div className="glass rounded-[24px] p-1.5 shadow">
+      <div className="rounded-[24px] bg-white p-1.5 shadow-lg">
         {/* 한 줄: [장·아이콘(누르면 펼침)] 할 일 🔊 가기 — 마을을 가리지 않게 작게 */}
         <div className="flex items-center gap-2">
           <button

@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { RubArea, SvgHint, inRect, useSvgDrag } from "../kit";
+import { Meter, RubArea, SvgHint, TargetGlow, inRect, useSvgDrag } from "../kit";
 import Pet, { type PetMood } from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import { LIFE_BY_ID } from "@/lib/life";
@@ -52,6 +52,7 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
 
   const latchDrag = useSvgDrag(svg, {
     disabled: s !== 1 || latch >= 1,
+    tap: { dx: 45, dy: 0 },
     onMove: ({ dx }) => setLatch(Math.max(0, Math.min(1, dx / 45))),
     onEnd: ({ dx }) => {
       if (dx / 45 > 0.65) {
@@ -66,16 +67,18 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
 
   const towelDrag = useSvgDrag(svg, {
     disabled: s !== 7 || !rinsed || dried,
+    tap: "pick",
     onStart: () => playSfx("tick"),
     onMove: ({ dx, dy }) => setTowel({ x: dx, y: dy }),
     onEnd: (p) => {
-      if (inRect(p, HANDS, 35)) {
+      if (inRect(p, HANDS, 50)) {
         setDried(true);
         setTowel({ x: 0, y: 0 });
         playSfx("sparkle");
         flow.next();
       } else {
         setTowel({ x: 0, y: 0 });
+        flow.miss("수건을 가운데 내 손 위로 가져와서 닦아 보자.");
       }
     },
   });
@@ -196,6 +199,7 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
         </motion.g>
 
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}-${water}-${rinsed}-${nudge}`} delay={s === 0 ? 6 : 5} />}
+        {s === 7 && rinsed && !dried && <TargetGlow rect={HANDS} />}
       </svg>
 
       {rubbing && (
@@ -210,6 +214,11 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
           >
             <span className="font-display pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-white/85 px-4 py-1 text-lg whitespace-nowrap text-sky-600">
               👐 {s === 7 ? "물에 헹굼헹굼" : "여기를 문질문질"}
+            </span>
+            {/* 얼마나 했는지 눈으로(톡톡 두드려도 찬다) */}
+            <span className="pointer-events-none absolute inset-x-6 bottom-3 flex flex-col items-center gap-1">
+              <Meter t={rubT} label={s === 7 ? "헹군 만큼" : "문지른 만큼"} />
+              <span className="font-display rounded-full bg-white/85 px-3 text-base text-sky-600">어려우면 톡톡 두드려도 돼</span>
             </span>
           </RubArea>
         </div>

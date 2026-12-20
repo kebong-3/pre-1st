@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { HintHand, SvgHint, inRect, useSvgDrag, type SvgDragInfo } from "../kit";
+import { HintHand, SvgHint, TargetGlow, inRect, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { menuLine, nextMenu, vegCheer, type Menu } from "@/lib/lunchMenu";
 import { playSfx } from "@/lib/sfx";
@@ -130,7 +130,11 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
 
   /* 1 수저 챙기기 */
   const dropUtensil = (u: Ut, p: SvgDragInfo) => {
-    if (s !== 1 || utensils[u] || !inRect(p, TRAY_B_RECT, 35)) return;
+    if (s !== 1 || utensils[u]) return;
+    if (!inRect(p, TRAY_B_RECT, 50)) {
+      flow.miss(u === "spoon" ? "숟가락은 내 식판 위에 놓아 보자." : "젓가락은 내 식판 위에 놓아 보자.");
+      return;
+    }
     const nu = { ...utensils, [u]: true };
     setUtensils(nu);
     playSfx("pop");
@@ -156,6 +160,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
   const toldSlow = useRef(false);
   const carry = useSvgDrag(svg, {
     disabled: s !== 3 || seated,
+    tap: "pick",
     onStart: ({ x, y }) => {
       base.current = trayPos;
       last.current = { x, y, t: performance.now() };
@@ -180,11 +185,12 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
     },
     onEnd: (p) => {
       if (s !== 3 || seated) return;
-      if (inRect(p, SEAT, 40)) {
+      if (inRect(p, SEAT, 55)) {
         setSeated(true);
         playSfx("drum");
         flow.next();
       }
+      // 자리까지 안 갔으면 놓은 곳에 그대로(조금씩 나눠 들고 가도 된다)
     },
   });
 
@@ -208,11 +214,9 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
   const returnUtensil = (u: Ut, p: SvgDragInfo) => {
     if (s !== 5 || returned[u]) return;
     const z = zoneAt(p, { spoon: SPOON_BIN, food: FOOD_BIN, rack: RACK });
-    if (z === null) return;
     if (z !== "spoon") {
-      playSfx("boing");
-      setTries((n) => n + 1);
-      speak("숟가락, 젓가락은 수저통에 쏙 넣어 볼까?");
+      if (z !== null) setTries((n) => n + 1);
+      flow.miss("숟가락, 젓가락은 수저통에 쏙 넣어 볼까?");
       return;
     }
     const nr = { ...returned, [u]: true };
@@ -225,11 +229,9 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
   const dropLeftover = (p: SvgDragInfo) => {
     if (s !== 6 || leftoverIn) return;
     const z = zoneAt(p, { spoon: SPOON_BIN, food: FOOD_BIN, rack: RACK });
-    if (z === null) return;
     if (z !== "food") {
-      playSfx("boing");
-      setTries((n) => n + 1);
-      speak("남은 음식은 남은 음식 통에 넣어 볼까?");
+      if (z !== null) setTries((n) => n + 1);
+      flow.miss("남은 음식은 남은 음식 통에 넣어 볼까?");
       return;
     }
     setLeftoverIn(true);
@@ -237,18 +239,15 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
   };
   const dropTray = (p: SvgDragInfo) => {
     if (s !== 6 || trayBack) return;
-    const z = zoneAt(p, { spoon: SPOON_BIN, food: FOOD_BIN, rack: RACK }, 35);
-    if (z === null) return;
+    const z = zoneAt(p, { spoon: SPOON_BIN, food: FOOD_BIN, rack: RACK }, 45);
     if (!leftoverIn) {
-      playSfx("boing");
       setTries((n) => n + 1);
-      speak("남은 음식을 먼저 남은 음식 통에 넣어 볼까?");
+      flow.miss("남은 음식을 먼저 남은 음식 통에 넣어 볼까?");
       return;
     }
     if (z !== "rack") {
-      playSfx("boing");
-      setTries((n) => n + 1);
-      speak("식판은 식판 놓는 곳에 두자!");
+      if (z !== null) setTries((n) => n + 1);
+      flow.miss("식판은 아래 식판 놓는 곳에 두자!");
       return;
     }
     setTrayBack(true);
@@ -458,6 +457,10 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
           </>
         )}
 
+        {s === 1 && <TargetGlow rect={TRAY_B_RECT} />}
+        {s === 3 && !seated && <TargetGlow rect={SEAT} />}
+        {s === 5 && <TargetGlow rect={SPOON_BIN} />}
+        {s === 6 && <TargetGlow rect={leftoverIn ? RACK : FOOD_BIN} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={progress} delay={5} />}
       </svg>
 
@@ -513,6 +516,7 @@ function SvgDraggable({
   const [active, setActive] = useState(false);
   const drag = useSvgDrag(svg, {
     disabled,
+    tap: onTap ? undefined : "pick",
     onStart: () => {
       setActive(true);
       playSfx("tick");

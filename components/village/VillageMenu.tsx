@@ -16,6 +16,7 @@ import { TREASURE_TOTAL, TREASURES } from "@/lib/treasure";
 import Basket from "./Basket";
 import ErrandChip, { useErrandReady } from "./ErrandChip";
 import MusicToggle from "./MusicToggle";
+import { useCinema } from "./cinema";
 
 type Page = "root" | "book" | "bag";
 
@@ -51,9 +52,10 @@ export function VillageTopBar({ onMenu }: { onMenu: () => void }) {
         type="button"
         onClick={onMenu}
         aria-label={ready ? "메뉴 열기(알려 줄 소식이 있어)" : "메뉴 열기"}
-        className="chunky relative grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-3xl text-slate-700 [--chunky:#e2e8f0]"
+        className="chunky font-display relative flex h-14 shrink-0 items-center gap-1 rounded-2xl bg-white px-3 text-lg text-slate-700 [--chunky:#e2e8f0]"
       >
-        <span aria-hidden>☰</span>
+        <span aria-hidden className="text-3xl leading-none">☰</span>
+        <span aria-hidden>메뉴</span>
         {ready && <span className="absolute -top-1 -right-1 size-5 animate-pulse rounded-full border-2 border-white bg-amber-400" aria-hidden />}
       </button>
     </div>
@@ -221,7 +223,19 @@ export function VillageMenu({ open, onClose }: { open: boolean; onClose: () => v
               {page === "root" ? (
                 <>
                   <MusicToggle />
-                  <Link href="/parent" className="font-display flex min-h-14 items-center rounded-2xl px-3 text-base text-slate-500 underline underline-offset-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx("pop");
+                      close();
+                      useCinema.getState().start();
+                    }}
+                    aria-label="마을 둘러보기 다시 보기"
+                    className="chunky font-display flex min-h-14 items-center gap-1 rounded-2xl bg-white px-2.5 text-base whitespace-nowrap text-slate-600 [--chunky:#e2e8f0]"
+                  >
+                    🎬 둘러보기
+                  </button>
+                  <Link href="/parent" className="font-display flex min-h-14 items-center rounded-2xl px-1.5 text-base whitespace-nowrap text-slate-500 underline underline-offset-4">
                     👪 보호자
                   </Link>
                 </>
@@ -229,7 +243,7 @@ export function VillageMenu({ open, onClose }: { open: boolean; onClose: () => v
                 back
               )}
               <span className="flex-1" />
-              <button type="button" onClick={close} className="chunky font-display min-h-14 rounded-2xl bg-white px-6 text-lg text-slate-600 [--chunky:#e2e8f0]">
+              <button type="button" onClick={close} className="chunky font-display min-h-14 rounded-2xl bg-white px-4 text-lg whitespace-nowrap text-slate-600 [--chunky:#e2e8f0]">
                 닫기
               </button>
             </div>

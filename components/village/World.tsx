@@ -70,14 +70,15 @@ const SKY: Record<DayPart, { bg: string; fog: string; hemiSky: string; hemiGroun
   // 그늘이 살도록 채움빛(hemi)은 낮추고 햇빛은 올림 → 장난감처럼 또렷한 명암
   day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: SEASON === "winter" ? 0.7 : 0.85, sun: "#FFF1D0", sunI: SEASON === "winter" ? 1.75 : 1.9, sunPos: [12, 22, 10] },
   evening: { bg: "#FFC7A8", fog: "#FFD9C2", hemiSky: "#FFE0CC", hemiGround: "#B38A9E", hemi: 0.8, sun: "#FFB36B", sunI: 1.5, sunPos: [-20, 10, 6] },
-  night: { bg: "#2B3270", fog: "#3A4285", hemiSky: "#9AA6FF", hemiGround: "#2B2A55", hemi: 0.75, sun: "#B9C6FF", sunI: 0.7, sunPos: [-8, 20, -6] },
+  // 밤도 집·펫·길이 또렷하게: 달빛을 밝게(아이는 저녁에도 쓴다)
+  night: { bg: "#4A56A6", fog: "#5D69B8", hemiSky: "#C5CCFF", hemiGround: "#5B5C99", hemi: 1.3, sun: "#D6DDFF", sunI: 1.25, sunPos: [-8, 20, -6] },
 };
 
 /** 하늘 돔 색: 위·지평선·아래·해(달)·해 방향. 지평선 색은 안개 색과 같게 해서 섬 끝이 하늘에 녹아들게 */
 const DOME: Record<DayPart, Omit<SkyColors, "sunDir">> = {
   day: { top: SEASON === "winter" ? "#78B6F0" : "#5FB0FF", horizon: SEASON === "winter" ? "#E6F2FF" : "#D6EEFF", bottom: "#C4E4FF", sun: "#FFF1C2", sunSize: 1 },
   evening: { top: "#7C79D6", horizon: "#FFC9A6", bottom: "#FFD9C2", sun: "#FFB36B", sunSize: 1.3 },
-  night: { top: "#141A52", horizon: "#3A4285", bottom: "#2B3270", sun: "#DDE4FF", sunSize: 0.7 },
+  night: { top: "#232C78", horizon: "#5D69B8", bottom: "#4A56A6", sun: "#EEF1FF", sunSize: 0.8 },
 };
 
 /** 문 앞까지 걸어가기(도착하면 그 건물 안내) */

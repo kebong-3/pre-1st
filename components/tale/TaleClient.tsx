@@ -151,7 +151,7 @@ export default function TaleClient({ id }: { id: string }) {
   const last = i === plan.beats.length - 1;
   const nextLabel = last ? (plan.mode === "quest" && chapter.steps[plan.index + 1] ? "마치기 ▶" : "도장 받기 ▶") : "다음 ▶";
   return (
-    <GameShell>
+    <GameShell focus>
       <div className="flex flex-1 flex-col gap-4">
         <div className="flex gap-1" aria-label={`${plan.beats.length}개 중 ${i + 1}번째`} role="img">
           {plan.beats.map((_, k) => (

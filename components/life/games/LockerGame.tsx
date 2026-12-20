@@ -3,11 +3,10 @@
 import { motion } from "motion/react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { SvgHint, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
+import { SvgHint, TargetGlow, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { nextLockerRound, titleSize, type LockerBook, type PencilLook } from "@/lib/schoolVariety";
 import { playSfx } from "@/lib/sfx";
-import { speak } from "@/lib/tts";
 import { PetFace, useMySticker } from "./common";
 
 const game = LIFE_BY_ID.get("locker")!;
@@ -70,12 +69,15 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
 
   function dropBook(id: number, p: SvgDragInfo) {
     const z = zoneAt(p);
-    if (!z) return;
     const b = BOOKS[id];
-    if ((z === "big") !== b.big) {
-      playSfx("boing");
+    if (!z) {
       setNudge((n) => n + 1);
-      speak(b.big ? "어? 큰 책이 꽉 끼어서 안 들어가네. 큰 자리에 넣어 볼까?" : "어? 작은 책이 넓은 자리에서 쓰러지겠어. 작은 자리에 넣어 볼까?");
+      flow.miss(b.big ? "큰 책은 위쪽 사물함 왼쪽 넓은 자리에 넣어 보자." : "작은 책은 위쪽 사물함 오른쪽 자리에 넣어 보자.");
+      return;
+    }
+    if ((z === "big") !== b.big) {
+      setNudge((n) => n + 1);
+      flow.miss(b.big ? "어? 큰 책이 꽉 끼어서 안 들어가네. 큰 자리에 넣어 볼까?" : "어? 작은 책이 넓은 자리에서 쓰러지겠어. 작은 자리에 넣어 볼까?");
       return;
     }
     const ns = [...slot];
@@ -91,25 +93,29 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
   const bookDrags = [book0, book1, book2];
 
   const pencil = useDragItem(svg, s !== 3 || pencilIn, (p) => {
-    if (inRect(p, PENCIL_SPOT, 38) || inRect(p, TRAY, 10)) {
+    if (inRect(p, PENCIL_SPOT, 50) || inRect(p, TRAY, 20)) {
       setPencilIn(true);
       playSfx("drum");
       flow.next();
     } else if (inRect(p, TRASH, 36)) {
-      playSfx("boing");
       setNudge((n) => n + 1);
-      speak("어? 필통은 내 소중한 친구야. 서랍 앞쪽 필통 자리에 넣어 줄까?");
+      flow.miss("어? 필통은 내 소중한 친구야. 서랍 앞쪽 필통 자리에 넣어 줄까?");
+    } else {
+      setNudge((n) => n + 1);
+      flow.miss("필통은 서랍 앞쪽 필통 자리에 넣어 보자.");
     }
   });
   const wrapper = useDragItem(svg, s !== 4 || trashed, (p) => {
-    if (inRect(p, TRASH, 38)) {
+    if (inRect(p, TRASH, 50)) {
       setTrashed(true);
       playSfx("whoosh");
       flow.next();
     } else if (inRect(p, TRAY, 20) || inRect(p, LOCKER, 20)) {
-      playSfx("boing");
       setNudge((n) => n + 1);
-      speak("구겨진 종이는 서랍에 두지 말고 쓰레기통에 쏙 넣어 볼까?");
+      flow.miss("구겨진 종이는 서랍에 두지 말고 쓰레기통에 쏙 넣어 볼까?");
+    } else {
+      setNudge((n) => n + 1);
+      flow.miss("구겨진 종이는 오른쪽 쓰레기통에 넣어 보자.");
     }
   });
 
@@ -314,6 +320,9 @@ export default function LockerGame({ onAgain }: { onAgain: () => void }) {
           </Movable>
         )}
 
+        {s === 2 && <TargetGlow rect={LOCKER} />}
+        {s === 3 && !pencilIn && <TargetGlow rect={PENCIL_SPOT} />}
+        {s === 4 && !trashed && <TargetGlow rect={TRASH} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}-${nudge}-${placedCount}-${upright.filter(Boolean).length}`} delay={s === 0 ? 6 : 5} />}
       </svg>
       <PetFace className="absolute top-[42%] left-0 z-20" size={60} mood={s >= 4 ? "cheer" : "happy"} />
@@ -331,6 +340,7 @@ function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, on
   const [dragging, setDragging] = useState(false);
   const h = useSvgDrag(svg, {
     disabled,
+    tap: "pick",
     onStart: () => {
       setDragging(true);
       playSfx("tick");

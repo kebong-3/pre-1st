@@ -94,13 +94,17 @@ export function TabBar() {
   );
 }
 
-export default function GameShell({ children, hud = true, scene = "day" }: { children: ReactNode; hud?: boolean; scene?: "day" | "sunset" | "rain" }) {
+/**
+ * focus: 활동 중(문항·장면·이야기 진행). 아래 메뉴 막대를 숨겨 다음 버튼·피드백이 가려지지 않게 한다.
+ * 나가기는 위 펫 배지(홈으로)로.
+ */
+export default function GameShell({ children, hud = true, scene = "day", focus = false }: { children: ReactNode; hud?: boolean; scene?: "day" | "sunset" | "rain"; focus?: boolean }) {
   return (
     <div className="relative flex min-h-dvh flex-1 flex-col">
       <GameScene variant={scene} />
       {hud && <Hud />}
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-3 pb-32">{children}</div>
-      <TabBar />
+      <div className={`mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-3 ${focus ? "pb-[max(28px,calc(env(safe-area-inset-bottom)+20px))]" : "pb-[calc(8rem+env(safe-area-inset-bottom))]"}`}>{children}</div>
+      {!focus && <TabBar />}
     </div>
   );
 }

@@ -3,10 +3,11 @@
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { SvgHint, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
+import { SvgHint, TargetGlow, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
+import { eun } from "@/lib/josa";
 import { PetFace } from "./common";
 
 const game = LIFE_BY_ID.get("bag")!;
@@ -163,13 +164,16 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
     }, 1100);
   };
   const dropPencil = (id: number, p: SvgDragInfo) => {
-    if (s !== 1 || !inRect(p, CASE, 40)) return;
+    if (s !== 1) return;
     const pen = pencils.find((q) => q.id === id);
     if (!pen || pen.inCase) return;
     if (!pen.sharp) {
-      playSfx("boing");
       setTries((n) => n + 1);
-      speak("이 연필은 끝이 뭉툭하네. 톡 누르면 연필깎이로 깎을 수 있어!");
+      flow.miss("이 연필은 끝이 뭉툭하네. 톡 누르면 연필깎이로 깎을 수 있어!");
+      return;
+    }
+    if (!inRect(p, CASE, 60)) {
+      flow.miss("연필은 보라색 필통에 넣어 보자.");
       return;
     }
     setPencils((ps) => ps.map((q) => (q.id === id ? { ...q, inCase: true } : q)));
@@ -179,7 +183,11 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
 
   /* 2 지우개 */
   const dropEraser = (p: SvgDragInfo) => {
-    if (s !== 2 || eraser || !inRect(p, CASE, 40)) return;
+    if (s !== 2 || eraser) return;
+    if (!inRect(p, CASE, 60)) {
+      flow.miss("지우개도 필통에 쏙 넣어 보자.");
+      return;
+    }
     setEraser(true);
     playSfx("pop");
     flow.next();
@@ -198,21 +206,22 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
         setShelf((sh) => (sh.includes(t.id) ? sh : [...sh, t.id]));
         playSfx("pop");
         speak("집에서 기다려 줘!");
-      }
+      } else flow.miss("장난감은 위쪽 선반에 올려 둘까?");
       return;
     }
-    if (z === null) return;
+    if (z === null) {
+      flow.miss(t.id === "water" ? `${eun(t.label)} 가방 옆주머니에 넣어 보자.` : `${eun(t.label)} 가방 안에 넣어 보자.`);
+      return;
+    }
     if (z === "shelf") {
-      playSfx("boing");
       setTries((n) => n + 1);
-      speak("이건 알림장에 있는 거야. 가방에 넣어 줄래?");
+      flow.miss("이건 알림장에 있는 거야. 가방에 넣어 줄래?");
       return;
     }
     const want = t.id === "water" ? "side" : "main";
     if (z !== want) {
-      playSfx("boing");
       setTries((n) => n + 1);
-      speak(t.id === "water" ? round.side.wrong : WRONG_SPOT[t.id]);
+      flow.miss(t.id === "water" ? round.side.wrong : WRONG_SPOT[t.id]);
       return;
     }
     const nb = { ...inBag, [t.id]: true };
@@ -237,16 +246,17 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
     disabled: s !== 4 || zip >= 1,
     onMove: ({ x }) => pushZip(x),
     onEnd: ({ x }) => pushZip(x),
+    tap: { dx: ZIP_X1 - ZIP_X0, dy: 0 },
   });
 
   /* 5 현관 */
   const dropBag = (p: SvgDragInfo) => {
     if (s !== 5 || atDoor) return;
-    if (inRect(p, DOOR, 40)) {
+    if (inRect(p, DOOR, 60)) {
       setAtDoor(true);
       playSfx("drum");
       flow.next();
-    }
+    } else flow.miss("가방은 현관문 앞에 놓아 두자.");
   };
 
   const help = () => {
@@ -429,7 +439,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
                   </motion.text>
                 </g>
               ) : (
-                <SvgDraggable key={p.id} svg={svg} x={PENCIL_X[i]} y={PENCIL_Y} label={p.sharp ? "뾰족한 연필" : "뭉툭한 연필, 누르면 깎기"} onDrop={(pt) => dropPencil(p.id, pt)} onTap={() => sharpen(p.id)}>
+                <SvgDraggable key={p.id} svg={svg} x={PENCIL_X[i]} y={PENCIL_Y} label={p.sharp ? "뾰족한 연필" : "뭉툭한 연필, 누르면 깎기"} onDrop={(pt) => dropPencil(p.id, pt)} onTap={p.sharp ? undefined : () => sharpen(p.id)}>
                   <rect x={-34} y={-76} width={68} height={152} fill="transparent" />
                   <PencilArt sharp={p.sharp} />
                 </SvgDraggable>
@@ -535,6 +545,10 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
           </g>
         )}
 
+        {(s === 1 || s === 2) && <TargetGlow rect={CASE} />}
+        {s === 3 && <TargetGlow rect={MAIN} />}
+        {s === 3 && <TargetGlow rect={SIDE} pad={6} />}
+        {s === 5 && !atDoor && <TargetGlow rect={DOOR} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={progress} delay={s === 0 ? 4 : 5} />}
       </svg>
       {s === 0 && <PetFace className="absolute bottom-1 left-2 z-20" size={84} mood={noteOpen ? "cheer" : "happy"} />}
@@ -568,6 +582,8 @@ function SvgDraggable({
   const [active, setActive] = useState(false);
   const drag = useSvgDrag(svg, {
     disabled,
+    // 톡 누르는 일이 따로 없으면: 톡 → 들기 → 놓을 곳 톡
+    tap: onTap ? undefined : "pick",
     onStart: () => {
       setActive(true);
       playSfx("tick");

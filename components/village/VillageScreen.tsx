@@ -165,7 +165,7 @@ export default function VillageScreen() {
           <AnimatePresence>
             {hint && !b && !found && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
-                <p className="glass font-display rounded-full px-4 py-2 text-base leading-snug text-slate-700 shadow">{hint}</p>
+                <p className="font-display rounded-full bg-white px-4 py-2 text-base leading-snug text-slate-700 shadow-lg">{hint}</p>
                 <SpeakButton text={hint} />
               </motion.div>
             )}
@@ -248,9 +248,9 @@ export default function VillageScreen() {
                   className="chunky font-display flex size-20 flex-col items-center justify-center rounded-full bg-white text-base leading-none text-slate-700 [--chunky:#cbd5e1]"
                 >
                   <span className="text-4xl" aria-hidden>
-                    🗺️
+                    🏘️
                   </span>
-                  지도
+                  마을 지도
                 </button>
               </motion.div>
             )}

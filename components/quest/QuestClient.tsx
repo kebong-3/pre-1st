@@ -191,7 +191,7 @@ export default function QuestClient() {
   const nextLabel = last ? "다 했어! 결과 보기 ▶" : "다음 ▶";
 
   return (
-    <GameShell>
+    <GameShell focus>
       <div className="flex flex-1 flex-col gap-5">
         <div className="font-display flex flex-wrap items-center justify-between gap-2 rounded-full bg-white/80 px-4 py-1.5 text-lg text-slate-600">
           <span>

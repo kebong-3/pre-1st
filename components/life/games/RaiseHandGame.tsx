@@ -102,6 +102,7 @@ export default function RaiseHandGame({ onAgain }: { onAgain: () => void }) {
 
   const armDrag = useSvgDrag(svg, {
     disabled: (s !== 0 && s !== 2) || armV >= 1,
+    tap: { dx: 0, dy: -80 },
     // 끄는 중에는 0.95까지만: 1이 되면 drag가 비활성화되어 onEnd가 안 불린다
     onMove: ({ dy }) => setRaise({ step: s, v: Math.max(0, Math.min(0.95, -dy / 80)) }),
     onEnd: ({ dy }) => {
