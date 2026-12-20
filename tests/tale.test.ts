@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { minigameById } from "@/lib/content";
-import { FINALE_ID, FINALE_SCENE, isGuest, nextTale, schoolHatOn, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
+import { FINALE_ID, FINALE_SCENE, isGuest, nextTale, schoolHatOn, stageAt, stagePair, type TaleBeat, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
 import { castLook, CHARACTERS, SCHOOL_HAT } from "@/lib/cast";
 import { BANGAH_SPOT, blocked, setDreamOpen, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
@@ -174,5 +174,32 @@ describe("2부가 마을에 보이는 것", () => {
     // 크리스마스 머리띠보다 입학 꼬깔이 먼저
     expect(castLook("kkokkal", "2026-12-24", true).hat).toEqual(SCHOOL_HAT);
     expect(castLook("bori", "2027-03-02", true)).toEqual(CHARACTERS.bori.look);
+  });
+
+  it("RPG 대화 무대: 배경은 마지막으로 정한 곳, 인물은 말하는 이 + 바로 앞에 말한 이(펫은 왼쪽)", () => {
+    const beats: TaleBeat[] = [
+      { kind: "line", who: "kkokkal", text: "a" },
+      { kind: "line", who: "pet", text: "b" },
+      { kind: "mini", id: "x" },
+      { kind: "line", who: "bori", text: "c", stage: "classroom" },
+      { kind: "line", who: "ttaeng", text: "d" },
+    ];
+    expect(stageAt(beats, 0, "train")).toBe("train");
+    expect(stageAt(beats, 3, "train")).toBe("classroom");
+    expect(stageAt(beats, 4, "train")).toBe("classroom");
+    expect(stagePair(beats, 0)).toEqual({ left: "pet", right: "kkokkal", speaker: "kkokkal" });
+    expect(stagePair(beats, 1)).toEqual({ left: "pet", right: "kkokkal", speaker: "pet" });
+    expect(stagePair(beats, 2).speaker).toBe(null);
+    expect(stagePair(beats, 3)).toEqual({ left: "pet", right: "bori", speaker: "bori" });
+    expect(stagePair(beats, 4)).toEqual({ left: "bori", right: "ttaeng", speaker: "ttaeng" });
+    expect(stagePair([{ kind: "line", who: "pet", text: "혼자" }], 0)).toEqual({ left: "pet", right: null, speaker: "pet" });
+    // 모든 장에 배경이 있고, 장면마다 무대에 설 인물이 있다
+    for (const c of TALE) {
+      expect(c.stage, c.id).toBeTruthy();
+      const bs = taleBeats(c);
+      bs.forEach((b, i) => {
+        if (b.kind !== "mini") expect(stagePair(bs, i).speaker).toBe(b.who);
+      });
+    }
   });
 });

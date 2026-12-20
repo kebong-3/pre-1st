@@ -21,13 +21,16 @@ export const isGuest = (w: SceneWho): w is TaleGuest => w === "mongle";
 
 export type TaleOption = { emoji: string; label: string; ok: boolean; reply: string };
 
+/** 이야기 무대 배경 */
+export type Stage = "village" | "snow" | "home" | "night" | "dream" | "train" | "school" | "classroom";
+
 export type TaleBeat =
-  /** calm: 몽글이가 얼마나 마음이 놓였는지(0 회색 먹구름 → 3 하얀 솜구름) */
-  | { kind: "line"; who: SceneWho; text: string; calm?: number }
+  /** calm: 몽글이가 얼마나 마음이 놓였는지(0 회색 먹구름 → 3 하얀 솜구름) · stage: 여기서부터 바뀌는 배경 */
+  | { kind: "line"; who: SceneWho; text: string; calm?: number; stage?: Stage }
   /** content/minigames.json 의 id(area "life": 퀘스트 판에는 안 섞인다) */
   | { kind: "mini"; id: string }
   /** 고르기(3개까지). ok가 아닌 걸 고르면 reply를 들려주고 다시 고른다 */
-  | { kind: "choose"; who: SceneWho; prompt: string; options: TaleOption[]; calm?: number };
+  | { kind: "choose"; who: SceneWho; prompt: string; options: TaleOption[]; calm?: number; stage?: Stage };
 
 export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "kit" | "letter" | "star";
 
@@ -77,6 +80,8 @@ export type TaleChapter = {
   title: string;
   emoji: string;
   steps: TaleStep[];
+  /** 장면의 처음 배경(대사에서 stage로 바꿀 수 있다) */
+  stage: Stage;
   stamp: { icon: string; label: string };
   /** 끝나면 마을에 생기는 것(한 줄) */
   change: string;
@@ -91,6 +96,7 @@ export const TALE: TaleChapter[] = [
     no: 1,
     title: "눈 위의 커다란 발자국",
     emoji: "🐾",
+    stage: "snow",
     steps: [
       {
         kind: "talk",
@@ -156,6 +162,7 @@ export const TALE: TaleChapter[] = [
     no: 2,
     title: "열두 개의 빈 그릇",
     emoji: "🥣",
+    stage: "home",
     steps: [
       {
         kind: "talk",
@@ -235,6 +242,7 @@ export const TALE: TaleChapter[] = [
     no: 3,
     title: "미안해, 그리고 괜찮아",
     emoji: "🤝",
+    stage: "home",
     steps: [
       {
         kind: "talk",
@@ -321,6 +329,7 @@ export const TALE: TaleChapter[] = [
     no: 4,
     title: "배가 아파요",
     emoji: "🩹",
+    stage: "classroom",
     steps: [
       {
         kind: "talk",
@@ -407,6 +416,7 @@ export const TALE: TaleChapter[] = [
     no: 5,
     title: "설날 떡국 나누기",
     emoji: "🍲",
+    stage: "home",
     steps: [
       {
         kind: "talk",
@@ -481,6 +491,7 @@ export const TALE: TaleChapter[] = [
     no: 6,
     title: "고마워 편지",
     emoji: "💌",
+    stage: "home",
     steps: [
       {
         kind: "talk",
@@ -558,6 +569,7 @@ export const TALE: TaleChapter[] = [
     no: 1,
     title: "꿈 숲의 빨간 실",
     emoji: "🧶",
+    stage: "dream",
     steps: [
       {
         kind: "talk",
@@ -634,6 +646,7 @@ export const TALE: TaleChapter[] = [
     no: 2,
     title: "내일 준비, 오늘 밤에",
     emoji: "🌙",
+    stage: "night",
     steps: [
       {
         kind: "talk",
@@ -724,6 +737,7 @@ export const TALE: TaleChapter[] = [
     no: 3,
     title: "별빛 기차 타고 입학식",
     emoji: "🚂",
+    stage: "train",
     steps: [
       {
         kind: "talk",
@@ -774,7 +788,7 @@ export const TALE: TaleChapter[] = [
           { kind: "line", who: "kkokkal", text: "짠! 오늘을 위해 아껴 둔 입학 꼬깔이야! 어때, 1학년 같아?" },
           { kind: "line", who: "mongle", calm: 3, text: "나도 배웅하러 왔어! 혹시 걱정이 생기면, 내가 솜구름으로 폭신하게 안아 줄게." },
           { kind: "mini", id: "mg-tale-morning" },
-          { kind: "line", who: "ttaeng", text: "(칙칙폭폭) 기차가 학교 정문 앞에 멈췄어. 저기 보리 선생님이 손을 흔드셔!" },
+          { kind: "line", who: "ttaeng", stage: "school", text: "(칙칙폭폭) 기차가 학교 정문 앞에 멈췄어. 저기 보리 선생님이 손을 흔드셔!" },
           {
             kind: "choose",
             who: "bori",
@@ -785,7 +799,7 @@ export const TALE: TaleChapter[] = [
               { emoji: "🚂", label: "몰래 기차 타고 돌아가기", ok: false, reply: "기차는 끝나고 데리러 올 거야. 교실에서 친구들이 기다려! 다시 골라 볼까?" },
             ],
           },
-          { kind: "line", who: "bori", text: "1학년 친구들, 반가워요! 첫날엔 이름표에 내 이름을 써 볼 거예요." },
+          { kind: "line", who: "bori", stage: "classroom", text: "1학년 친구들, 반가워요! 첫날엔 이름표에 내 이름을 써 볼 거예요." },
           { kind: "mini", id: "mg-tale-hello" },
           { kind: "line", who: "pet", text: "나 해냈어! 겨울 내내 연습한 거, 하나도 안 잊어버렸어." },
           { kind: "line", who: "kkokkal", text: "(빨간 실이 반짝반짝) 봐! 우리가 만난 친구들이랑 실이 다 이어져 있어. 그러니까 혼자가 아니야." },
@@ -841,6 +855,41 @@ export function parseTaleKey(key: string): { id: string; index: number } | null 
 }
 
 /** 한 장의 모든 장면 조각(다 한 장을 다시 볼 때) */
+/** i번째 조각의 배경: 그 앞에서 마지막으로 정한 stage, 없으면 장의 배경 */
+export function stageAt(beats: TaleBeat[], i: number, fallback: Stage): Stage {
+  for (let k = Math.min(i, beats.length - 1); k >= 0; k--) {
+    const b = beats[k];
+    if (b.kind !== "mini" && b.stage) return b.stage;
+  }
+  return fallback;
+}
+
+/**
+ * RPG 대화 무대에 설 두 인물: 말하는 이 + 바로 앞(없으면 바로 뒤)에 다른 말을 한 이.
+ * 왼쪽엔 펫(내 편), 펫이 없으면 먼저 말한 이가 왼쪽.
+ */
+export function stagePair(beats: TaleBeat[], i: number): { left: SceneWho | null; right: SceneWho | null; speaker: SceneWho | null } {
+  const whoAt = (k: number) => {
+    const b = beats[k];
+    return b && b.kind !== "mini" ? b.who : null;
+  };
+  const speaker = whoAt(i);
+  if (!speaker) return { left: null, right: null, speaker: null };
+  let partner: SceneWho | null = null;
+  for (let k = i - 1; k >= 0 && !partner; k--) {
+    const w = whoAt(k);
+    if (w && w !== speaker) partner = w;
+  }
+  for (let k = i + 1; k < beats.length && !partner; k++) {
+    const w = whoAt(k);
+    if (w && w !== speaker) partner = w;
+  }
+  if (!partner) return speaker === "pet" ? { left: speaker, right: null, speaker } : { left: null, right: speaker, speaker };
+  if (speaker === "pet") return { left: speaker, right: partner, speaker };
+  if (partner === "pet") return { left: partner, right: speaker, speaker };
+  return { left: partner, right: speaker, speaker };
+}
+
 export function taleBeats(c: TaleChapter): TaleBeat[] {
   return c.steps.flatMap((s) => (s.kind === "scene" ? s.beats : []));
 }

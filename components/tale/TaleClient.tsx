@@ -6,8 +6,8 @@
  * 장면이 끝나면 다음 퀘스트(마을에서 할 일)를 알려 주거나, 장이 끝났으면 도장.
  */
 
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
 import GameShell from "@/components/game/GameShell";
 import Pet from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
@@ -19,8 +19,9 @@ import { minigameById } from "@/lib/content";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { chapterLabel, FINALE_ID, PART_TITLE, stepIcon, TALE_BY_ID, taleBeats, type SceneWho, type TaleBeat, type TaleOption } from "@/lib/tale";
+import { chapterLabel, FINALE_ID, PART_TITLE, stageAt, stagePair, stepIcon, TALE_BY_ID, taleBeats, type SceneWho, type Stage, type TaleBeat, type TaleOption } from "@/lib/tale";
 import Mongle from "./Mongle";
+import StageBackdrop from "./StageBackdrop";
 import { speak, stopSpeaking } from "@/lib/tts";
 
 type Plan = { mode: "quest"; index: number; beats: TaleBeat[] } | { mode: "replay"; beats: TaleBeat[] };
@@ -144,7 +145,6 @@ export default function TaleClient({ id }: { id: string }) {
   }
 
   const { plan, i } = view;
-  const beat = plan.beats[i];
   const last = i === plan.beats.length - 1;
   const nextLabel = last ? (plan.mode === "quest" && chapter.steps[plan.index + 1] ? "마치기 ▶" : "도장 받기 ▶") : "다음 ▶";
   return (
@@ -155,20 +155,41 @@ export default function TaleClient({ id }: { id: string }) {
             <span key={k} className={`h-2 flex-1 rounded-full ${k <= i ? "bg-amber-400" : "bg-white/70"}`} />
           ))}
         </div>
-        <Beat key={i} beat={beat} onNext={() => next(plan, i)} nextLabel={nextLabel} />
+        <Beat key={plan.beats[i].kind === "mini" ? `m${i}` : "stage"} beats={plan.beats} i={i} stage={chapter.stage} onNext={() => next(plan, i)} nextLabel={nextLabel} />
       </div>
     </GameShell>
   );
 }
 
-function Beat({ beat, onNext, nextLabel }: { beat: TaleBeat; onNext: () => void; nextLabel: string }) {
+function Beat({ beats, i, stage, onNext, nextLabel }: { beats: TaleBeat[]; i: number; stage: Stage; onNext: () => void; nextLabel: string }) {
+  const beat = beats[i];
   if (beat.kind === "mini") {
     const g = minigameById.get(beat.id);
     if (!g) return <BigButton onClick={onNext}>{nextLabel}</BigButton>;
     return <MiniGamePlayer game={g} nextLabel={nextLabel} onNext={onNext} />;
   }
-  if (beat.kind === "choose") return <ChooseBeat who={beat.who} calm={beat.calm} prompt={beat.prompt} options={beat.options} onNext={onNext} nextLabel={nextLabel} />;
-  return <LineBeat who={beat.who} calm={beat.calm} text={beat.text} onNext={onNext} nextLabel={nextLabel} />;
+  const pair = stagePair(beats, i);
+  const bg = stageAt(beats, i, stage);
+  const calm = mongleCalm(beats, i);
+  // 무대(배경·인물)는 그대로 두고 대화창만 바뀐다
+  return (
+    <VnStage bg={bg} pair={pair} calm={calm} beatKey={String(i)}>
+      {beat.kind === "choose" ? (
+        <ChooseBody key={i} who={beat.who} prompt={beat.prompt} options={beat.options} onNext={onNext} nextLabel={nextLabel} />
+      ) : (
+        <LineBody key={i} who={beat.who} text={beat.text} onNext={onNext} nextLabel={nextLabel} />
+      )}
+    </VnStage>
+  );
+}
+
+/** 몽글이가 지금까지 얼마나 마음이 놓였는지(무대에 듣는 이로 서 있을 때도 같은 모습) */
+function mongleCalm(beats: TaleBeat[], i: number): number {
+  for (let k = i; k >= 0; k--) {
+    const b = beats[k];
+    if (b.kind !== "mini" && b.calm !== undefined) return b.calm;
+  }
+  return 0;
 }
 
 /** 말하는 이의 큰 그림 */
@@ -188,36 +209,121 @@ function useName(who: SceneWho) {
   return who === "pet" ? (pet?.name ?? "나") : who === "mongle" ? "몽글이" : CHARACTERS[who].name;
 }
 
-function LineBeat({ who, calm, text, onNext, nextLabel }: { who: SceneWho; calm?: number; text: string; onNext: () => void; nextLabel: string }) {
-  const name = useName(who);
-  useEffect(() => {
-    speak(spoken(text));
-  }, [text]);
+/** 이름표 색: 펫은 주황, 손님(몽글이)은 하늘, 이웃은 보라 */
+const plateColor = (who: SceneWho) => (who === "pet" ? "bg-orange-700" : who === "mongle" ? "bg-sky-700" : "bg-violet-600");
+
+type Pair = ReturnType<typeof stagePair>;
+
+/* ---------- RPG 대화 무대: 배경 + 서 있는 인물 + 아래 대화창 ---------- */
+
+function VnStage({ bg, pair, calm, beatKey, children }: { bg: Stage; pair: Pair; calm: number; beatKey: string; children: ReactNode }) {
   return (
-    <motion.div className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-      <motion.div className="flex justify-center" initial={{ scale: 0.92 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12 }}>
-        <Portrait who={who} size={170} calm={calm} />
-      </motion.div>
-      <Card className="bg-white/90">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-lg text-violet-600">{name}</p>
-            <p className="font-display text-2xl leading-snug text-slate-700">{text}</p>
-          </div>
-          <SpeakButton text={spoken(text)} />
-        </div>
-      </Card>
-      <BigButton color="bg-gradient-to-b from-violet-400 to-violet-600 text-white" onClick={onNext} className="mt-auto">
-        {nextLabel}
-      </BigButton>
-    </motion.div>
+    <div className="relative flex flex-1 flex-col overflow-hidden rounded-[32px] shadow-xl ring-4 ring-white/80">
+      <StageBackdrop stage={bg} />
+      <div className="relative flex min-h-56 flex-1 items-end justify-between px-1">
+        <Actor who={pair.left} active={!!pair.left && pair.left === pair.speaker} calm={calm} beatKey={beatKey} side="left" />
+        <Actor who={pair.right} active={!!pair.right && pair.right === pair.speaker} calm={calm} beatKey={beatKey} side="right" />
+      </div>
+      <div className="relative flex flex-col gap-2 p-3 pt-0">{children}</div>
+    </div>
   );
 }
 
-/** 고르기: 고른 것에 다정한 대답. 추천이 아니면 "다시 골라 볼까?" */
-function ChooseBeat({ who, calm, prompt, options, onNext, nextLabel }: { who: SceneWho; calm?: number; prompt: string; options: TaleOption[]; onNext: () => void; nextLabel: string }) {
+/** 무대 위 인물: 말하는 이는 크게·밝게·통통, 듣는 이는 작게·살짝 어둡게 */
+function Actor({ who, active, calm, beatKey, side }: { who: SceneWho | null; active: boolean; calm: number; beatKey: string; side: "left" | "right" }) {
+  const reduce = useReducedMotion();
+  return (
+    <div className={`relative flex w-1/2 ${side === "left" ? "justify-start" : "justify-end"}`}>
+      <AnimatePresence mode="popLayout">
+        {who && (
+          <motion.div
+            key={who}
+            className="relative flex flex-col items-center"
+            initial={reduce ? false : { opacity: 0, x: side === "left" ? -60 : 60 }}
+            animate={{ opacity: active ? 1 : 0.75, x: 0, scale: active ? 1 : 0.82, filter: active ? "brightness(1)" : "brightness(0.72) saturate(0.8)" }}
+            exit={reduce ? undefined : { opacity: 0, x: side === "left" ? -60 : 60 }}
+            transition={{ type: "spring", stiffness: 260, damping: 22 }}
+            style={{ transformOrigin: "bottom center" }}
+          >
+            <motion.div key={active ? beatKey : "idle"} initial={false} animate={active && !reduce ? { y: [0, -16, 0, -6, 0] } : { y: 0 }} transition={{ duration: 0.55 }}>
+              <Portrait who={who} size={176} calm={calm} />
+            </motion.div>
+            <span className="absolute -bottom-1 h-4 w-28 rounded-[50%] bg-black/15 blur-[2px]" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** 글자가 한 자씩 나온다(움직임 줄이기면 한 번에) */
+function useTyped(text: string) {
+  const reduce = useReducedMotion();
+  const chars = [...text];
+  const [n, setN] = useState(reduce ? chars.length : 0);
+  useEffect(() => {
+    if (reduce) return;
+    const t = setInterval(() => setN((v) => (v >= chars.length ? v : v + 1)), 38);
+    return () => clearInterval(t);
+  }, [reduce, chars.length]);
+  const shown = reduce ? chars.length : n;
+  return { typed: chars.slice(0, shown).join(""), done: shown >= chars.length, finish: () => setN(chars.length) };
+}
+
+/** 아래 대화창: 이름표 + 글자 + 읽어 주기 + 다음 */
+function DialogBox({ who, text, action, onAction, tone = "plain" }: { who: SceneWho; text: string; action?: string; onAction?: () => void; tone?: "plain" | "ok" | "retry" }) {
   const name = useName(who);
+  const { typed, done, finish } = useTyped(text);
+  const press = () => {
+    if (!done) finish();
+    else onAction?.();
+  };
+  const ring = tone === "ok" ? "border-emerald-300" : tone === "retry" ? "border-amber-300" : "border-violet-300";
+  return (
+    <div className={`relative mt-4 rounded-3xl border-4 ${ring} bg-white/95 px-4 pb-3 pt-6 shadow-xl`} onClick={action ? press : finish}>
+      <span className={`font-display absolute -top-4 left-4 rounded-full ${plateColor(who)} px-4 py-1 text-lg text-white shadow`}>{name}</span>
+      <div className="absolute -top-7 right-3" onClick={(e) => e.stopPropagation()}>
+        <SpeakButton text={spoken(text)} />
+      </div>
+      <p className="font-display relative text-2xl leading-snug text-slate-700">
+        <span className="sr-only">{text}</span>
+        <span aria-hidden className="invisible">
+          {text}
+        </span>
+        <span aria-hidden className="absolute inset-0">
+          {typed}
+          {!done && <span className="animate-pulse text-violet-400">▍</span>}
+        </span>
+      </p>
+      {action && (
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              press();
+            }}
+            className={`chunky font-display min-h-14 rounded-full px-6 text-xl text-white ${tone === "retry" ? "bg-gradient-to-b from-amber-400 to-orange-500" : "bg-gradient-to-b from-violet-400 to-violet-600"}`}
+          >
+            {action}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LineBody({ who, text, onNext, nextLabel }: { who: SceneWho; text: string; onNext: () => void; nextLabel: string }) {
+  useEffect(() => {
+    speak(spoken(text));
+  }, [text]);
+  return <DialogBox who={who} text={text} action={nextLabel} onAction={onNext} />;
+}
+
+/** 고르기: 대화창 위에 선택지. 고른 것에 다정한 대답(대화창), 추천이 아니면 "다시 해볼까?" */
+function ChooseBody({ who, prompt, options, onNext, nextLabel }: { who: SceneWho; prompt: string; options: TaleOption[]; onNext: () => void; nextLabel: string }) {
   const [picked, setPicked] = useState<TaleOption | null>(null);
+  const reduce = useReducedMotion();
   useEffect(() => {
     speak(prompt);
   }, [prompt]);
@@ -227,63 +333,47 @@ function ChooseBeat({ who, calm, prompt, options, onNext, nextLabel }: { who: Sc
     speak(o.reply);
   };
   return (
-    <motion.div className="flex flex-1 flex-col gap-3" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-      <Card className="bg-white/90">
-        <div className="flex items-center gap-3">
-          <div className="shrink-0">
-            <Portrait who={who} size={84} calm={calm} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-base text-violet-600">{name}</p>
-            <p className="font-display text-xl leading-snug text-slate-700">{prompt}</p>
-          </div>
-          <SpeakButton text={prompt} />
-        </div>
-      </Card>
-      <div className="flex flex-col gap-2">
-        {options.map((o) => {
-          const on = picked === o;
-          return (
-            <button
-              key={o.label}
-              type="button"
-              onClick={() => pick(o)}
-              disabled={picked?.ok}
-              aria-pressed={on}
-              className={`chunky font-display flex min-h-16 items-center gap-3 rounded-3xl px-4 text-left text-xl text-slate-700 transition ${on ? (o.ok ? "bg-gradient-to-b from-lime-100 to-emerald-200 ring-4 ring-emerald-300" : "bg-amber-50 ring-4 ring-amber-200") : "bg-white"} ${picked?.ok && !on ? "opacity-50" : ""}`}
-            >
-              <span aria-hidden className="text-3xl">
-                {o.emoji}
-              </span>
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      <AnimatePresence mode="wait">
-        {picked && (
-          <motion.div key={picked.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status">
-            <Card className={picked.ok ? "bg-emerald-50/95" : "bg-amber-50/95"}>
-              <div className="flex items-start gap-2">
-                <p className="font-display min-w-0 flex-1 text-xl leading-snug text-slate-700">
-                  <span aria-hidden>{picked.ok ? "😊 " : "🤔 "}</span>
-                  {picked.reply}
-                </p>
-                <SpeakButton text={picked.reply} />
-              </div>
-            </Card>
-          </motion.div>
+    <>
+      {!picked?.ok && (
+        <ul className="flex flex-col gap-2" aria-label="고르기">
+          {options.map((o, k) => {
+            const on = picked === o;
+            return (
+              <motion.li key={o.label} initial={reduce ? false : { opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: reduce ? 0 : 0.15 + k * 0.08 }}>
+                <button
+                  type="button"
+                  onClick={() => pick(o)}
+                  disabled={!!picked}
+                  aria-pressed={on}
+                  className={`chunky font-display flex min-h-14 w-full items-center gap-3 rounded-2xl border-4 px-3 text-left text-lg leading-snug text-slate-700 transition ${on ? "border-amber-300 bg-amber-50" : "border-white bg-white/95"} ${picked && !on ? "opacity-60" : ""}`}
+                >
+                  <span aria-hidden className="text-violet-500">
+                    ▶
+                  </span>
+                  <span aria-hidden className="text-2xl">
+                    {o.emoji}
+                  </span>
+                  {o.label}
+                </button>
+              </motion.li>
+            );
+          })}
+        </ul>
+      )}
+      <div role="status">
+        {picked ? (
+          <DialogBox
+            key={picked.label}
+            who={who}
+            text={picked.reply}
+            tone={picked.ok ? "ok" : "retry"}
+            action={picked.ok ? nextLabel : "다시 해볼까? 🔄"}
+            onAction={picked.ok ? onNext : () => setPicked(null)}
+          />
+        ) : (
+          <DialogBox who={who} text={prompt} />
         )}
-      </AnimatePresence>
-      {picked?.ok ? (
-        <BigButton color="bg-gradient-to-b from-violet-400 to-violet-600 text-white" onClick={onNext} className="mt-auto">
-          {nextLabel}
-        </BigButton>
-      ) : picked ? (
-        <BigButton onClick={() => setPicked(null)} className="mt-auto">
-          다시 해볼까? 🔄
-        </BigButton>
-      ) : null}
-    </motion.div>
+      </div>
+    </>
   );
 }
