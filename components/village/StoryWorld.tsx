@@ -60,7 +60,12 @@ export function walkToNpc(id: CastId, building: string) {
   const front: Vec2 = [spot[0] + (spot[0] > player.pos[0] ? -1.3 : 1.3), spot[1] + 0.9];
   const target = blocked(front[0], front[1]) ? ([spot[0], spot[1] + 1.4] as Vec2) : front;
   useVillageUi.getState().setNear(null);
-  walkTo(findPath(player.pos, target), () => useStoryUi.getState().openNpc(id));
+  walkTo(findPath(player.pos, target), () => {
+    // 이웃을 마주 보고, 대화 카메라가 둘을 담을 수 있게 자리를 알려 둔다
+    player.ry = Math.atan2(spot[0] - player.pos[0], spot[1] - player.pos[1]);
+    useStoryUi.setState({ talkAt: spot });
+    useStoryUi.getState().openNpc(id);
+  });
 }
 
 export default function StoryWorld({ night, reduce }: { night: boolean; reduce: boolean }) {
@@ -144,6 +149,8 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: stri
   const markRef = useRef<THREE.Sprite>(null);
   const tapAt = useRef(-1);
   const base = float ? 1.05 : 1.45;
+  // 펫과 이야기하는 중: 말할 때처럼 통통 + 머리 위 ♪ 말풍선
+  const talking = useStoryUi((s) => s.talk !== null && s.talkWith === id);
   useFrame(({ clock }) => {
     const o = g.current;
     if (!o) return;
@@ -158,7 +165,8 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: stri
     let diff = want - o.rotation.y;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     o.rotation.y += diff * 0.08;
-    if (float) o.position.y = 1.1 + Math.sin(clock.elapsedTime * 2 + phase) * 0.25;
+    const hop = talking && !reduce ? Math.abs(Math.sin(clock.elapsedTime * 7)) * 0.12 : 0;
+    o.position.y = (float ? 1.1 + Math.sin(clock.elapsedTime * 2 + phase) * 0.25 : 0) + hop;
     if (markRef.current) markRef.current.position.y = (float ? 4.3 : 4) + (reduce ? 0 : Math.abs(Math.sin(clock.elapsedTime * 3)) * 0.25);
   });
   const onTap = (e: ThreeEvent<MouseEvent>) => {
@@ -182,9 +190,9 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: stri
       <sprite position={[0, float ? 3.3 : 3, 0]} scale={[2.4, 0.75, 1]} onClick={onTap}>
         <spriteMaterial map={tex} depthWrite={false} />
       </sprite>
-      {mark && (
+      {(talking || mark) && (
         <sprite ref={markRef} position={[0, float ? 4.3 : 4, 0]} scale={[1.1, 1.1, 1]} onClick={onTap}>
-          <spriteMaterial map={emoteTexture(mark)} depthWrite={false} />
+          <spriteMaterial map={emoteTexture(talking ? "note" : mark!)} depthWrite={false} />
         </sprite>
       )}
       {!float && (

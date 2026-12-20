@@ -684,3 +684,20 @@ export function findPath(from: Vec2, to: Vec2): Vec2[] {
   }
   return out.length ? out : [from];
 }
+
+/** 대화 카메라 방향: 둘을 잇는 선의 옆(서로 마주 보는 옆모습) + 늘 보던 남쪽을 섞어서 */
+export function talkView(a: Vec2, b: Vec2): [number, number] {
+  const ax = b[0] - a[0];
+  const az = b[1] - a[1];
+  const l = Math.hypot(ax, az) || 1;
+  let px = -az / l;
+  let pz = ax / l;
+  if (pz < 0) {
+    px = -px;
+    pz = -pz;
+  }
+  const x = px * 0.6;
+  const z = pz * 0.6 + 0.4;
+  const m = Math.hypot(x, z);
+  return [x / m, z / m];
+}

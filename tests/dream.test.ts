@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { actPose, ACT_MS, nextSand, PLAY_STAND, SAND_LEVELS, SAND_LINES, type ActKind } from "@/lib/playthings";
-import { blocked, dist, DREAM, DREAM_STAND, findPath, groundY, isDreamOpen, KKOKKAL_PARTY, setDreamOpen, SPAWN } from "@/lib/village";
+import { blocked, dist, DREAM, DREAM_STAND, findPath, groundY, isDreamOpen, KKOKKAL_PARTY, setDreamOpen, SPAWN, talkView } from "@/lib/village";
 
 const DREAM_ACTS: ActKind[] = ["tree", "bigswing", "sand"];
 
@@ -49,5 +49,17 @@ describe("꿈 숲 섬", () => {
     let l = 0;
     const seen = Array.from({ length: 5 }, () => (l = nextSand(l)));
     expect(seen).toEqual([1, 2, 3, 1, 2]);
+  });
+});
+
+describe("마을 대화 카메라", () => {
+  it("둘을 잇는 선의 옆(남쪽 편)에서 바라본다", () => {
+    const [x, z] = talkView([0, 0], [2, 0]);
+    expect(Math.hypot(x, z)).toBeCloseTo(1);
+    expect(z).toBeGreaterThan(0.9);
+    const [x2, z2] = talkView([0, 0], [0, -2]);
+    expect(z2).toBeGreaterThan(0);
+    expect(Math.abs(x2)).toBeGreaterThan(0.5);
+    expect(talkView([0, 0], [0, 0]).every(Number.isFinite)).toBe(true);
   });
 });

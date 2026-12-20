@@ -27,6 +27,9 @@ export type QuestToast = { icon: string; title: string; text: string; at: number
 
 type StoryUi = {
   talk: Talk | null;
+  /** 지금 마주 보고 이야기하는 이웃과 그 자리(대화 카메라가 둘을 담는다) */
+  talkWith: CastId | null;
+  talkAt: [number, number] | null;
   open: (t: Talk) => void;
   close: () => void;
   toast: QuestToast | null;
@@ -42,13 +45,16 @@ let idleTurn = 0;
 
 export const useStoryUi = create<StoryUi>((set) => ({
   talk: null,
-  open: (t) => set({ talk: t }),
-  close: () => set({ talk: null }),
+  talkWith: null,
+  talkAt: null,
+  open: (t) => set({ talk: t, talkWith: null, talkAt: null }),
+  close: () => set({ talk: null, talkWith: null, talkAt: null }),
   toast: null,
   showToast: (t) => set({ toast: { ...t, at: Date.now() } }),
   celebrate: null,
   setCelebrate: (id) => set({ celebrate: id }),
   openNpc: (id) => {
+    set({ talkWith: id });
     const st = useAppStore.getState();
     const pos = storyPos(st.chapterDone, st.storyStep);
     const s = pos.step;

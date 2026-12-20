@@ -27,6 +27,7 @@ import {
   RIVER,
   seeded,
   stepDirection,
+  talkView,
   TREES,
   WALK_SPEED,
   type Building,
@@ -54,6 +55,7 @@ import Mailbox from "./Mailbox";
 import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
 import { player, useVillageUi, walkTo } from "./playerState";
+import { useStoryUi } from "./storyUi";
 import Scenery, { onGroundTap } from "./Scenery";
 import { labelTexture, setLook, Toon } from "./toon";
 import SkyDome, { type SkyColors } from "./SkyDome";
@@ -1008,6 +1010,9 @@ function TapMarker() {
   );
 }
 
+/** 대화 카메라: 둘의 가운데에서 이만큼 위·앞 */
+const TALK_CAM = { y: 5.2, dist: 8.6, lookY: 1.0, look: 1.1 };
+
 function CameraRig() {
   const look = useRef(new THREE.Vector3(player.pos[0], 0.8, player.pos[1]));
   const first = useRef(true);
@@ -1021,9 +1026,20 @@ function CameraRig() {
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
-    const want = new THREE.Vector3(player.pos[0], 13 * far, player.pos[1] + 13.5 * far);
-    const lookAt = new THREE.Vector3(player.pos[0], 0.8, player.pos[1] - 1.2);
-    const k = first.current ? 1 : 1 - Math.exp(-dt * 4);
+    let want = new THREE.Vector3(player.pos[0], 13 * far, player.pos[1] + 13.5 * far);
+    let lookAt = new THREE.Vector3(player.pos[0], 0.8, player.pos[1] - 1.2);
+    let speed = 4;
+    // 이웃과 이야기하는 중: 둘 사이로 다가가 낮게(아래 대화창에 가리지 않게 둘을 화면 위쪽에)
+    const ui = useStoryUi.getState();
+    if (ui.talk && ui.talkAt && !player.path.length) {
+      const [dx, dz] = talkView(player.pos, ui.talkAt);
+      const mx = (player.pos[0] + ui.talkAt[0]) / 2;
+      const mz = (player.pos[1] + ui.talkAt[1]) / 2;
+      want = new THREE.Vector3(mx + dx * TALK_CAM.dist * far, TALK_CAM.y * far, mz + dz * TALK_CAM.dist * far);
+      lookAt = new THREE.Vector3(mx + dx * TALK_CAM.look, TALK_CAM.lookY, mz + dz * TALK_CAM.look);
+      speed = 2.6;
+    }
+    const k = first.current ? 1 : 1 - Math.exp(-dt * speed);
     first.current = false;
     camera.position.lerp(want, k);
     look.current.lerp(lookAt, k);
