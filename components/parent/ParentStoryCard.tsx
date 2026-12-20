@@ -4,6 +4,8 @@ import { useState } from "react";
 import { LIFE_GAMES } from "@/lib/life";
 import { storyPos } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { nextTale, TALE } from "@/lib/tale";
+import { useTaleOpen } from "@/components/village/taleState";
 
 /** 보호자용: 이야기 진행·지금 장의 집에서 해 보기 팁·생활 놀이별 실전 연습 팁(비교·평가 없음) */
 export default function ParentStoryCard() {
@@ -11,8 +13,12 @@ export default function ParentStoryCard() {
   const chapterDone = useAppStore((s) => s.chapterDone);
   const storyStep = useAppStore((s) => s.storyStep);
   const lifeDone = useAppStore((s) => s.lifeDone);
+  const taleDone = useAppStore((s) => s.taleDone);
+  const taleOpen = useTaleOpen();
   const [open, setOpen] = useState(false);
+  const [taleList, setTaleList] = useState(false);
   if (!hydrated) return null;
+  const tale = taleOpen ? nextTale(taleDone) : null;
   const pos = storyPos(chapterDone, storyStep);
   const tried = LIFE_GAMES.filter((g) => (lifeDone[g.id] ?? 0) > 0);
 
@@ -35,6 +41,34 @@ export default function ParentStoryCard() {
         <p className="mt-2 rounded-xl bg-amber-50 p-3 text-base leading-relaxed text-stone-700">
           <b>집에서 해 보기</b> · {pos.chapter.parentTip}
         </p>
+      )}
+      {taleOpen && (
+        <div className="mt-3 rounded-xl bg-orange-50 p-3 text-base leading-relaxed text-stone-700">
+          <p>
+            <b>🐯 2부 「배고픈 호떡이와 열두 그릇 떡국」</b> · 몰래 먹던 아기 호랑이가 허락 구하기·사과·아플 때 말하기·나누기·고마워 표현을 배우는 이야기예요.{" "}
+            {tale ? `지금 ${tale.no}장 「${tale.title}」` : "2부를 모두 마쳤어요. 꿈 숲 섬 놀이터가 열렸어요 🌳"}
+          </p>
+          {tale && (
+            <p className="mt-1">
+              <b>집에서 해 보기</b> · {tale.parentTip}
+            </p>
+          )}
+          <button type="button" onClick={() => setTaleList(!taleList)} className="mt-2 min-h-12 w-full rounded-xl bg-white px-3 text-left text-base font-bold text-stone-700" aria-expanded={taleList}>
+            2부 6장 주제 · 집에서 해 보기 {taleList ? "▲" : "▼"}
+          </button>
+          {taleList && (
+            <ul className="mt-2 flex flex-col gap-2">
+              {TALE.map((c) => (
+                <li key={c.id} className="rounded-xl border border-orange-200 bg-white p-3">
+                  <b>
+                    {c.emoji} {c.no}장 {c.title}
+                  </b>{" "}
+                  — {c.parentTip}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {tried.length > 0 && <p className="mt-2 text-base text-stone-600">게임에서 연습해 본 것: {tried.map((g) => `${g.emoji} ${g.title}`).join(", ")}</p>}
       <button type="button" onClick={() => setOpen(!open)} className="mt-3 min-h-12 w-full rounded-xl bg-stone-100 px-3 text-left text-base font-bold text-stone-700" aria-expanded={open}>

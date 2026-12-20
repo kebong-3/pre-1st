@@ -7,8 +7,10 @@ import GameShell from "@/components/game/GameShell";
 import { SpeakButton } from "@/components/ui";
 import { LIFE_BY_ID, LIFE_GAMES } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
-import { CHAPTERS } from "@/lib/story";
+import { CHAPTERS, type Chapter } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { TALE, type TaleChapter } from "@/lib/tale";
+import { useTaleOpen } from "@/components/village/taleState";
 
 type Tab = "stamps" | "practice" | "letters";
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -85,8 +87,14 @@ function Pager<T>({ items, render }: { items: T[]; render: (item: T, i: number) 
   );
 }
 
+type StampItem = { part: 1; c: Chapter } | { part: 2; c: TaleChapter };
+
 function Stamps() {
   const done = useAppStore((s) => s.chapterDone);
+  const taleDone = useAppStore((s) => s.taleDone);
+  const open = useTaleOpen();
+  // 2부(호떡이 이야기)가 열리면 1부 도장 뒤에 이어서
+  const items: StampItem[] = [...CHAPTERS.map((c) => ({ part: 1 as const, c })), ...(open ? TALE.map((c) => ({ part: 2 as const, c })) : [])];
   return (
     <>
       {/* 한눈에 보는 도장 8칸(누르는 곳 아님) */}
@@ -97,9 +105,20 @@ function Stamps() {
           </span>
         ))}
       </div>
+      {open && (
+        <div className="glass mt-2 flex justify-between rounded-3xl px-3 py-2 shadow ring-2 ring-orange-200" role="img" aria-label={`2부 도장 ${TALE.length}개 중 ${taleDone.length}개`}>
+          {TALE.map((c) => (
+            <span key={c.id} className={`text-2xl ${taleDone.includes(c.id) ? "" : "opacity-30 grayscale"}`} aria-hidden>
+              {taleDone.includes(c.id) ? c.stamp.icon : "🐯"}
+            </span>
+          ))}
+        </div>
+      )}
       <Pager
-        items={CHAPTERS}
-        render={(c, i) => {
+        items={items}
+        render={(it, i) => {
+          if (it.part === 2) return <TaleStamp key={it.c.id} c={it.c} got={taleDone.includes(it.c.id)} i={i} />;
+          const c = it.c;
           const got = done.includes(c.id);
           const game = LIFE_BY_ID.get(c.game)!;
           return (
@@ -121,6 +140,26 @@ function Stamps() {
         }}
       />
     </>
+  );
+}
+
+/** 2부 장: 도장 + 끝낸 장은 처음부터 다시 보기 */
+function TaleStamp({ c, got, i }: { c: TaleChapter; got: boolean; i: number }) {
+  return (
+    <motion.li initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % PER) * 0.05 }} className={`glass flex items-center gap-3 rounded-3xl p-3 shadow ${got ? "" : "opacity-70"}`}>
+      <div className={`grid size-16 shrink-0 place-items-center rounded-full border-4 text-4xl ${got ? "border-orange-300 bg-orange-50" : "border-dashed border-slate-300 bg-white grayscale"}`} aria-hidden>
+        {got ? c.stamp.icon : "🐯"}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-sm text-orange-700">2부 {c.no}장</p>
+        <p className="font-display text-lg leading-tight text-slate-700">{got ? c.stamp.label : c.title}</p>
+      </div>
+      {got && (
+        <Link href={`/tale/${c.id}`} onClick={() => playSfx("pop")} className="chunky font-display flex min-h-14 shrink-0 items-center justify-center rounded-2xl bg-white px-3 text-base text-slate-600 [--chunky:#e2e8f0]">
+          🎬 다시
+        </Link>
+      )}
+    </motion.li>
   );
 }
 
