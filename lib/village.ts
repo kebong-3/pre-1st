@@ -3,14 +3,24 @@
 /** [x, z] — x는 동쪽(오른쪽), z는 남쪽(화면 아래쪽) */
 export type Vec2 = [number, number];
 
-export const ISLAND_R = 31;
+/**
+ * 마을 넓이 배율: 시설 사이를 넓혀 걸어서 탐험하는 맛을 낸다.
+ * 시설의 크기는 그대로 두고 "자리"만 넓힌다. 무엇에 붙어 있는 것(우체통·소식판 등)은 기준점에서 같은 거리에 둔다.
+ */
+export const WORLD_K = 1.8;
+/** 예전 지도 좌표 → 넓어진 지도 좌표 */
+export const at = (x: number, z: number): Vec2 => [x * WORLD_K, z * WORLD_K];
+/** 기준점에서 그대로의 거리 */
+export const off = (base: Vec2, dx: number, dz: number): Vec2 => [base[0] + dx, base[1] + dz];
+
+export const ISLAND_R = 31 * WORLD_K;
 /** 바닷가 모래가 시작되는 z */
-export const BEACH_Z = 21;
+export const BEACH_Z = 21 * WORLD_K;
 /** 시냇물(z 범위)과 다리(x 범위) */
-export const RIVER: { z0: number; z1: number; bridge: [number, number] } = { z0: 16.5, z1: 19.5, bridge: [-1.8, 1.8] };
-export const FOUNTAIN = { pos: [0, -6] as Vec2, r: 2.4 };
-export const WALK_SPEED = 4.2;
-export const SPAWN: Vec2 = [0, 13.4];
+export const RIVER: { z0: number; z1: number; bridge: [number, number] } = { z0: 16.5 * WORLD_K, z1: 16.5 * WORLD_K + 3, bridge: [-1.8, 1.8] };
+export const FOUNTAIN = { pos: at(0, -6), r: 2.4 };
+/** 넓어진 마을에 맞춰 조금 더 빠르게 */
+export const WALK_SPEED = 5.6;
 
 export type BuildingAction = { label: string; emoji: string; href: string };
 export type Building = {
@@ -34,7 +44,7 @@ export const BUILDINGS: Building[] = [
     id: "school",
     label: "새싹 초등학교",
     emoji: "🏫",
-    pos: [0, -22],
+    pos: at(0, -22),
     size: [12, 7, 6],
     wall: "#FFF4E0",
     roof: "#FF8C7A",
@@ -48,7 +58,7 @@ export const BUILDINGS: Building[] = [
     id: "library",
     label: "도서관",
     emoji: "📚",
-    pos: [-17, -14],
+    pos: at(-17, -14),
     size: [7, 5, 4.5],
     wall: "#E7F1FF",
     roof: "#5B8DEF",
@@ -59,7 +69,7 @@ export const BUILDINGS: Building[] = [
     id: "radio",
     label: "방송국",
     emoji: "📻",
-    pos: [17, -14],
+    pos: at(17, -14),
     size: [6, 5, 4.5],
     wall: "#FFF0F6",
     roof: "#B197FC",
@@ -70,7 +80,7 @@ export const BUILDINGS: Building[] = [
     id: "quest",
     label: "공부 놀이터",
     emoji: "✏️",
-    pos: [21, 0],
+    pos: at(21, 0),
     size: [6, 5, 4],
     wall: "#FFF9DB",
     roof: "#FF6B8B",
@@ -81,7 +91,7 @@ export const BUILDINGS: Building[] = [
     id: "bus",
     label: "버스 정류장",
     emoji: "🚌",
-    pos: [-21, 0],
+    pos: at(-21, 0),
     size: [5, 3, 3],
     wall: "#E6FCF5",
     roof: "#20C997",
@@ -93,7 +103,7 @@ export const BUILDINGS: Building[] = [
     id: "heart",
     label: "마음 정원",
     emoji: "🌈",
-    pos: [-15, 9],
+    pos: at(-15, 9),
     size: [5, 4, 3.5],
     wall: "#F3E8FF",
     roof: "#F783AC",
@@ -105,7 +115,7 @@ export const BUILDINGS: Building[] = [
     id: "home",
     label: "우리 집",
     emoji: "🏠",
-    pos: [0, 6.5],
+    pos: at(0, 6.5),
     size: [6, 5, 4.5],
     wall: "#FFE8CC",
     roof: "#4DABF7",
@@ -118,6 +128,9 @@ export const BUILDINGS: Building[] = [
 ];
 
 export const BUILDING_BY_ID = new Map(BUILDINGS.map((b) => [b.id, b]));
+const HOME_POS = BUILDING_BY_ID.get("home")!.pos;
+/** 처음 서는 자리: 우리 집 앞 */
+export const SPAWN: Vec2 = off(HOME_POS, 0, 6.9);
 
 /** 문 앞 서는 자리(모든 건물은 남쪽, 화면 쪽을 본다) */
 export function doorOf(b: Building): Vec2 {
@@ -142,11 +155,11 @@ export function seeded(seed: number) {
 }
 
 const ORCHARD: Tree[] = [
-  { id: "t-apple-1", pos: [12, 7], kind: "fruit", scale: 1, fruit: "apple" },
-  { id: "t-apple-2", pos: [16.5, 6], kind: "fruit", scale: 1.05, fruit: "apple" },
-  { id: "t-peach-1", pos: [20, 9], kind: "fruit", scale: 0.95, fruit: "peach" },
-  { id: "t-orange-1", pos: [13.5, 12], kind: "fruit", scale: 1, fruit: "orange" },
-  { id: "t-orange-2", pos: [18, 12.8], kind: "fruit", scale: 0.95, fruit: "orange" },
+  { id: "t-apple-1", pos: at(12, 7), kind: "fruit", scale: 1, fruit: "apple" },
+  { id: "t-apple-2", pos: at(16.5, 6), kind: "fruit", scale: 1.05, fruit: "apple" },
+  { id: "t-peach-1", pos: at(20, 9), kind: "fruit", scale: 0.95, fruit: "peach" },
+  { id: "t-orange-1", pos: at(13.5, 12), kind: "fruit", scale: 1, fruit: "orange" },
+  { id: "t-orange-2", pos: at(18, 12.8), kind: "fruit", scale: 0.95, fruit: "orange" },
 ];
 
 /** 건물 둘레(margin)나 문 앞에 가까운지 */
@@ -159,32 +172,45 @@ function nearBuilding(p: Vec2, margin: number) {
 function borderTrees(): Tree[] {
   const rnd = seeded(7);
   const out: Tree[] = [];
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 150; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 23 + rnd() * 5.5;
+    const r = (23 + rnd() * 5.5) * WORLD_K;
     const p: Vec2 = [Math.cos(a) * r, Math.sin(a) * r];
     if (p[1] > RIVER.z0 - 1.5) continue; // 시냇물·바닷가 쪽은 비운다
     if (nearBuilding(p, 2.2)) continue;
     if (out.some((t) => dist(t.pos, p) < 3)) continue;
+    if (inReserved(p[0], p[1], 1)) continue;
     out.push({ id: `t-b-${i}`, pos: p, kind: rnd() < 0.45 ? "pine" : "round", scale: 0.85 + rnd() * 0.5 });
   }
   // 마을 안쪽 그늘 나무
-  const inner: Vec2[] = [
-    [-7, -12],
-    [7, -12],
-    [-9, 2],
-    [9, 2.5],
-    [-6, 13],
-    [7, 14],
-    [-23, -9],
-    [24, -7],
-  ];
+  const inner: Vec2[] = [at(-7, -12), at(7, -12), at(-9, 2), at(9, 2.5), at(-6, 13), at(7, 14), at(-23, -9), at(24, -7)];
   inner.forEach((p, i) => out.push({ id: `t-i-${i}`, pos: p, kind: i % 3 === 0 ? "pine" : "round", scale: 0.9 }));
+  // 지역마다 작은 숲(길과 시설은 비켜서)
+  for (const [c, n, kind] of GROVES) {
+    for (let i = 0; i < n * 3 && out.filter((t) => t.id.startsWith(`t-g-${c.join("_")}`)).length < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = 1.5 + Math.sqrt(rnd()) * 6.5;
+      const p: Vec2 = [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
+      if (Math.hypot(p[0], p[1]) > ISLAND_R - 3 || (p[1] > RIVER.z0 - 2 && p[1] < RIVER.z1 + 2)) continue;
+      if (nearBuilding(p, 2.4) || nearPath(p[0], p[1], 2.2) || inReserved(p[0], p[1], 1.2)) continue;
+      if (out.some((t) => dist(t.pos, p) < 2.6)) continue;
+      out.push({ id: `t-g-${c.join("_")}-${i}`, pos: p, kind: kind === "mix" ? (rnd() < 0.5 ? "pine" : "round") : kind, scale: 0.8 + rnd() * 0.55 });
+    }
+  }
   return out;
 }
 
-export const TREES: Tree[] = [...ORCHARD, ...borderTrees()];
-export const TREE_R = 0.75;
+/** 지역 숲: [가운데, 그루 수, 종류] */
+const GROVES: [Vec2, number, TreeKind | "mix"][] = [
+  [at(-24, -14), 9, "pine"],
+  [at(-8, -27), 6, "mix"],
+  [at(22, -20), 6, "round"],
+  [at(25, 8), 6, "mix"],
+  [at(-24, 10), 7, "pine"],
+  [at(-11, -2), 4, "round"],
+  [at(11, -9), 4, "mix"],
+];
+
 
 /* ---------- 충돌 ---------- */
 
@@ -215,25 +241,26 @@ export function nearPath(x: number, z: number, margin = 1.3): boolean {
 /* ---------- 풍경: 연못·부두·바위·덤불·야자수·벤치·울타리 ---------- */
 
 /** 개구리와 연잎이 있는 연못(못 들어감) */
-export const POND = { pos: [-13, -4.8] as Vec2, r: 2.3 };
+export const POND = { pos: at(-13, -4.8), r: 2.3 };
 /** 바닷가에서 바다로 나간 나무 부두(걸을 수 있다) */
-export const PIER = { x0: 8.9, x1: 11.1, z0: 25.5, z1: 34 };
+export const PIER = { x0: 8.9 * WORLD_K, x1: 8.9 * WORLD_K + 2.2, z0: ISLAND_R - 5.5, z1: ISLAND_R + 3 };
 export function onPier(x: number, z: number) {
   return x > PIER.x0 + 0.45 && x < PIER.x1 - 0.45 && z > PIER.z0 && z < PIER.z1 - 0.5;
 }
 
 /** 놀이 소품 자리: 놀이터(학교 동쪽 빈터)와 무지개 실로폰(집과 과수원 사이) */
-export const PLAY = {
-  swing: [10.3, -21.3] as Vec2,
-  slide: [13.6, -19.6] as Vec2,
-  trampoline: [10.6, -17.4] as Vec2,
-  sign: [12.6, -16.4] as Vec2,
-  xylo: [7.5, 8.6] as Vec2,
-  ball: [9.4, -4.4] as Vec2,
-};
-
+/** 놀이터 가운데(학교 동쪽 빈터) */
+export const PLAYGROUND: Vec2 = at(11.8, -19.2);
 /** 광장 동쪽 공 골대: 입구가 서쪽(분수 쪽)을 본다 */
-export const GOAL = { pos: [14.2, -4.5] as Vec2, w: 3.8, depth: 1.6 };
+export const GOAL = { pos: at(14.2, -4.5), w: 3.8, depth: 1.6 };
+export const PLAY = {
+  swing: off(PLAYGROUND, -1.5, -2.1),
+  slide: off(PLAYGROUND, 1.8, -0.4),
+  trampoline: off(PLAYGROUND, -1.2, 1.8),
+  sign: off(PLAYGROUND, 0.8, 2.8),
+  xylo: at(7.5, 8.6),
+  ball: off(GOAL.pos, -4.8, 0.1),
+};
 /** 골대 그물(옆 둘·뒤): 공과 펫이 지나가지 못한다 */
 export const GOAL_WALLS: [Vec2, Vec2][] = (() => {
   const [x, z] = GOAL.pos;
@@ -257,7 +284,7 @@ export const GOAL_WALLS: [Vec2, Vec2][] = (() => {
 const GOAL_WALL_R = 0.12;
 
 /** 학교 텃밭: 2줄 × 3칸 해바라기 밭(밭 자체는 못 들어감) */
-export const GARDEN = { pos: [-11, -20] as Vec2, half: [2.5, 1.5] as Vec2 };
+export const GARDEN = { pos: at(-11, -20), half: [2.5, 1.5] as Vec2 };
 /** 텃밭 칸 i의 가운데(0~2 뒷줄, 3~5 앞줄) */
 export function plotPos(i: number): Vec2 {
   const col = i % 3;
@@ -272,71 +299,76 @@ export function plotStand(i: number): Vec2 {
 
 /** 지도에 보이는 건물 아닌 장소: 고르면 펫이 그 앞으로 걸어간다 */
 export type Place = { id: string; emoji: string; label: string; stand: Vec2 };
-export const PLACES: Place[] = [
-  { id: "garden", emoji: "🌻", label: "학교 텃밭", stand: plotStand(4) },
-  { id: "orchard", emoji: "🍎", label: "과수원", stand: [15.6, 9.4] },
-  { id: "goal", emoji: "⚽", label: "공 골대", stand: [PLAY.ball[0] - 1.6, PLAY.ball[1]] },
-  { id: "playground", emoji: "🛝", label: "놀이터", stand: [12, -15] },
-  { id: "xylo", emoji: "🎹", label: "무지개 실로폰", stand: [PLAY.xylo[0] - 2.6, PLAY.xylo[1] + 1] },
-  { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [10, 27.5] },
-  { id: "stars", emoji: "🔭", label: "별 망원경", stand: [5.1, 23.8] },
-  { id: "news", emoji: "📰", label: "마을 소식판", stand: [3.2, 0.2] },
-  { id: "mailbox", emoji: "💌", label: "우리 집 우체통", stand: [2.8, 11.5] },
-];
-
 /** 눈사람 자리(겨울), 다른 계절엔 꽃 화분. 펫은 앞(남서쪽)에 선다 */
-export const SNOW_SPOT: Vec2 = [5, 1];
-export const SNOW_STAND: Vec2 = [3.7, 2.1];
+export const SNOW_SPOT: Vec2 = off(FOUNTAIN.pos, 5, 7);
+export const SNOW_STAND: Vec2 = off(SNOW_SPOT, -1.3, 1.1);
 
 /** 바닷가 별 망원경(부두 서쪽 모래밭). 펫은 앞(북서쪽)에 선다 */
-export const TELESCOPE: Vec2 = [6.2, 25];
-export const TELESCOPE_STAND: Vec2 = [5.1, 23.8];
+export const TELESCOPE: Vec2 = [PIER.x0 - 2.7, PIER.z0 - 0.5];
+export const TELESCOPE_STAND: Vec2 = off(TELESCOPE, -1.1, -1.2);
 
 /** 우리 집 앞 우체통(문 오른쪽). 펫은 앞(남서쪽)에 선다 */
-export const MAILBOX: Vec2 = [3.8, 10.2];
-export const MAILBOX_STAND: Vec2 = [2.8, 11.5];
+export const MAILBOX: Vec2 = off(HOME_POS, 3.8, 3.7);
+export const MAILBOX_STAND: Vec2 = off(MAILBOX, -1, 1.3);
 
 /** 광장 마을 소식판(분수 남동쪽). 펫은 앞(남쪽)에 선다 */
-export const NEWSBOARD: Vec2 = [3.6, -1.4];
-export const NEWSBOARD_STAND: Vec2 = [3.2, 0.2];
+export const NEWSBOARD: Vec2 = off(FOUNTAIN.pos, 3.6, 4.6);
+export const NEWSBOARD_STAND: Vec2 = off(NEWSBOARD, -0.4, 1.6);
 
 /** 광장 전나무(12월엔 크리스마스 트리, 분수 남서쪽). 펫은 앞(남쪽)에 선다 */
-export const XMAS_TREE: Vec2 = [-4, 1.5];
-export const XMAS_STAND: Vec2 = [-4, 3.2];
+export const XMAS_TREE: Vec2 = off(FOUNTAIN.pos, -4, 7.5);
+export const XMAS_STAND: Vec2 = off(XMAS_TREE, 0, 1.9);
 /** 꼬깔이가 서 있는 자리(전나무 왼쪽 앞: 집에 가리지 않게) */
-export const KKOKKAL_SPOT: Vec2 = [-6.1, 2.6];
+export const KKOKKAL_SPOT: Vec2 = off(XMAS_TREE, -2.1, 1.1);
 
 /** 눈꽃 언덕 방아 할머니 오두막(섬 북서쪽 빈터, 2부). 문은 남쪽 */
-export const COTTAGE: Vec2 = [-21.6, -6.5];
-export const BANGAH_SPOT: Vec2 = [-19.4, -4.1];
-export const HOTTEOK_SPOT: Vec2 = [-18.4, -10.1];
+export const COTTAGE: Vec2 = at(-21.6, -6.5);
+export const BANGAH_SPOT: Vec2 = off(COTTAGE, 2.2, 2.4);
+export const HOTTEOK_SPOT: Vec2 = off(COTTAGE, 3.2, -3.6);
 /** 호떡이가 숨는 눈더미 */
-export const SNOW_MOUND: Vec2 = [-20.2, -9.6];
+export const SNOW_MOUND: Vec2 = off(COTTAGE, 1.4, -3.1);
 /** 오두막 문 앞(지도에서 고르면 여기로) */
-export const COTTAGE_STAND: Vec2 = [-18.7, -7.6];
+export const COTTAGE_STAND: Vec2 = off(COTTAGE, 2.9, -1.1);
 /** 광장에서 오두막까지 이어진 커다란 발자국(2부 1장 전에만) */
-export const PAW_TRAIL: Vec2[] = Array.from({ length: 11 }, (_, i) => {
-  const t = i / 10;
-  return [-6.5 + (-18.4 + 6.5) * t, -3.2 + Math.sin(t * Math.PI) * 1.4 + (-4.2 + 3.2) * t] as Vec2;
-});
+export const PAW_TRAIL: Vec2[] = (() => {
+  const a = off(FOUNTAIN.pos, -6.5, 2.8);
+  const b = off(COTTAGE, 3.2, 2.3);
+  const n = Math.max(10, Math.round(dist(a, b) / 1.25));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * 2.2] as Vec2;
+  });
+})();
+
+export const PLACES: Place[] = [
+  { id: "garden", emoji: "🌻", label: "학교 텃밭", stand: plotStand(4) },
+  { id: "orchard", emoji: "🍎", label: "과수원", stand: at(15.6, 9.4) },
+  { id: "goal", emoji: "⚽", label: "공 골대", stand: [PLAY.ball[0] - 1.6, PLAY.ball[1]] },
+  { id: "playground", emoji: "🛝", label: "놀이터", stand: off(PLAYGROUND, 0.2, 4.2) },
+  { id: "xylo", emoji: "🎹", label: "무지개 실로폰", stand: [PLAY.xylo[0] - 2.6, PLAY.xylo[1] + 1] },
+  { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [(PIER.x0 + PIER.x1) / 2, PIER.z0 + 2] },
+  { id: "stars", emoji: "🔭", label: "별 망원경", stand: TELESCOPE_STAND },
+  { id: "news", emoji: "📰", label: "마을 소식판", stand: NEWSBOARD_STAND },
+  { id: "mailbox", emoji: "💌", label: "우리 집 우체통", stand: MAILBOX_STAND },
+];
 
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 /**
  * 꿈 숲 섬(2부가 끝나면 무지개 다리가 놓인다): 마을 동쪽 바다 위 작은 섬.
  * 다리가 놓이기 전에는 바다 건너 보이기만 한다(걸어갈 수 없음).
  */
-export const DREAM = { pos: [41, -0.5] as Vec2, r: 7.5 };
-export const DREAM_BRIDGE = { z: DREAM.pos[1], x0: 29.2, x1: DREAM.pos[0] - DREAM.r + 1.4, half: 0.95 };
+export const DREAM = { pos: [ISLAND_R + 18, -0.5] as Vec2, r: 7.5 };
+export const DREAM_BRIDGE = { z: DREAM.pos[1], x0: ISLAND_R - 1.8, x1: DREAM.pos[0] - DREAM.r + 1.4, half: 0.95 };
 /** 꿈 숲 놀이 소품 자리 */
 export const DREAM_PLAY = {
-  tree: [43.4, -3.2] as Vec2,
-  swing: [38.6, 3.4] as Vec2,
-  sand: [44.2, 2.6] as Vec2,
+  tree: off(DREAM.pos, 2.4, -2.7),
+  swing: off(DREAM.pos, -2.4, 3.9),
+  sand: off(DREAM.pos, 3.2, 3.1),
   gate: [DREAM.pos[0] - DREAM.r + 1.2, DREAM.pos[1]] as Vec2,
 };
-export const DREAM_STAND: Vec2 = [37.4, -0.5];
+export const DREAM_STAND: Vec2 = off(DREAM.pos, -3.6, 0);
 /** 2부가 끝나면 꼬깔이가 여기서 파티를 연다 */
-export const KKOKKAL_PARTY: Vec2 = [39.2, -2.6];
+export const KKOKKAL_PARTY: Vec2 = off(DREAM.pos, -1.8, -2.1);
 let dreamOpen = false;
 /** 다리를 놓거나 거둔다(길찾기 지도도 다시 만든다) */
 export function setDreamOpen(v: boolean) {
@@ -353,9 +385,9 @@ export function onDream(x: number, z: number): boolean {
 }
 
 export const RESERVED: { pos: Vec2; r: number }[] = [
-  { pos: [11.8, -19.2], r: 4.2 },
+  { pos: PLAYGROUND, r: 4.2 },
   { pos: PLAY.xylo, r: 2.6 },
-  { pos: [12.6, -4.5], r: 3.8 },
+  { pos: off(GOAL.pos, -1.6, 0), r: 3.8 },
   { pos: GARDEN.pos, r: 4.4 },
   { pos: SNOW_SPOT, r: 1.6 },
   { pos: TELESCOPE, r: 1.6 },
@@ -368,27 +400,18 @@ export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
 }
 
+export const TREES: Tree[] = [...ORCHARD, ...borderTrees()];
+export const TREE_R = 0.75;
+
 export type ObstacleKind = "boulder" | "bush" | "palm" | "bench" | "stump" | "umbrella" | "sandcastle" | "play";
 export type Obstacle = { id: string; kind: ObstacleKind; pos: Vec2; r: number; rot: number; scale: number };
 
 /** 낮은 나무 울타리(과수원 둘레) */
 export const FENCES: [Vec2, Vec2][] = [
-  [
-    [10.4, 4.6],
-    [15.2, 4.6],
-  ],
-  [
-    [17.4, 4.6],
-    [19.2, 4.6],
-  ],
-  [
-    [10.4, 4.6],
-    [10.4, 8.4],
-  ],
-  [
-    [10.4, 11.2],
-    [10.4, 14.6],
-  ],
+  [at(10.4, 4.6), at(15.2, 4.6)],
+  [at(17.4, 4.6), at(19.2, 4.6)],
+  [at(10.4, 4.6), at(10.4, 8.4)],
+  [at(10.4, 11.2), at(10.4, 14.6)],
 ];
 const FENCE_R = 0.2;
 
@@ -449,17 +472,12 @@ function makeScenery(): Obstacle[] {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });
   };
   // 바닷가: 야자수, 파라솔, 모래성
-  (
-    [
-      [-13, 22.6],
-      [-5.5, 25.6],
-      [3.6, 27.2],
-      [15.6, 22.3],
-      [-18.5, 21.8],
-    ] as Vec2[]
-  ).forEach((p, i) => add("palm", p, 0.45, i * 1.3, 0.9 + (i % 3) * 0.12));
-  add("umbrella", [-7.6, 26.2], 0.35);
-  add("sandcastle", [-2.6, 24.4], 0.7);
+  [at(-13, 22.6), at(-5.5, 25.6), at(3.6, 27.2), at(15.6, 22.3), at(-18.5, 21.8), at(-9, 27), at(20, 24), at(-22, 25), at(9, 22.4)].forEach((p, i) =>
+    add("palm", p, 0.45, i * 1.3, 0.9 + (i % 3) * 0.12),
+  );
+  add("umbrella", at(-7.6, 26.2), 0.35);
+  add("umbrella", at(-16, 24.6), 0.35);
+  add("sandcastle", at(-2.6, 24.4), 0.7);
   // 광장 벤치(분수를 보고 앉는다)
   for (const deg of [-62, -118, 18, 162]) {
     const a = (deg * Math.PI) / 180;
@@ -468,17 +486,17 @@ function makeScenery(): Obstacle[] {
   }
   // 큰 바위, 덤불, 그루터기: 정해진 씨앗으로 흩뿌린다
   const rnd = seeded(97);
-  for (let i = 0; i < 260 && out.filter((o) => o.kind === "bush").length < 22; i++) {
+  for (let i = 0; i < 900 && out.filter((o) => o.kind === "bush").length < 60; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 6 + Math.sqrt(rnd()) * 20;
+    const r = (6 + Math.sqrt(rnd()) * 20) * WORLD_K;
     const p: Vec2 = [Math.cos(a) * r, Math.sin(a) * r];
     if (p[1] > RIVER.z0 - 1) continue;
     const k = rnd();
     const n = (kind: ObstacleKind) => out.filter((o) => o.kind === kind).length;
     if (k < 0.66) add("bush", p, 0.6, rnd() * 6, 0.8 + rnd() * 0.45);
     else if (k < 0.86) {
-      if (n("boulder") < 10) add("boulder", p, 0.7, rnd() * 6, 0.7 + rnd() * 0.6);
-    } else if (n("stump") < 7) add("stump", p, 0.45, rnd() * 6, 0.8 + rnd() * 0.3);
+      if (n("boulder") < 24) add("boulder", p, 0.7, rnd() * 6, 0.7 + rnd() * 0.6);
+    } else if (n("stump") < 16) add("stump", p, 0.45, rnd() * 6, 0.8 + rnd() * 0.3);
   }
   return out;
 }
@@ -486,9 +504,9 @@ function makeScenery(): Obstacle[] {
 export const SCENERY: Obstacle[] = makeScenery();
 
 /** 걸을 수 없는 곳인지: 바다·시냇물(다리 빼고)·건물·분수·나무·연못·울타리·풍경 */
-export function blocked(x: number, z: number): boolean {
-  if (baseBlocked(x, z)) return true;
-  for (const o of SCENERY) if (Math.hypot(x - o.pos[0], z - o.pos[1]) < o.r + PLAYER_R) return true;
+export function blocked(x: number, z: number, extra = 0): boolean {
+  if (baseBlocked(x, z, PLAYER_R + extra)) return true;
+  for (const o of SCENERY) if (Math.hypot(x - o.pos[0], z - o.pos[1]) < o.r + PLAYER_R + extra) return true;
   return false;
 }
 
@@ -562,7 +580,7 @@ let grid: Uint8Array | null = null;
 function blockedGrid(): Uint8Array {
   if (grid) return grid;
   grid = new Uint8Array(N * N);
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) grid[j * N + i] = blocked(MIN + (i + 0.5) * CELL, MIN + (j + 0.5) * CELL) ? 1 : 0;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) grid[j * N + i] = blocked(MIN + (i + 0.5) * CELL, MIN + (j + 0.5) * CELL, 0.12) ? 1 : 0; // 칸 사이 대각선이 벽을 스치지 않게 살짝 여유
   return grid;
 }
 const toCell = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v - MIN) / CELL)));

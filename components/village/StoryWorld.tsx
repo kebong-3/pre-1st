@@ -20,7 +20,9 @@ import { errandMet, errandOf, errandToday } from "@/lib/errand";
 import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
 import { taleNpcVisible, taleOpen } from "@/lib/tale";
 import { useSchoolHat, useTalePos } from "./taleState";
-import { BANGAH_SPOT, blocked, BUILDING_BY_ID, doorOf, findPath, HOTTEOK_SPOT, KKOKKAL_PARTY, KKOKKAL_SPOT, seeded, type Vec2 } from "@/lib/village";
+import { BANGAH_SPOT, blocked, BUILDING_BY_ID, doorOf, findPath, HOTTEOK_SPOT, KKOKKAL_PARTY, KKOKKAL_SPOT, MAILBOX, off, seeded, type Vec2 } from "@/lib/village";
+
+const SCHOOL = BUILDING_BY_ID.get("school")!;
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { emoteTexture } from "./PetEmote";
@@ -323,7 +325,7 @@ function Bell({ leaves, night, reduce }: { leaves: number; night: boolean; reduc
 
 function Mailbox() {
   return (
-    <group position={[3.6, 0, 10.6]}>
+    <group position={[MAILBOX[0] - 0.2, 0, MAILBOX[1] + 0.4]}>
       <mesh castShadow position={[0, 0.6, 0]}>
         <cylinderGeometry args={[0.08, 0.08, 1.2, 8]} />
         <Toon color="#868E96" />
@@ -368,7 +370,7 @@ function SproutRoad() {
 
 function Crosswalk() {
   return (
-    <group position={[0, 0.03, -14.4]}>
+    <group position={[0, 0.03, doorOf(SCHOOL)[1] + 2.8]}>
       {Array.from({ length: 6 }, (_, i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-2.5 + i * 1, 0, 0]}>
           <planeGeometry args={[0.55, 2.2]} />
@@ -460,14 +462,14 @@ function Steam({ reduce }: { reduce: boolean }) {
     refs.current.forEach((m, i) => {
       if (!m) return;
       const t = reduce ? i * 0.6 : (clock.elapsedTime * 0.5 + i * 0.6) % 1.8;
-      m.position.set(4.5 + Math.sin(t * 3) * 0.2, 8 + t * 1.4, -23);
+      m.position.set(SCHOOL.pos[0] + 4.5 + Math.sin(t * 3) * 0.2, 8 + t * 1.4, SCHOOL.pos[1] - 1);
       m.scale.setScalar(0.5 + t * 0.5);
       (m.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - t / 1.8);
     });
   });
   return (
     <>
-      <mesh castShadow position={[4.5, 7, -23]}>
+      <mesh castShadow position={[SCHOOL.pos[0] + 4.5, 7, SCHOOL.pos[1] - 1]}>
         <cylinderGeometry args={[0.35, 0.4, 2.2, 10]} />
         <Toon color="#CED4DA" />
       </mesh>
@@ -481,12 +483,7 @@ function Steam({ reduce }: { reduce: boolean }) {
   );
 }
 
-const CHERRY: Vec2[] = [
-  [-8.5, -19],
-  [8.5, -19],
-  [-9.5, -15],
-  [9.5, -15],
-];
+const CHERRY: Vec2[] = [off(SCHOOL.pos, -8.5, 3), off(SCHOOL.pos, 8.5, 3), off(SCHOOL.pos, -9.5, 7), off(SCHOOL.pos, 9.5, 7)];
 
 function CherryTrees({ bloom, reduce }: { bloom: boolean; reduce: boolean }) {
   const petals = useRef<THREE.Group>(null);

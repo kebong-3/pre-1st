@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { minigameById } from "@/lib/content";
 import { FINALE_ID, FINALE_SCENE, isGuest, nextTale, schoolHatOn, stageAt, stagePair, type TaleBeat, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
 import { castLook, CHARACTERS, SCHOOL_HAT } from "@/lib/cast";
-import { BANGAH_SPOT, blocked, setDreamOpen, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
+import { BANGAH_SPOT, blocked, setDreamOpen, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, ISLAND_R, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
 import { minigames } from "@/lib/content";
 import { pickMiniGames } from "@/lib/minigame";
@@ -145,7 +145,7 @@ describe("2부가 마을에 보이는 것", () => {
     expect(blocked(BANGAH_SPOT[0], BANGAH_SPOT[1])).toBe(false);
     expect(blocked(HOTTEOK_SPOT[0], HOTTEOK_SPOT[1])).toBe(false);
     for (const o of SCENERY) if (!["cottage", "snow-mound"].includes(o.id)) expect(dist(o.pos, COTTAGE), o.id).toBeGreaterThan(3);
-    for (const p of PAW_TRAIL) expect(Math.hypot(p[0], p[1])).toBeLessThan(28);
+    for (const p of PAW_TRAIL) expect(Math.hypot(p[0], p[1])).toBeLessThan(ISLAND_R - 3);
     expect(nearPath(COTTAGE[0], COTTAGE[1], 1)).toBe(false);
   });
 

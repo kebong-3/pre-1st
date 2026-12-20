@@ -297,7 +297,7 @@ function Pier({ night }: { night: boolean }) {
   );
 }
 
-const LIGHTHOUSE: Vec2 = [27.5, 24];
+const LIGHTHOUSE: Vec2 = [ISLAND_R * 0.62, ISLAND_R * 0.79];
 
 function Lighthouse({ night, reduce }: { night: boolean; reduce: boolean }) {
   const beam = useRef<THREE.Group>(null);
@@ -365,7 +365,7 @@ function Sailboat({ reduce }: { reduce: boolean }) {
   useFrame(({ clock }) => {
     if (!g.current || reduce) return;
     const t = clock.elapsedTime * 0.05;
-    g.current.position.set(Math.cos(t) * 42, -0.35 + Math.sin(clock.elapsedTime * 1.4) * 0.08, Math.sin(t) * 42);
+    g.current.position.set(Math.cos(t) * (ISLAND_R + 11), -0.35 + Math.sin(clock.elapsedTime * 1.4) * 0.08, Math.sin(t) * (ISLAND_R + 11));
     g.current.rotation.y = -t;
     g.current.rotation.z = Math.sin(clock.elapsedTime * 1.1) * 0.06;
   });

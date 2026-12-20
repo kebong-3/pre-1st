@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blocked, BUILDINGS, buildingAtDoor, dist, doorOf, findPath, lineClear, reachablePoint, RIVER, SPAWN, stepToward, TREES, type Vec2 } from "@/lib/village";
+import { blocked, BUILDINGS, buildingAtDoor, dist, doorOf, findPath, lineClear, reachablePoint, RIVER, SPAWN, at, stepToward, TREES, type Vec2 } from "@/lib/village";
 
 const walk = (from: Vec2, path: Vec2[]) => {
   let cur = from;
@@ -39,8 +39,8 @@ describe("새싹 마을 지도", () => {
     }
   });
   it("바닷가 건너편으로도 다리를 건너 간다", () => {
-    const to: Vec2 = [-10, 24];
-    const from = reachablePoint(SPAWN, [-10, 10]);
+    const to: Vec2 = at(-10, 24);
+    const from = reachablePoint(SPAWN, at(-10, 10));
     const end = walk(from, findPath(from, to));
     expect(dist(end, to)).toBeLessThan(0.6);
   });
@@ -50,9 +50,9 @@ describe("새싹 마을 지도", () => {
     expect(blocked(...reachablePoint(SPAWN, [0, 40]))).toBe(false);
   });
   it("한 걸음씩: 벽에 막히면 미끄러지거나 멈추고, 벽을 뚫지 않는다", () => {
-    let pos: Vec2 = [0, 12];
+    let pos: Vec2 = SPAWN;
     for (let i = 0; i < 200; i++) {
-      const r = stepToward(pos, [0, -22], 0.1);
+      const r = stepToward(pos, at(0, -22), 0.1);
       expect(blocked(...r.pos)).toBe(false);
       pos = r.pos;
       if (r.arrived) break;

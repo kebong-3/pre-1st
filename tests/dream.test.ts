@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { actPose, ACT_MS, nextSand, PLAY_STAND, SAND_LEVELS, SAND_LINES, type ActKind } from "@/lib/playthings";
-import { blocked, dist, DREAM, DREAM_STAND, findPath, groundY, isDreamOpen, KKOKKAL_PARTY, setDreamOpen, SPAWN, talkView } from "@/lib/village";
+import { blocked, dist, DREAM, DREAM_BRIDGE, DREAM_STAND, findPath, groundY, isDreamOpen, KKOKKAL_PARTY, setDreamOpen, SPAWN, talkView } from "@/lib/village";
 
 const DREAM_ACTS: ActKind[] = ["tree", "bigswing", "sand"];
 
@@ -22,7 +22,7 @@ describe("꿈 숲 섬", () => {
       expect(dist(p[p.length - 1], at), String(at)).toBeLessThan(0.3);
     }
     // 다리 위는 살짝 올라가 있다
-    expect(groundY([32, DREAM.pos[1]])).toBeGreaterThan(0.2);
+    expect(groundY([(DREAM_BRIDGE.x0 + DREAM_BRIDGE.x1) / 2, DREAM.pos[1]])).toBeGreaterThan(0.2);
   });
 
   it("놀이 몸짓: 선 자리에서 시작해 선 자리로 끝나고, 값이 늘 숫자", () => {

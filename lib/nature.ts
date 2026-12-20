@@ -6,7 +6,7 @@
 import type { DayPart } from "./daypart";
 import { eul, iGa } from "./josa";
 import { inSeason, seasonOf } from "./season";
-import { BEACH_Z, blocked, dist, ISLAND_R, nearPath, PIER, POND, reachablePoint, RIVER, seeded, TREES, type Vec2 } from "./village";
+import { BEACH_Z, blocked, dist, ISLAND_R, nearPath, PIER, POND, reachablePoint, RIVER, seeded, TREES, WORLD_K, type Vec2 } from "./village";
 
 export type NatureKind = "fruit" | "shell" | "treasure" | "bug" | "fish";
 export type Water = "river" | "pond" | "sea";
@@ -168,7 +168,7 @@ export function spotsFor(dateKey: string, part: DayPart): Spot[] {
     return list[Math.floor(rf() * list.length)].id;
   };
   const midZ = (RIVER.z0 + RIVER.z1) / 2;
-  const rx = [-(5 + rf() * 9), 5 + rf() * 11];
+  const rx = [-(5 + rf() * 9) * WORLD_K, (5 + rf() * 11) * WORLD_K];
   rx.forEach((x, i) => out.push({ id: `fish:river:${i}`, kind: "fish", pos: [x, midZ], item: fishOf("river"), count: 1, water: "river" }));
   const pa = rf() * Math.PI * 2;
   out.push({ id: "fish:pond", kind: "fish", pos: [POND.pos[0] + Math.cos(pa) * 1.1, POND.pos[1] + Math.sin(pa) * 1.1], item: fishOf("pond"), count: 1, water: "pond" });

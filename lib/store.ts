@@ -141,6 +141,8 @@ export type PersistedState = {
   /** 2부 지금 장의 퀘스트 단계 · 그 단계(모으기)에서 찾은 것 번호 */
   taleStep: number;
   taleFound: number[];
+  /** 가 본 마을 지역 id(처음 가면 "새로운 곳 발견!") */
+  regionsSeen: string[];
   /** 하루 한 번 기분 체크인 */
   moods: MoodEntry[];
   radioDone: string[];
@@ -236,6 +238,8 @@ type Actions = {
   advanceTale: (id: string, index: number) => "next" | "done" | null;
   /** 모으기·배달 단계에서 하나 채우기: 채운 개수(이미 했으면 null) */
   findTaleItem: (i: number) => number | null;
+  /** 처음 가 본 지역이면 기록하고 지금까지 찾은 수, 이미 가 봤으면 null */
+  seeRegion: (id: string) => number | null;
   /** 오늘 기분 기록(하루 1번, 다시 고르면 바꿈) */
   checkinMood: (mood: Mood) => void;
   /** 라디오 한 편 끝: 처음이면 성장 */
@@ -272,6 +276,7 @@ const INITIAL: PersistedState = {
   taleDone: [],
   taleStep: 0,
   taleFound: [],
+  regionsSeen: [],
   moods: [],
   radioDone: [],
   booksRead: [],
@@ -329,6 +334,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const taleDone = strArr.safeParse(obj.taleDone);
   const taleStep = z.number().int().min(0).max(20).safeParse(obj.taleStep);
   const taleFound = z.array(z.number().int().min(0).max(20)).safeParse(obj.taleFound);
+  const regionsSeen = strArr.safeParse(obj.regionsSeen);
   const moods = z.array(z.unknown()).safeParse(obj.moods);
   const radioDone = strArr.safeParse(obj.radioDone);
   const booksRead = strArr.safeParse(obj.booksRead);
@@ -439,6 +445,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     taleDone: taleDone.success ? [...new Set(taleDone.data)].slice(0, 30) : [],
     taleStep: taleStep.success ? taleStep.data : 0,
     taleFound: taleFound.success ? [...new Set(taleFound.data)].slice(0, 20) : [],
+    regionsSeen: regionsSeen.success ? [...new Set(regionsSeen.data)].slice(0, 40) : [],
     moods: moods.success
       ? moods.data
           .flatMap((m) => {
@@ -641,6 +648,13 @@ export const useAppStore = create<AppState>()(
         set({ taleFound });
         return taleFound.length;
       },
+      seeRegion: (id) => {
+        const st = get();
+        if (st.regionsSeen.includes(id)) return null;
+        const regionsSeen = [...st.regionsSeen, id];
+        set({ regionsSeen, ...withXp(st, 2, "새로운 곳 발견") });
+        return regionsSeen.length;
+      },
       findAnt: (key) => {
         const st = get();
         if (st.ants.includes(key)) return false;
@@ -822,6 +836,7 @@ export const useAppStore = create<AppState>()(
         taleDone: s.taleDone,
         taleStep: s.taleStep,
         taleFound: s.taleFound,
+        regionsSeen: s.regionsSeen,
         moods: s.moods,
         radioDone: s.radioDone,
         booksRead: s.booksRead,

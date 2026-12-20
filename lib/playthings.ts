@@ -3,7 +3,7 @@
  * 자리와 몸짓(펫 자세)·공 굴리기 계산만 여기에(그리기와 분리, 테스트 가능).
  */
 
-import { blocked, dist, DREAM_PLAY, GOAL, PLAY, type Vec2 } from "./village";
+import { blocked, dist, DREAM, DREAM_PLAY, GOAL, off, PLAY, type Vec2 } from "./village";
 
 export type ActKind = "swing" | "slide" | "bounce" | "tree" | "bigswing" | "sand";
 export type Act = { kind: ActKind; start: number; dur: number; exit: Vec2 };
@@ -16,7 +16,7 @@ export const PLAY_STAND: Record<ActKind, Vec2> = {
   swing: [PLAY.swing[0], PLAY.swing[1] + 1.5],
   slide: [PLAY.slide[0], PLAY.slide[1] + 2.4],
   bounce: [PLAY.trampoline[0] - 0.4, PLAY.trampoline[1] + 1.7],
-  tree: [41.0, 1.5],
+  tree: off(DREAM.pos, 0, 2),
   bigswing: [DREAM_PLAY.swing[0], DREAM_PLAY.swing[1] - 1.6],
   sand: [DREAM_PLAY.sand[0] - 1.7, DREAM_PLAY.sand[1] - 0.4],
 };

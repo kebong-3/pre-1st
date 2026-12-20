@@ -19,6 +19,8 @@ import {
   doorOf,
   findPath,
   FOUNTAIN,
+  off,
+  SPAWN,
   groundY,
   inReserved,
   ISLAND_R,
@@ -46,6 +48,7 @@ import Winter from "./Winter";
 import Christmas from "./Christmas";
 import TaleWorld from "./TaleWorld";
 import DreamIsle from "./DreamIsle";
+import RegionSigns from "./RegionSigns";
 import Ant from "./Ant";
 import Ocean from "./Ocean";
 import Sparkles from "./Sparkles";
@@ -106,7 +109,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
   return (
     <>
       <color attach="background" args={[dull(sky.bg, k)]} />
-      <fog attach="fog" args={[fogColor, 70, 170]} />
+      <fog attach="fog" args={[fogColor, 80, 210]} />
       <SkyDome colors={domeColors} />
       <hemisphereLight args={[sky.hemiSky, part === "day" ? PAL.hemiGround : sky.hemiGround, sky.hemi]} />
       <SunLight color={sky.sun} intensity={sky.sunI * (1 - k * 0.6)} offset={sky.sunPos} />
@@ -133,6 +136,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Ant reduce={reduce} />
       {SEASON === "winter" && <Sparkles reduce={reduce} />}
       <Telescope reduce={reduce} />
+      <RegionSigns />
       <Mailbox reduce={reduce} />
       <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
@@ -343,14 +347,7 @@ function Plaza({ night, reduce }: { night: boolean; reduce: boolean }) {
       </group>
       {/* 가로등 */}
       {(
-        [
-          [-4.5, -1.5],
-          [4.5, -1.5],
-          [-4.5, -10.5],
-          [4.5, -10.5],
-          [-3, 14],
-          [3, 14],
-        ] as Vec2[]
+        [off(FOUNTAIN.pos, -4.5, 4.5), off(FOUNTAIN.pos, 4.5, 4.5), off(FOUNTAIN.pos, -4.5, -4.5), off(FOUNTAIN.pos, 4.5, -4.5), off(SPAWN, -3, 0.6), off(SPAWN, 3, 0.6)] as Vec2[]
       ).map(([x, z]) => (
         <group key={`${x}${z}`} position={[x, 0, z]}>
           <mesh castShadow position={[0, 1.2, 0]}>
@@ -753,14 +750,14 @@ function Flowers() {
     const rnd = seeded(23);
     const g: Vec2[] = [];
     const f: Vec2[] = [];
-    for (let i = 0; i < 2400 && (g.length < 640 || f.length < 40); i++) {
+    for (let i = 0; i < 6000 && (g.length < 1800 || f.length < 110); i++) {
       const a = rnd() * Math.PI * 2;
       const r = Math.sqrt(rnd()) * (ISLAND_R - 1.5);
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
       if (z > RIVER.z0 - 0.6 || blocked(x, z) || nearPath(x, z) || inReserved(x, z, 0.4)) continue;
-      if (rnd() < 0.06 && f.length < 40) f.push([x, z]);
-      else if (g.length < 640) g.push([x, z]);
+      if (rnd() < 0.06 && f.length < 110) f.push([x, z]);
+      else if (g.length < 1800) g.push([x, z]);
     }
     return { g, f };
   }, []);

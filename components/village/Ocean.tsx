@@ -106,7 +106,7 @@ export default function Ocean({ night, reduce }: { night: boolean; reduce: boole
   useFrame(({ clock }) => paintOcean(night, reduce ? 0 : clock.elapsedTime));
   return (
     <mesh material={m} position={[0, -0.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[220, 220, 90, 90]} />
+      <planeGeometry args={[480, 480, 120, 120]} />
     </mesh>
   );
 }

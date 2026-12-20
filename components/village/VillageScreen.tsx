@@ -21,6 +21,8 @@ import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
 import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, DREAM_STAND, findPath, isDreamOpen, PLACES, type Building, type Place } from "@/lib/village";
 import Basket from "./Basket";
+import RegionBanner from "./RegionBanner";
+import { ALL_REGIONS } from "@/lib/regions";
 import ErrandChip from "./ErrandChip";
 import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
@@ -265,6 +267,7 @@ export default function VillageScreen() {
       <TabBar />
       <StoryDialog />
       <QuestToastView />
+      <RegionBanner />
       <FairyWatcher />
       <TaleCelebrate />
       <Prologue />
@@ -316,6 +319,27 @@ const MAP_SPOTS: MapSpot[] = [
   },
 ];
 
+/** 지도 위: 가 본 지역 모음(아직 못 가 본 곳은 ❔) */
+function RegionsFound() {
+  const seen = useAppStore((s) => s.regionsSeen);
+  const n = ALL_REGIONS.filter((r) => seen.includes(r.id)).length;
+  const label = `가 본 곳 ${n}개, 모두 ${ALL_REGIONS.length}개`;
+  return (
+    <div className="mt-2 rounded-2xl bg-white/70 px-3 py-2" role="img" aria-label={label}>
+      <p className="font-display text-base text-emerald-700" aria-hidden>
+        🧭 가 본 곳 {n} / {ALL_REGIONS.length}
+      </p>
+      <p className="mt-1 flex flex-wrap gap-1 text-2xl" aria-hidden>
+        {ALL_REGIONS.map((r) => (
+          <span key={r.id} title={seen.includes(r.id) ? r.name : "아직 몰라"} className={seen.includes(r.id) ? "" : "opacity-40 grayscale"}>
+            {seen.includes(r.id) ? r.emoji : "❔"}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
 function MapSheet({ onClose }: { onClose: () => void }) {
   const [page, setPage] = useState(0);
   // 꿈 숲 놀이터는 무지개 다리가 놓인 뒤에만
@@ -337,6 +361,7 @@ function MapSheet({ onClose }: { onClose: () => void }) {
           <p className="font-display flex-1 text-xl text-slate-700">🗺️ {say}</p>
           <SpeakButton text={say} />
         </div>
+        <RegionsFound />
         <ul className="mt-3 grid grid-cols-3 gap-2">
           {shown.map((b) => (
             <li key={b.id}>
