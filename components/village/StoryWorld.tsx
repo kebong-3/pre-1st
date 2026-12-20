@@ -11,14 +11,14 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { CHARACTERS, type CastId } from "@/lib/cast";
+import { castLook, CHARACTERS, type CastId } from "@/lib/cast";
 import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import type { Emote } from "@/lib/emote";
 import { errandMet, errandOf, errandToday } from "@/lib/errand";
 import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
-import { blocked, BUILDING_BY_ID, doorOf, findPath, seeded, type Vec2 } from "@/lib/village";
+import { blocked, BUILDING_BY_ID, doorOf, findPath, KKOKKAL_SPOT, seeded, type Vec2 } from "@/lib/village";
 import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { emoteTexture } from "./PetEmote";
@@ -29,6 +29,7 @@ const NPC_IDS = Object.keys(CHARACTERS) as CastId[];
 
 /** 이웃이 설 자리: 건물 문 옆(막혀 있으면 조금씩 옮김) */
 export function npcSpot(id: CastId, building: string): Vec2 {
+  if (id === "kkokkal") return KKOKKAL_SPOT;
   const b = BUILDING_BY_ID.get(building);
   if (!b) return [0, 0];
   const d = doorOf(b);
@@ -106,6 +107,7 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
 
 function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: string; pos: Vec2; phase: number; focus: boolean; mark: Emote | null; reduce: boolean }) {
   const c = CHARACTERS[id];
+  const look = useMemo(() => castLook(id, localDateKey()), [id]);
   const tex = useMemo(() => labelTexture(c.name, focus ? "#FFF3BF" : "#FFFFFF"), [c.name, focus]);
   const g = useRef<THREE.Group>(null);
   const float = id === "ttaeng";
@@ -133,7 +135,7 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: stri
   return (
     <group position={[pos[0], 0, pos[1]]}>
       <group ref={g} position={[0, float ? 1.1 : 0, 0]} scale={float ? 1.05 : 1.45} onClick={onTap}>
-        <Pet3D species={c.species} color={c.color} stage={3} look={c.look} phase={phase} />
+        <Pet3D species={c.species} color={c.color} stage={3} look={look} phase={phase} />
         {/* 넓은 터치 영역 */}
         <mesh position={[0, 0.8, 0]} visible={false}>
           <cylinderGeometry args={[1, 1, 2, 8]} />

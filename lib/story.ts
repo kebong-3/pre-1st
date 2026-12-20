@@ -392,7 +392,7 @@ export function storyReturnFor(from?: string | null): string {
 /* ---------- 이웃이 서 있는 곳 ---------- */
 
 /** 이웃마다 평소 건물 */
-const NPC_HOME: Record<CastId, BuildingId> = { bori: "school", popo: "home", tori: "quest", nuri: "bus", nabi: "school", ttaeng: "school" };
+const NPC_HOME: Record<CastId, BuildingId> = { bori: "school", popo: "home", tori: "quest", nuri: "bus", nabi: "school", ttaeng: "school", kkokkal: "home" };
 /** 같은 건물 앞에서 겹치지 않게(문 기준 x, z) */
 export const NPC_OFFSET: Record<CastId, [number, number]> = {
   bori: [-2.6, 0.2],
@@ -401,6 +401,8 @@ export const NPC_OFFSET: Record<CastId, [number, number]> = {
   nuri: [-3.4, 0.9],
   nabi: [-4.2, -0.6],
   ttaeng: [1.6, -1.2],
+  /** 꼬깔이는 집 문이 아니라 광장 전나무 옆에 선다(npcSpot) */
+  kkokkal: [0, 0],
 };
 
 /** 지금 이야기에서 이웃이 서 있을 건물(null이면 아직 안 나옴) */

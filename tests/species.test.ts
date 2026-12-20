@@ -53,13 +53,13 @@ describe("이전 저장값 호환", () => {
 });
 
 describe("몸 색", () => {
-  it("색 6가지, 처음 3색은 바로, 나머지는 조건", () => {
-    expect(PetColorSchema.options).toHaveLength(6);
-    expect(COLOR_ORDER).toHaveLength(6);
+  it("색 7가지, 처음 3색은 바로, 나머지는 조건", () => {
+    expect(PetColorSchema.options).toHaveLength(7);
+    expect(COLOR_ORDER).toHaveLength(7);
     for (const c of COLOR_ORDER) expect(PALETTES[c]).toBeDefined();
     for (const c of STARTER_COLORS) expect(meetsNeed(COLOR_NEED[c], zero)).toBe(true);
     const locked = COLOR_ORDER.filter((c) => !meetsNeed(COLOR_NEED[c], zero));
-    expect(locked).toEqual(["sky", "lemon", "cocoa"]);
+    expect(locked).toEqual(["sky", "lemon", "cocoa", "snow"]);
     for (const c of locked) expect(needText(COLOR_NEED[c], "토순이")).toMatch(/받을 수 있어\.$/);
   });
 });

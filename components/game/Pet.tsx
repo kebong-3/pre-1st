@@ -280,7 +280,7 @@ export default function Pet({
             {hasHat && <HatLayer look={look} stage={stage} paint={paint} goldFill={fill("hat")} />}
 
             {/* 새싹 */}
-            {stage >= 2 && <Sprout y={sproutBase(look, stage)} paint={paint} leaf={fill("leaf")} />}
+            {stage >= 2 && !(hasHat && look?.hat?.shape === "party") && <Sprout y={sproutBase(look, stage)} paint={paint} leaf={fill("leaf")} />}
 
             {/* 잠: Zz */}
             {!silhouette && mood === "sleeping" && (

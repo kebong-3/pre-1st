@@ -1,3 +1,4 @@
+import { kkokkalXmasLine, xmasPhase } from "./christmas";
 import type { PetLook } from "./decor";
 import type { PetColor } from "./pet";
 import type { Species } from "./species";
@@ -6,7 +7,7 @@ import type { Species } from "./species";
  * 이야기 등장인물(모두 이 앱만의 캐릭터, docs/STORY-BIBLE.md).
  * 새 그림 없이 2D·3D 펫 그림(동물 7종·색 6가지·꾸미기)으로 그린다.
  */
-export type CastId = "bori" | "popo" | "tori" | "nuri" | "nabi" | "ttaeng";
+export type CastId = "bori" | "popo" | "tori" | "nuri" | "nabi" | "ttaeng" | "kkokkal";
 
 export type Character = {
   id: CastId;
@@ -75,7 +76,30 @@ export const CHARACTERS: Record<CastId, Character> = {
     role: "새싹 종의 요정",
     idle: ["땡! 같이 가자.", "보고 싶었어! 마을은 그대로야.", "잎이 돋을 때마다 힘이 나!"],
   },
+  kkokkal: {
+    id: "kkokkal",
+    name: "꼬깔이",
+    species: "cat",
+    color: "snow",
+    look: { hat: { shape: "party", top: "#FF8FB1", rim: "#FFD43B" }, neck: "scarf" },
+    role: "모자를 바꿔 쓰는 고양이(나비 언니 동생)",
+    idle: ["포항항! 오늘은 무슨 모자를 쓸까?", "깜짝이야! 아, 너구나. 반가워!", "좋은 일 있으면 말해 줘. 같이 축하 파티 하자!", "나도 봄에 1학년이 돼. 우리 같이 준비하자!"],
+  },
 };
+
+/** 그날의 차림: 꼬깔이는 12월에 루돌프 머리띠를 쓴다 */
+export function castLook(id: CastId, dateKey: string): PetLook {
+  const c = CHARACTERS[id];
+  if (id === "kkokkal" && xmasPhase(dateKey) !== "none") return { ...c.look, hat: { shape: "antlers" } };
+  return c.look;
+}
+
+/** 이야기 밖에서 톡 했을 때 하는 말 목록(12월엔 꼬깔이가 크리스마스 이야기를 먼저) */
+export function idleOf(id: CastId, dateKey: string): string[] {
+  const c = CHARACTERS[id];
+  const x = id === "kkokkal" ? kkokkalXmasLine(dateKey) : null;
+  return x ? [x, ...c.idle] : c.idle;
+}
 
 /** 생활 놀이에서 이끌어 주는 선생님 */
 export const CAST = { teacher: CHARACTERS.bori };

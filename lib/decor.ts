@@ -12,7 +12,7 @@ export type DecorPart = "hat" | "glasses" | "neck" | "bag" | "sticker" | "bg";
 
 export type Need = { stage?: Stage; books?: number; radio?: number; days?: number; schoolBadges?: number; stars?: number; checkins?: number };
 
-export type HatShape = "cap" | "beanie" | "flower" | "ribbon" | "straw" | "crown";
+export type HatShape = "cap" | "beanie" | "flower" | "ribbon" | "straw" | "crown" | "party" | "antlers";
 export type HatLook = { shape?: HatShape; top?: string; rim?: string };
 export type BagKind = "dots" | "stripes" | "stars" | "hearts" | "rainbow";
 export type GlassesKind = "round" | "star" | "heart";
@@ -44,6 +44,8 @@ export const DECOR: DecorItem[] = [
   { id: "hat-flower", part: "hat", label: "꽃 화관", icon: "🌼", need: { books: 2 }, hat: { shape: "flower" } },
   { id: "hat-straw", part: "hat", label: "밀짚모자", icon: "👒", need: { days: 2 }, hat: { shape: "straw", rim: "#FF6B6B" } },
   { id: "hat-crown", part: "hat", label: "반짝 왕관", icon: "👑", need: { stage: 4 }, hat: { shape: "crown" } },
+  { id: "hat-party", part: "hat", label: "꼬깔모자", icon: "🎉", need: { checkins: 2 }, hat: { shape: "party", top: "#FF8FB1", rim: "#FFD43B" } },
+  { id: "hat-antlers", part: "hat", label: "루돌프 머리띠", icon: "🦌", need: { stars: 15 }, hat: { shape: "antlers" } },
   // 안경
   { id: "gl-round", part: "glasses", label: "동그란 안경", icon: "👓", need: { stars: 3 }, glasses: "round" },
   { id: "gl-star", part: "glasses", label: "별 안경", icon: "🌟", need: { radio: 2 }, glasses: "star" },
@@ -84,8 +86,9 @@ export const COLOR_NEED: Record<PetColor, Need> = {
   sky: { stars: 5 },
   lemon: { checkins: 3 },
   cocoa: { stage: 3 },
+  snow: { books: 3 },
 };
-export const COLOR_ORDER: PetColor[] = ["peach", "mint", "lavender", "sky", "lemon", "cocoa"];
+export const COLOR_ORDER: PetColor[] = ["peach", "mint", "lavender", "sky", "lemon", "cocoa", "snow"];
 export const PARTS: { part: DecorPart; label: string; emoji: string }[] = [
   { part: "hat", label: "모자", emoji: "🧢" },
   { part: "glasses", label: "안경", emoji: "👓" },

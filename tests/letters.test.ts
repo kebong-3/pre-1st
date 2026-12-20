@@ -33,7 +33,7 @@ describe("이웃 편지함", () => {
     }
   });
 
-  it("이웃 여섯 모두 편지를 두 통 이상 보낸다", () => {
+  it("이웃 모두 편지를 두 통 이상 보낸다", () => {
     for (const id of NEIGHBORS) expect(LETTERS.filter((l) => l.from === id).length, id).toBeGreaterThanOrEqual(2);
   });
 

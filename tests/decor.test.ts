@@ -9,9 +9,9 @@ const st = () => useAppStore.getState();
 beforeEach(() => st().resetAll());
 
 describe("꾸미기 구성", () => {
-  it("모자 8·안경 3·목 3·가방 5·이름표 8·배경 4, id 겹침 없음", () => {
+  it("모자 10·안경 3·목 3·가방 5·이름표 8·배경 4, id 겹침 없음", () => {
     const count = (p: string) => DECOR.filter((d) => d.part === p).length;
-    expect([count("hat"), count("glasses"), count("neck"), count("bag"), count("sticker"), count("bg")]).toEqual([8, 3, 3, 5, 8, 4]);
+    expect([count("hat"), count("glasses"), count("neck"), count("bag"), count("sticker"), count("bg")]).toEqual([10, 3, 3, 5, 8, 4]);
     expect(new Set(DECOR.map((d) => d.id)).size).toBe(DECOR.length);
   });
   it("칸마다 그 칸의 모양 값이 있다", () => {

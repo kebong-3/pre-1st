@@ -23,6 +23,7 @@ export const FAVORITE: Record<CastId, Fruit> = {
   nuri: "apple",
   nabi: "peach",
   ttaeng: "orange",
+  kkokkal: "apple",
 };
 
 export const PLOTS = 6;

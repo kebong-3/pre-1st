@@ -9,7 +9,7 @@ import { FAVORITE, type GardenState } from "./garden";
 import { LETTER_BY_ID } from "./letters";
 import { NATURE_BY_ID } from "./nature";
 
-export const NEIGHBORS: CastId[] = ["bori", "popo", "tori", "nuri", "nabi", "ttaeng"];
+export const NEIGHBORS: CastId[] = ["bori", "popo", "tori", "nuri", "nabi", "ttaeng", "kkokkal"];
 
 export type NeighborCard = { id: CastId; name: string; gifts: number; favorite: string | null; favoriteName: string | null };
 

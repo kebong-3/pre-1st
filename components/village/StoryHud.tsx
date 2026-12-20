@@ -7,7 +7,7 @@ import Pet from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
-import { CHARACTERS } from "@/lib/cast";
+import { castLook, CHARACTERS } from "@/lib/cast";
 import { LIFE_BY_ID } from "@/lib/life";
 import { errandOf, thanksLines } from "@/lib/errand";
 import { canGift, giftButton, giftLines, pickGift } from "@/lib/garden";
@@ -147,7 +147,7 @@ function Speaker({ who }: { who: Line["who"] }) {
     return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={80} mood="cheer" /> : null;
   }
   const c = CHARACTERS[who];
-  return <Pet color={c.color} species={c.species} stage={3} look={c.look} size={80} mood="happy" />;
+  return <Pet color={c.color} species={c.species} stage={3} look={castLook(who, localDateKey())} size={80} mood="happy" />;
 }
 
 /* ---------------- 지금 할 일 ---------------- */

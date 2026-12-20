@@ -300,6 +300,12 @@ export const MAILBOX_STAND: Vec2 = [2.8, 11.5];
 export const NEWSBOARD: Vec2 = [3.6, -1.4];
 export const NEWSBOARD_STAND: Vec2 = [3.2, 0.2];
 
+/** 광장 전나무(12월엔 크리스마스 트리, 분수 남서쪽). 펫은 앞(남쪽)에 선다 */
+export const XMAS_TREE: Vec2 = [-4, 1.5];
+export const XMAS_STAND: Vec2 = [-4, 3.2];
+/** 꼬깔이가 서 있는 자리(전나무 왼쪽 앞: 집에 가리지 않게) */
+export const KKOKKAL_SPOT: Vec2 = [-6.1, 2.6];
+
 /** 풍경·꽃을 놓지 않는 놀이 자리 */
 export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: [11.8, -19.2], r: 4.2 },
@@ -310,6 +316,7 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: TELESCOPE, r: 1.6 },
   { pos: MAILBOX, r: 1.2 },
   { pos: NEWSBOARD, r: 1.4 },
+  { pos: XMAS_TREE, r: 1.8 },
 ];
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
@@ -381,6 +388,7 @@ function makeScenery(): Obstacle[] {
     play("telescope", TELESCOPE, 0.5),
     play("mailbox", MAILBOX, 0.35),
     play("newsboard", NEWSBOARD, 0.6),
+    play("xmas-tree", XMAS_TREE, 1.1),
   ];
   const add = (kind: ObstacleKind, p: Vec2, r: number, rot = 0, scale = 1) => {
     if (freeFor(p, r, out)) out.push({ id: `${kind}-${out.length}`, kind, pos: p, r, rot, scale });

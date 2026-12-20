@@ -48,6 +48,30 @@ export function HatLayer({ look, stage, paint, goldFill }: { look?: PetLook; sta
           ))}
         </g>
       );
+    case "party": {
+      // 꼬깔모자: 고깔 + 줄무늬 두 줄 + 방울
+      const band = (f0: number, f1: number) => `M${96 + 30 * f0} ${92 - 64 * f0} L${144 - 18 * f0} ${92 - 64 * f0} L${144 - 18 * f1} ${92 - 64 * f1} L${96 + 30 * f1} ${92 - 64 * f1}Z`;
+      return (
+        <g>
+          <path d="M96 92 L126 28 L144 92 Q120 98 96 92Z" fill={flat(top ?? "#FF8FB1")} strokeLinejoin="round" />
+          <path d={band(0.22, 0.36)} fill={flat(rim)} />
+          <path d={band(0.55, 0.68)} fill={flat(rim)} />
+          <circle cx="126" cy="26" r="9" fill={flat("#ffffff")} stroke={sil ? "none" : "#E9E2F2"} strokeWidth="1.5" />
+          {!sil && <path d="M106 80 L118 52" stroke="#fff" strokeOpacity="0.5" strokeWidth="3" strokeLinecap="round" />}
+        </g>
+      );
+    }
+    case "antlers":
+      return (
+        <g>
+          <g stroke={flat("#A0703C")} strokeWidth="7" strokeLinecap="round" fill="none">
+            <path d="M88 84 L76 46 M80 58 L64 50 M78 50 L88 36" />
+            <path d="M152 84 L164 46 M160 58 L176 50 M162 50 L152 36" />
+          </g>
+          <path d="M70 94 Q120 70 170 94" stroke={flat("#E8505B")} strokeWidth="7" fill="none" strokeLinecap="round" />
+          {!sil && <circle cx="150" cy="82" r="6" fill="#FFC93C" stroke="#E09B00" strokeWidth="1.5" />}
+        </g>
+      );
     case "ribbon":
       return (
         <g transform="translate(150 86) rotate(14)">

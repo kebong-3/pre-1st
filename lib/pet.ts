@@ -3,7 +3,7 @@ import { DEFAULT_SPECIES, SpeciesSchema } from "./species";
 
 /* ---------- 펫 색 ---------- */
 
-export const PetColorSchema = z.enum(["peach", "mint", "lavender", "sky", "lemon", "cocoa"]);
+export const PetColorSchema = z.enum(["peach", "mint", "lavender", "sky", "lemon", "cocoa", "snow"]);
 export type PetColor = z.infer<typeof PetColorSchema>;
 
 export type Palette = {
@@ -24,6 +24,7 @@ export const PALETTES: Record<PetColor, Palette> = {
   sky: { light: "#E3F3FF", base: "#9CCFFF", dark: "#5BA7F0", belly: "#F3FAFF", cheek: "#FF9EB5", ear: "#FFD3E0", eggSpot: "#6FB6F5", label: "하늘" },
   lemon: { light: "#FFF9D6", base: "#FFE27A", dark: "#EDB92E", belly: "#FFFDF0", cheek: "#FF9E8F", ear: "#FFD0C4", eggSpot: "#F5C842", label: "레몬" },
   cocoa: { light: "#F3E2D3", base: "#D2A78A", dark: "#A57658", belly: "#FBF3EC", cheek: "#FF9E9E", ear: "#F5C8B8", eggSpot: "#B88566", label: "코코아" },
+  snow: { light: "#FFFFFF", base: "#FFF8EF", dark: "#E2D6CB", belly: "#FFFFFF", cheek: "#FF9EB5", ear: "#FFC9D6", eggSpot: "#E6DDF0", label: "눈송이" },
 };
 
 /** 처음 고를 수 있는 알 색(나머지는 꾸미기에서 얻는다) */

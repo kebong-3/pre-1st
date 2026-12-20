@@ -276,7 +276,7 @@ export default function Pet3D({ species, color, stage, look, isMoving, joy, phas
         {hasHat && <Hat3D hat={hat} stage={stage} y={headTop - 0.14} />}
 
         {/* 새싹 */}
-        {stage >= 2 && (
+        {stage >= 2 && !(hasHat && hat.shape === "party") && (
           <group position={[0, covers ? headTop + (hat.shape === "straw" ? 0.3 : 0.32) : headTop - 0.02, 0]}>
             <mesh position={[0, 0.1, 0]}>
               <cylinderGeometry args={[0.02, 0.025, 0.2, 6]} />
@@ -497,6 +497,62 @@ function Hat3D({ hat, stage, y }: { hat: NonNullable<PetLook["hat"]>; stage: Sta
           <mesh position={[0, 0, 0.32]}>
             <sphereGeometry args={[0.05, 10, 8]} />
             <Toon color="#FF6B8B" />
+          </mesh>
+        </group>
+      );
+    case "party": {
+      // 꼬깔모자: 줄무늬 고깔 + 꼭대기 하얀 방울(살짝 기울임)
+      const rim = hat.rim ?? "#FFD43B";
+      return (
+        <group position={[0.04, y + 0.12, 0]} rotation={[0, 0, -0.14]}>
+          <mesh castShadow position={[0, 0.3, 0]}>
+            <coneGeometry args={[0.25, 0.62, 20]} />
+            <Toon color={top ?? "#FF8FB1"} />
+          </mesh>
+          {[0.12, 0.32].map((h) => {
+            const r = 0.25 * (1 - h / 0.62) + 0.012;
+            return (
+              <mesh key={h} position={[0, h, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[r, 0.035, 6, 22]} />
+                <Toon color={rim} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 0.64, 0]}>
+            <sphereGeometry args={[0.1, 12, 10]} />
+            <Toon color="#ffffff" />
+          </mesh>
+        </group>
+      );
+    }
+    case "antlers":
+      // 루돌프 머리띠: 빨간 띠 + 갈색 뿔 두 개 + 작은 방울
+      return (
+        <group position={[0, y + 0.06, 0]}>
+          {/* 띠는 머리(몸통 구) 둘레를 따라 넘어간다 */}
+          <mesh position={[0, -0.44, 0]}>
+            <torusGeometry args={[0.56, 0.035, 6, 24, Math.PI]} />
+            <Toon color="#E8505B" />
+          </mesh>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[s * 0.3, 0.02, 0]} rotation={[0, 0, s * -0.35]}>
+              <mesh position={[0, 0.16, 0]}>
+                <cylinderGeometry args={[0.035, 0.05, 0.34, 8]} />
+                <Toon color="#A0703C" />
+              </mesh>
+              <mesh position={[s * 0.08, 0.2, 0]} rotation={[0, 0, s * -0.9]}>
+                <cylinderGeometry args={[0.028, 0.035, 0.18, 8]} />
+                <Toon color="#A0703C" />
+              </mesh>
+              <mesh position={[0, 0.34, 0]}>
+                <sphereGeometry args={[0.045, 8, 6]} />
+                <Toon color="#A0703C" />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0.4, -0.1, 0.1]}>
+            <sphereGeometry args={[0.06, 10, 8]} />
+            <Toon color={GOLD} />
           </mesh>
         </group>
       );

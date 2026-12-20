@@ -131,6 +131,24 @@ export const LETTERS: Letter[] = [
     others: ["텃밭", "물"],
     ask: "해바라기는 얼마나 크게 자랄까?",
   },
+  {
+    id: "kkokkal-1",
+    from: "kkokkal",
+    text: "포항항! 나 꼬깔이야. 오늘은 꼬깔모자를 쓰고 왔어. 광장 트리 옆에서 같이 놀자!",
+    word: "모자",
+    emoji: "🎉",
+    others: ["트리", "광장"],
+    ask: "너는 어떤 모자를 써 보고 싶어?",
+  },
+  {
+    id: "kkokkal-2",
+    from: "kkokkal",
+    text: "나도 봄에 1학년이 돼. 가끔 떨리지만 너랑 같이라서 괜찮아. 우리 손 잡고 학교 가자!",
+    word: "학교",
+    emoji: "🏫",
+    others: ["봄", "손"],
+    ask: "학교에 가면 제일 먼저 뭘 해 보고 싶어?",
+  },
 ];
 
 export const LETTER_BY_ID = new Map(LETTERS.map((l) => [l.id, l]));

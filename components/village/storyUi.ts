@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { CastId } from "@/lib/cast";
-import { CHARACTERS } from "@/lib/cast";
+import { idleOf } from "@/lib/cast";
 import { askLines, doneLine, errandMet, errandOf, errandToday, thanksLines } from "@/lib/errand";
 import { localDateKey } from "@/lib/pet";
 import { metPopo, storyPos, type Line } from "@/lib/story";
@@ -49,8 +49,8 @@ export const useStoryUi = create<StoryUi>((set) => ({
         return;
       }
     }
-    const c = CHARACTERS[id];
-    const line = e.who === id ? doneLine(e) : c.idle[idleTurn++ % c.idle.length];
+    const idle = idleOf(id, today);
+    const line = e.who === id ? doneLine(e) : idle[idleTurn++ % idle.length];
     const lines: Line[] = [{ who: id, text: line }];
     if (s && id !== "popo") lines.push({ who: "ttaeng", text: `지금 할 일: ${s.hint}` });
     set({ talk: { lines, gift: id } });
