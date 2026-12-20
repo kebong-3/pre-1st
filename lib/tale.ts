@@ -14,17 +14,22 @@ import type { CastId } from "./cast";
 import type { Vec2 } from "./village";
 
 export type TaleLine = { who: CastId | "pet"; text: string };
+/** 장면에만 나오는 손님(마을에는 없다): 몽글이 = 입학 전날 밤의 걱정 구름 */
+export type TaleGuest = "mongle";
+export type SceneWho = CastId | "pet" | TaleGuest;
+export const isGuest = (w: SceneWho): w is TaleGuest => w === "mongle";
 
 export type TaleOption = { emoji: string; label: string; ok: boolean; reply: string };
 
 export type TaleBeat =
-  | ({ kind: "line" } & TaleLine)
+  /** calm: 몽글이가 얼마나 마음이 놓였는지(0 회색 먹구름 → 3 하얀 솜구름) */
+  | { kind: "line"; who: SceneWho; text: string; calm?: number }
   /** content/minigames.json 의 id(area "life": 퀘스트 판에는 안 섞인다) */
   | { kind: "mini"; id: string }
   /** 고르기(3개까지). ok가 아닌 걸 고르면 reply를 들려주고 다시 고른다 */
-  | { kind: "choose"; who: CastId | "pet"; prompt: string; options: TaleOption[] };
+  | { kind: "choose"; who: SceneWho; prompt: string; options: TaleOption[]; calm?: number };
 
-export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "letter";
+export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "kit" | "letter";
 
 export type TaleStep =
   | { kind: "talk"; npc: CastId; hint: string; lines: TaleLine[] }
@@ -33,8 +38,9 @@ export type TaleStep =
       hint: string;
       item: { emoji: string; name: string; model: TaleItemModel };
       spots: Vec2[];
-      /** 하나씩 찾을 때마다(차례대로) */
+      /** 하나씩 찾을 때마다(차례대로). perSpot이면 그 자리 물건의 말 */
       found: string[];
+      perSpot?: boolean;
       /** 다 모았을 때 */
       done: TaleLine[];
     }
@@ -622,6 +628,96 @@ export const TALE: TaleChapter[] = [
     change: "꿈 숲 나무집 꼭대기에서 빨간 실이 하늘까지 이어졌어! 밤마다 매듭이 하나씩 풀린대.",
     parentTip: "입학까지 남은 날을 달력에 표시하며 하루에 한 가지씩 학교 준비 놀이를 해 보세요. 기다림을 걱정보다 설렘으로 느끼게 도와줘요. 고마운 이웃이나 친구에게 마음을 전해 보는 것도 좋아요.",
   },
+  {
+    id: "t8",
+    part: 3,
+    no: 2,
+    title: "내일 준비, 오늘 밤에",
+    emoji: "🌙",
+    steps: [
+      {
+        kind: "talk",
+        npc: "bori",
+        hint: "보리 선생님이 입학식 준비를 알려 주신대",
+        lines: [
+          { who: "bori", text: "곧 입학식이에요! 전날 밤에 미리 준비해 두면, 아침이 아주 편해져요." },
+          { who: "bori", text: "실내화 주머니, 이름표, 필통. 이 세 가지를 마을에서 찾아서 가방 옆에 모아 볼까요?" },
+          { who: "kkokkal", text: "포항항! 준비물 찾기 대작전이다!" },
+        ],
+      },
+      {
+        kind: "fetch",
+        hint: "입학 준비물 3개 찾기",
+        item: { emoji: "🎒", name: "준비물", model: "kit" },
+        spots: [
+          [-9.2, -1.9],
+          [13.2, 9.4],
+          [10.4, -11.6],
+        ],
+        perSpot: true,
+        found: ["실내화 주머니 찾았다! 학교에서 신을 실내화가 쏙 들어 있어.", "이름표다! 가슴에 달면 선생님과 친구들이 금방 알아볼 거야.", "필통 찾았다! 연필 세 자루, 지우개 하나면 충분해."],
+        done: [
+          { who: "pet", text: "준비물을 다 모았어! 가방 옆에 나란히 놓아 두자." },
+          { who: "ttaeng", text: "땡! 어느새 밤이 됐어. 입학식 전날 밤 이야기 속으로 들어가 보자." },
+        ],
+      },
+      {
+        kind: "scene",
+        hint: "입학식 전날 밤, 잠자리 준비",
+        beats: [
+          { kind: "line", who: "ttaeng", text: "(창밖에 별이 총총) 오늘은 입학식 전날 밤! 준비물도 다 모았으니, 잠자리 준비를 해 볼까?" },
+          { kind: "mini", id: "mg-tale-bedtime" },
+          { kind: "line", who: "pet", text: "(창문이 똑똑) 어? 창밖에 작은 회색 구름이 동동 떠 있어." },
+          { kind: "line", who: "mongle", calm: 0, text: "흑… 나는 몽글이야. 내일 학교 갈 생각을 하니까 걱정이 몽글몽글 생겨서 나왔어." },
+          { kind: "line", who: "mongle", calm: 0, text: "내 걱정, 들어 줄래?" },
+          {
+            kind: "choose",
+            who: "mongle",
+            calm: 0,
+            prompt: "걱정 하나: '친구가 한 명도 없으면 어떡해?' 뭐라고 말해 줄까?",
+            options: [
+              { emoji: "👋", label: "'안녕! 같이 놀래?' 먼저 말해 보기", ok: true, reply: "맞아! 옆자리 친구도 똑같이 떨리고 있을 거야. 먼저 인사하면 금방 친해져." },
+              { emoji: "🙅", label: "친구 없이 혼자 있기", ok: false, reply: "혼자 있고 싶을 때도 있지. 그래도 인사 한마디면 친구가 생길 수 있어. 다시 골라 볼까?" },
+              { emoji: "😭", label: "울면서 집에 가기", ok: false, reply: "울고 싶을 만큼 떨릴 수 있어. 그럴 땐 선생님께 말하면 도와주셔. 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "mongle", calm: 1, text: "(몽글이가 조금 하얘졌다) 먼저 인사하기… 나도 해 볼 수 있을 것 같아." },
+          {
+            kind: "choose",
+            who: "mongle",
+            calm: 1,
+            prompt: "걱정 둘: '수업 중에 화장실이 급하면 어떡해?'",
+            options: [
+              { emoji: "🙋", label: "손 들고 '화장실 다녀와도 돼요?' 묻기", ok: true, reply: "딩동댕! 선생님은 언제든 보내 주셔. 참지 않아도 돼." },
+              { emoji: "🤐", label: "끝날 때까지 꾹 참기", ok: false, reply: "꾹 참으면 배가 아플 수 있어. 말해도 괜찮아! 다시 골라 볼까?" },
+              { emoji: "🏃", label: "말없이 교실 밖으로 나가기", ok: false, reply: "말없이 나가면 선생님이 걱정하셔. 먼저 말씀드려 보자. 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "mongle", calm: 2, text: "(몽글이가 더 하얗고 작아졌다) 말하면 되는구나. 마음이 가벼워졌어." },
+          {
+            kind: "choose",
+            who: "mongle",
+            calm: 2,
+            prompt: "걱정 셋: '학교에서 엄마 아빠가 보고 싶으면 어떡해?'",
+            options: [
+              { emoji: "🤗", label: "'끝나면 만나!' 생각하며 숨 크게 쉬기", ok: true, reply: "맞아. 학교가 끝나면 꼭 다시 만나. 숨을 크게 후~ 쉬면 마음이 차분해져." },
+              { emoji: "😢", label: "하루 종일 울기", ok: false, reply: "보고 싶은 마음은 당연해. 그럴 땐 선생님께 말해도 돼. 다시 골라 볼까?" },
+              { emoji: "🚪", label: "몰래 집에 가기", ok: false, reply: "몰래 가면 모두 걱정해. 끝날 때까지 기다리면 꼭 만나! 다시 골라 볼까?" },
+            ],
+          },
+          { kind: "line", who: "mongle", calm: 3, text: "(하얀 솜구름이 되었다) 고마워! 걱정을 말하니까 이렇게 작고 하얘졌어!" },
+          { kind: "line", who: "kkokkal", text: "(이불 속에서 빼꼼) 저기… 사실 나도 떨려. 포항항이 아니라 콩닥콩닥." },
+          { kind: "line", who: "pet", text: "나도 떨려! 우리 둘 다 떨리네. 그럼 내일 같이 가자!" },
+          { kind: "line", who: "kkokkal", text: "같이 떨리니까 하나도 안 무섭다! 잠이 안 오면 양을 세어 볼까?" },
+          { kind: "mini", id: "mg-tale-sheep" },
+          { kind: "line", who: "ttaeng", text: "땡! 떨리는 건 설레는 거래. 이제 푹 자자. 내일 아침, 빨간 실의 마지막 매듭이 풀릴 거야." },
+        ],
+      },
+    ],
+    stamp: { icon: "🌙", label: "든든한 밤 도장" },
+    change: "몽글이가 하얀 솜구름이 되어 꿈 숲 하늘에 동동 떠 있어. 이제 마지막 매듭만 남았대!",
+    parentTip: "입학 전날엔 가방과 옷을 아이와 함께 미리 챙기고 평소보다 조금 일찍 재워 주세요. 아이가 걱정을 말하면 '그럴 수 있어'로 먼저 받아 주고, 먼저 인사하기·손 들고 화장실 말하기처럼 구체적인 방법을 같이 연습하면 든든해져요.",
+  },
 ];
 
 export const TALE_BY_ID = new Map(TALE.map((c) => [c.id, c]));
@@ -665,10 +761,10 @@ export function taleBeats(c: TaleChapter): TaleBeat[] {
 
 /** 대화 조각에 나오는 등장인물 */
 export function taleCast(c: TaleChapter): CastId[] {
-  const lines: TaleLine[] = c.steps.flatMap((s) =>
-    s.kind === "scene" ? s.beats.flatMap((b) => (b.kind === "line" ? [b] : [])) : s.kind === "talk" ? s.lines : s.kind === "deliver" ? [...s.done, ...s.npcs.map((who, i) => ({ who, text: s.thanks[i] }))] : s.done,
+  const lines = c.steps.flatMap<{ who: SceneWho }>((s) =>
+    s.kind === "scene" ? s.beats.flatMap((b) => (b.kind === "line" ? [b] : [])) : s.kind === "talk" ? s.lines : s.kind === "deliver" ? [...s.done, ...s.npcs.map((who) => ({ who }))] : s.done,
   );
-  return [...new Set(lines.flatMap((l) => (l.who === "pet" ? [] : [l.who])))];
+  return [...new Set(lines.flatMap((l) => (l.who === "pet" || isGuest(l.who) ? [] : [l.who])))];
 }
 
 /** 퀘스트 안내 줄(모으기는 몇 개 찾았는지까지) */

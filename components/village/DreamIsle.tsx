@@ -63,6 +63,7 @@ export default function DreamIsle({ night, reduce }: { night: boolean; reduce: b
       <Sandbox open={open} />
       {open && <Bunting reduce={reduce} />}
       <SkyThread reduce={reduce} />
+      <MongleCloud reduce={reduce} />
       {night && <IsleLights />}
     </group>
   );
@@ -629,6 +630,51 @@ function SkyThread({ reduce }: { reduce: boolean }) {
           <Glow key={i} position={p} color="#FF8A8A" size={1.6} />
         ))}
       </group>
+    </group>
+  );
+}
+
+const MONGLE_Y = 4.8;
+
+/** 3부 2장을 마치면: 하얀 솜구름이 된 몽글이가 나무집 위에 둥실(걱정을 들어 준 기억) */
+function MongleCloud({ reduce }: { reduce: boolean }) {
+  const done = useAppStore((s) => s.taleDone.includes("t8"));
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!g.current || reduce) return;
+    const t = clock.elapsedTime;
+    g.current.position.y = MONGLE_Y + Math.sin(t * 0.9) * 0.35;
+    g.current.rotation.y = Math.sin(t * 0.3) * 0.3;
+  });
+  if (!done) return null;
+  const [x, z] = DREAM_PLAY.tree;
+  return (
+    <group ref={g} position={[x - 2, MONGLE_Y, z + 1.4]} scale={0.8}>
+      {(
+        [
+          [0, 0, 0, 0.9],
+          [-0.8, -0.2, 0.1, 0.65],
+          [0.8, -0.15, 0, 0.7],
+          [0, -0.35, 0.35, 0.7],
+        ] as const
+      ).map(([px, py, pz, r], i) => (
+        <mesh key={i} position={[px, py, pz]}>
+          <sphereGeometry args={[r, 16, 12]} />
+          <Toon color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.5} />
+        </mesh>
+      ))}
+      {[-0.3, 0.3].map((ex) => (
+        <mesh key={ex} position={[ex, 0.05, 0.86]} scale={[1, 0.55, 0.5]}>
+          <sphereGeometry args={[0.08, 8, 6]} />
+          <meshBasicMaterial color="#3B2F5C" />
+        </mesh>
+      ))}
+      {[-0.55, 0.55].map((ex) => (
+        <mesh key={ex} position={[ex, -0.15, 0.8]}>
+          <sphereGeometry args={[0.1, 8, 6]} />
+          <meshBasicMaterial color="#FFB3C7" />
+        </mesh>
+      ))}
     </group>
   );
 }

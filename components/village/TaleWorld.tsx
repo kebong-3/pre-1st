@@ -97,7 +97,7 @@ function pickItem(key: string, i: number, spot: Vec2) {
     playSfx("sparkle");
     player.ry = Math.atan2(spot[0] - player.pos[0], spot[1] - player.pos[1]);
     const total = s.spots.length;
-    const line = { who: "pet" as const, text: `${s.found[Math.min(n - 1, s.found.length - 1)]} (${n}/${total})` };
+    const line = { who: "pet" as const, text: `${s.found[Math.min(s.perSpot ? i : n - 1, s.found.length - 1)]} (${n}/${total})` };
     setTimeout(() => {
       if (n < total) useStoryUi.getState().open({ lines: [line] });
       else useStoryUi.getState().open({ lines: [line, ...s.done], key: taleKey(tp), go: sceneAfter(tp) ? { href: `/tale/${tp.chapter.id}`, label: "🎬 이야기 보러 가기" } : undefined });
@@ -186,7 +186,7 @@ function TaleItem({ id, model, pos, found, reduce, onTap, phase, variant }: { id
       <group ref={glow}>
         <Glow position={[0, 0.6, 0]} color="#FFE066" size={1.9} opacity={0.75} />
       </group>
-      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : model === "yarn" ? <Yarn /> : <Tuft />}</group>
+      <group ref={g}>{model === "bowl" ? <Bowl /> : model === "rice" ? <RiceSack /> : model === "herb" ? <HoneyJar /> : model === "crayon" ? <Crayon color={CRAYON_COLORS[variant % CRAYON_COLORS.length]} /> : model === "yarn" ? <Yarn /> : model === "kit" ? <Kit variant={variant} /> : <Tuft />}</group>
       {!found && <SparkleRing reduce={reduce} />}
     </group>
   );
@@ -280,6 +280,61 @@ function Yarn() {
       <mesh position={[0.28, -0.12, 0.1]} rotation={[0, 0, 1.2]}>
         <capsuleGeometry args={[0.02, 0.3, 4, 6]} />
         <Toon color="#E03131" />
+      </mesh>
+    </group>
+  );
+}
+
+/** 입학 준비물: 0 실내화 주머니(파란 복주머니) · 1 빈 이름표(노랑) · 2 필통(분홍 + 연필) */
+function Kit({ variant }: { variant: number }) {
+  const v = variant % 3;
+  if (v === 0)
+    return (
+      <group position={[0, 0.2, 0]}>
+        <mesh castShadow>
+          <sphereGeometry args={[0.26, 16, 12]} />
+          <Toon color="#4DABF7" />
+        </mesh>
+        <mesh position={[0, 0.24, 0]}>
+          <cylinderGeometry args={[0.08, 0.16, 0.16, 12]} />
+          <Toon color="#4DABF7" />
+        </mesh>
+        <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.13, 0.025, 6, 20]} />
+          <Toon color="#FFF9DB" />
+        </mesh>
+        <mesh position={[0, 0.02, 0.25]}>
+          <sphereGeometry args={[0.07, 10, 8]} />
+          <Toon color="#FFF9DB" emissive="#FFF9DB" emissiveIntensity={0.2} />
+        </mesh>
+      </group>
+    );
+  if (v === 1)
+    return (
+      <group position={[0, 0.32, 0]} rotation={[-0.2, 0, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.52, 0.34, 0.04]} />
+          <Toon color="#FFD43B" />
+        </mesh>
+        <mesh position={[0, -0.03, 0.025]}>
+          <boxGeometry args={[0.4, 0.14, 0.01]} />
+          <Toon color="#FFFFFF" />
+        </mesh>
+        <mesh position={[0, 0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.05, 0.012, 6, 14]} />
+          <Toon color="#E03131" />
+        </mesh>
+      </group>
+    );
+  return (
+    <group position={[0, 0.12, 0]} rotation={[0, 0.4, 0]}>
+      <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
+        <capsuleGeometry args={[0.11, 0.42, 4, 10]} />
+        <Toon color="#F783AC" />
+      </mesh>
+      <mesh position={[0.05, 0.12, 0]} rotation={[0, 0, Math.PI / 2 - 0.15]}>
+        <capsuleGeometry args={[0.03, 0.5, 4, 6]} />
+        <Toon color="#FCC419" />
       </mesh>
     </group>
   );

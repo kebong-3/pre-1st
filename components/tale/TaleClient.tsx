@@ -14,12 +14,13 @@ import { usePetLook } from "@/components/game/usePetLook";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
 import { useTalePos } from "@/components/village/taleState";
 import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
-import { castLook, CHARACTERS, type CastId } from "@/lib/cast";
+import { castLook, CHARACTERS } from "@/lib/cast";
 import { minigameById } from "@/lib/content";
 import { localDateKey, stageFromXp } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { chapterLabel, PART_TITLE, stepIcon, TALE_BY_ID, taleBeats, type TaleBeat, type TaleOption } from "@/lib/tale";
+import { chapterLabel, PART_TITLE, stepIcon, TALE_BY_ID, taleBeats, type SceneWho, type TaleBeat, type TaleOption } from "@/lib/tale";
+import Mongle from "./Mongle";
 import { speak, stopSpeaking } from "@/lib/tts";
 
 type Plan = { mode: "quest"; index: number; beats: TaleBeat[] } | { mode: "replay"; beats: TaleBeat[] };
@@ -161,26 +162,27 @@ function Beat({ beat, onNext, nextLabel }: { beat: TaleBeat; onNext: () => void;
     if (!g) return <BigButton onClick={onNext}>{nextLabel}</BigButton>;
     return <MiniGamePlayer game={g} nextLabel={nextLabel} onNext={onNext} />;
   }
-  if (beat.kind === "choose") return <ChooseBeat who={beat.who} prompt={beat.prompt} options={beat.options} onNext={onNext} nextLabel={nextLabel} />;
-  return <LineBeat who={beat.who} text={beat.text} onNext={onNext} nextLabel={nextLabel} />;
+  if (beat.kind === "choose") return <ChooseBeat who={beat.who} calm={beat.calm} prompt={beat.prompt} options={beat.options} onNext={onNext} nextLabel={nextLabel} />;
+  return <LineBeat who={beat.who} calm={beat.calm} text={beat.text} onNext={onNext} nextLabel={nextLabel} />;
 }
 
 /** 말하는 이의 큰 그림 */
-function Portrait({ who, size, mood }: { who: CastId | "pet"; size: number; mood?: "happy" | "yummy" | "cheer" }) {
+function Portrait({ who, size, mood, calm = 0 }: { who: SceneWho; size: number; mood?: "happy" | "yummy" | "cheer"; calm?: number }) {
   const pet = useAppStore((s) => s.pet);
   const xp = useAppStore((s) => s.xp);
   const look = usePetLook();
+  if (who === "mongle") return <Mongle calm={calm} size={size} />;
   if (who === "pet") return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={size} mood={mood ?? "cheer"} /> : null;
   const c = CHARACTERS[who];
   return <Pet color={c.color} species={c.species} stage={3} look={castLook(c.id, localDateKey())} size={size} mood={mood ?? (who === "hotteok" ? "yummy" : "happy")} />;
 }
 
-function useName(who: CastId | "pet") {
+function useName(who: SceneWho) {
   const pet = useAppStore((s) => s.pet);
-  return who === "pet" ? (pet?.name ?? "나") : CHARACTERS[who].name;
+  return who === "pet" ? (pet?.name ?? "나") : who === "mongle" ? "몽글이" : CHARACTERS[who].name;
 }
 
-function LineBeat({ who, text, onNext, nextLabel }: { who: CastId | "pet"; text: string; onNext: () => void; nextLabel: string }) {
+function LineBeat({ who, calm, text, onNext, nextLabel }: { who: SceneWho; calm?: number; text: string; onNext: () => void; nextLabel: string }) {
   const name = useName(who);
   useEffect(() => {
     speak(spoken(text));
@@ -188,7 +190,7 @@ function LineBeat({ who, text, onNext, nextLabel }: { who: CastId | "pet"; text:
   return (
     <motion.div className="flex flex-1 flex-col gap-4" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
       <motion.div className="flex justify-center" initial={{ scale: 0.92 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 12 }}>
-        <Portrait who={who} size={170} />
+        <Portrait who={who} size={170} calm={calm} />
       </motion.div>
       <Card className="bg-white/90">
         <div className="flex items-start gap-2">
@@ -207,7 +209,7 @@ function LineBeat({ who, text, onNext, nextLabel }: { who: CastId | "pet"; text:
 }
 
 /** 고르기: 고른 것에 다정한 대답. 추천이 아니면 "다시 골라 볼까?" */
-function ChooseBeat({ who, prompt, options, onNext, nextLabel }: { who: CastId | "pet"; prompt: string; options: TaleOption[]; onNext: () => void; nextLabel: string }) {
+function ChooseBeat({ who, calm, prompt, options, onNext, nextLabel }: { who: SceneWho; calm?: number; prompt: string; options: TaleOption[]; onNext: () => void; nextLabel: string }) {
   const name = useName(who);
   const [picked, setPicked] = useState<TaleOption | null>(null);
   useEffect(() => {
@@ -223,7 +225,7 @@ function ChooseBeat({ who, prompt, options, onNext, nextLabel }: { who: CastId |
       <Card className="bg-white/90">
         <div className="flex items-center gap-3">
           <div className="shrink-0">
-            <Portrait who={who} size={84} />
+            <Portrait who={who} size={84} calm={calm} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-display text-base text-violet-600">{name}</p>

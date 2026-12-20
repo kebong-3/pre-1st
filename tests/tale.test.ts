@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { minigameById } from "@/lib/content";
-import { nextTale, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
+import { isGuest, nextTale, parseTaleKey, sceneAfter, tailPeeks, TALE, taleBeats, taleCast, taleHint, taleKey, taleNpcVisible, taleOpen, talePos } from "@/lib/tale";
 import { CHARACTERS } from "@/lib/cast";
 import { BANGAH_SPOT, blocked, setDreamOpen, COTTAGE, findPath, HOTTEOK_SPOT, PAW_TRAIL, SCENERY, SPAWN, dist, nearPath } from "@/lib/village";
 import { useAppStore } from "@/lib/store";
@@ -33,7 +33,7 @@ describe("2부 호떡이 이야기 — 퀘스트 단계", () => {
               expect(minigameById.has(b.id), b.id).toBe(true);
               expect(minigameById.get(b.id)!.area, b.id).toBe("life");
             }
-            if (b.kind === "line" && b.who !== "pet") expect(CHARACTERS[b.who], b.who).toBeTruthy();
+            if (b.kind === "line" && b.who !== "pet" && !isGuest(b.who)) expect(CHARACTERS[b.who], b.who).toBeTruthy();
             if (b.kind === "choose") {
               expect(b.options.length).toBeLessThanOrEqual(3);
               expect(b.options.filter((o) => o.ok)).toHaveLength(1);

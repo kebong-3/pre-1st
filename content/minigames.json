@@ -576,6 +576,43 @@
     ]
   },
   {
+    "id": "mg-tale-bedtime",
+    "kind": "order",
+    "area": "life",
+    "level": 1,
+    "prompt": "입학식 전날 밤! 잠자리 준비는 무엇부터 할까? 순서대로 눌러 봐.",
+    "praise": "옷 꺼내 두고, 가방 챙기고, 일찍 쿨쿨! 내일 아침이 편하겠다.",
+    "steps": [
+      {
+        "label": "내일 입을 옷 꺼내 두기",
+        "emoji": "👕"
+      },
+      {
+        "label": "가방을 문 앞에 두기",
+        "emoji": "🎒"
+      },
+      {
+        "label": "이불 덮고 일찍 자기",
+        "emoji": "🛏️"
+      }
+    ]
+  },
+  {
+    "id": "mg-tale-sheep",
+    "kind": "count",
+    "area": "life",
+    "level": 1,
+    "prompt": "잠이 솔솔 오게 양을 세어 보자. 하나씩 톡 눌러 세어 봐.",
+    "praise": "양 다섯 마리… 쿨쿨. 잘 자, 내일 만나!",
+    "item": "🐑",
+    "count": 5,
+    "choices": [
+      4,
+      5,
+      6
+    ]
+  },
+  {
     "id": "gen-count-0",
     "kind": "count",
     "area": "math",
