@@ -220,27 +220,25 @@ export default function VillageScreen() {
                       🧸 다른 놀이
                     </button>
                   )}
-                  {!storyPlay && b.actions.map((a) => (
+                  {!storyPlay && (
                     <Link
-                      key={a.href}
-                      href={a.href}
+                      href={`/inside/${b.id}`}
                       onClick={() => {
-                        playSfx("door");
-                        // 돌아왔을 때 같은 안내가 다시 뜨지 않게
+                        // 돌아왔을 때 같은 안내가 다시 뜨지 않게(문 소리는 건물 안 화면이 낸다)
                         useVillageUi.getState().dismiss();
                       }}
-                      className="chunky btn-shine font-display flex min-h-16 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-base text-white [--chunky:#d9771c]"
+                      className="chunky btn-shine font-display col-span-2 flex min-h-16 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-lg text-white [--chunky:#d9771c]"
                     >
                       <span className="text-2xl" aria-hidden>
-                        {a.emoji}
+                        🚪
                       </span>
-                      {a.label}
+                      들어가기
                     </Link>
-                  ))}
+                  )}
                   <button
                     type="button"
                     onClick={() => useVillageUi.getState().dismiss()}
-                    className={`chunky font-display min-h-16 rounded-2xl bg-white text-lg text-slate-600 [--chunky:#e2e8f0] ${!storyPlay && b.actions.length === 1 ? "col-span-2" : ""}`}
+                    className={`chunky font-display min-h-16 rounded-2xl bg-white text-lg text-slate-600 [--chunky:#e2e8f0] `}
                   >
                     그만
                   </button>
