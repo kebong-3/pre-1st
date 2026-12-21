@@ -102,6 +102,19 @@ type Props = {
 export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = "from-sky-100 to-amber-50" }: Props) {
   const [phase, setPhase] = useState<"intro" | "play">("intro");
   const [helping, setHelping] = useState(false);
+  /** 선생님이랑 같이 하기: 마지막 한 번은 아이가 직접 톡(이 단계 번호를 기다림) */
+  const [waitTap, setLastTap] = useState<number | null>(null);
+  // 그 사이 단계가 넘어갔으면(아이가 스스로 해냄) 기다리지 않는다
+  const lastTap = waitTap !== null && waitTap === flow.step ? waitTap : null;
+  const finishTogether = () => {
+    if (lastTap === null) return;
+    const at = lastTap;
+    setLastTap(null);
+    if (flow.stepRef.current !== at || flow.isBusy()) return;
+    playSfx("pop");
+    flow.markHelp();
+    onHelp();
+  };
   const [helps, setHelps] = useState(0);
   const cur = flow.assist;
   const assistValue: Assist = { level: cur.level, misses: cur.misses, miss: flow.miss };
@@ -130,7 +143,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
   useEffect(() => () => stopSpeaking(), []);
 
   const help = () => {
-    if (helping || flow.isBusy()) return;
+    if (helping || lastTap !== null || flow.isBusy()) return;
     const at = flow.stepRef.current;
     // 1번: 말로 다시 + 도움 손가락 바로, 2번: 놓을 곳 반짝, 3번: 선생님이랑 같이 하기
     if (cur.level < 2) {
@@ -151,13 +164,10 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
     setHelps((n) => n + 1);
     setHelping(true);
     playSfx("pop");
-    speak("좋아, 같이 해 보자! 선생님이 도와줄게.", "ko-KR", {}, "bori");
+    speak("좋아, 같이 해 보자! 선생님이 거의 다 했어. 마지막은 네가 톡 눌러 줘!", "ko-KR", {}, "bori");
     setTimeout(() => {
-      // 기다리는 사이 아이가 스스로 해냈으면 다음 단계를 대신 하지 않는다
-      if (flow.stepRef.current === at && !flow.isBusy()) {
-        flow.markHelp();
-        onHelp();
-      }
+      // 기다리는 사이 아이가 스스로 해냈으면 대신 하지 않는다. 아니면 마지막 톡은 아이 몫
+      if (flow.stepRef.current === at && !flow.isBusy()) setLastTap(at);
       setHelping(false);
     }, 1200);
   };
@@ -195,6 +205,23 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
                 <div className="absolute inset-0">{children}</div>
               </AssistContext.Provider>
             </HintDelayScale.Provider>
+            {lastTap !== null && (
+              <div className="absolute inset-0 z-30 grid place-items-center bg-white/30">
+                <motion.button
+                  type="button"
+                  onClick={finishTogether}
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: [1, 1.08, 1], opacity: 1 }}
+                  transition={{ scale: { repeat: Infinity, duration: 1.1 }, opacity: { duration: 0.2 } }}
+                  className="chunky font-display flex min-h-28 min-w-56 flex-col items-center justify-center rounded-[2rem] bg-gradient-to-b from-amber-300 to-orange-400 px-6 text-2xl text-white shadow-xl [--chunky:#d9771c]"
+                >
+                  <span className="text-5xl" aria-hidden>
+                    👆
+                  </span>
+                  마지막은 내가 톡!
+                </motion.button>
+              </div>
+            )}
           </div>
 
           {/* 칭찬 */}
@@ -222,7 +249,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
               </div>
               <div className="min-w-0 flex-1">
                 <CastTag id={teacher.id} className="text-sm" />
-                <p className="font-display text-lg leading-snug text-slate-700">{helping ? "좋아, 같이 해 보자! 선생님이 도와줄게." : say}</p>
+                <p className="font-display text-lg leading-snug text-slate-700">{helping ? "좋아, 같이 해 보자! 선생님이 도와줄게." : lastTap !== null ? "선생님이 거의 다 했어. 마지막은 네가 톡 눌러 줘!" : say}</p>
               </div>
               <SpeakButton text={say} who={teacher.id} />
             </div>
