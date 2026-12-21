@@ -26,16 +26,21 @@ import {
   ISLAND_R,
   nearPath,
   PATHS,
+  reachablePoint,
   RIVER,
   seeded,
   stepDirection,
+  stoneAt,
   talkView,
   TREES,
   WALK_SPEED,
   type Building,
   type Vec2,
 } from "@/lib/village";
-import { actPose } from "@/lib/playthings";
+import { actPose, isRide, seesawPoseAt, spinPoseAt, swingPoseAt } from "@/lib/playthings";
+import { stepSeesaw, stepSpin, stepSwing, swingAngleOf, watchStuck } from "@/lib/minigames-village";
+import { beginPlay, praisePlay, rides, usePlayUi } from "./playUi";
+import PlayPark from "./PlayPark";
 import { ambienceMix, shoreOf, startAmbience } from "@/lib/ambience";
 import { precipOf } from "@/lib/season";
 import Critters from "./Critters";
@@ -59,7 +64,7 @@ import Telescope from "./Telescope";
 import Mailbox from "./Mailbox";
 import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
-import { player, useVillageUi, walkTo } from "./playerState";
+import { endTravel, player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import Scenery, { onGroundTap } from "./Scenery";
 import { labelTexture, setLook, Toon } from "./toon";
@@ -81,9 +86,9 @@ const DOME: Record<DayPart, Omit<SkyColors, "sunDir">> = {
   night: { top: "#232C78", horizon: "#5D69B8", bottom: "#4A56A6", sun: "#EEF1FF", sunSize: 0.8 },
 };
 
-/** 문 앞까지 걸어가기(도착하면 그 건물 안내) */
-export function goToBuilding(b: Building) {
-  walkTo(findPath(player.pos, doorOf(b)));
+/** 문 앞까지 걸어가기(도착하면 그 건물 안내). quick: 목표 카드·지도 단추로 가는 길(빨리, 한 번 더 누르면 바로 도착) */
+export function goToBuilding(b: Building, quick = false) {
+  walkTo(findPath(player.pos, doorOf(b)), null, { quick });
   useVillageUi.getState().setNear(null);
 }
 
@@ -131,6 +136,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Critters night={night} evening={part === "evening"} weather={weather} reduce={reduce} />
       <Gather part={part} reduce={reduce} />
       <Playthings night={night} reduce={reduce} />
+      <PlayPark night={night} reduce={reduce} />
       <Garden reduce={reduce} />
       <Winter reduce={reduce} />
       <Christmas night={night} reduce={reduce} />
@@ -890,10 +896,44 @@ function Player() {
   const shadow = useRef<THREE.Mesh>(null);
   const setNear = useVillageUi((s) => s.setNear);
 
+  const lastStone = useRef(-1);
   useFrame((_, rawDt) => {
-    // 그네·미끄럼틀·트램펄린: 정해진 몸짓을 따라간다
     const act = player.act;
-    if (act) {
+    // 그네·시소·뺑뺑이: 아이가 단추를 누르는 만큼 움직인다(그만 누르거나 한참 가만히 있으면 내린다)
+    if (act && isRide(act.kind)) {
+      const now = performance.now();
+      const fdt = Math.min(rawDt, 0.05);
+      let p;
+      if (act.kind === "swing") {
+        rides.swing = stepSwing(rides.swing, fdt);
+        p = swingPoseAt(swingAngleOf(rides.swing));
+      } else if (act.kind === "spin") {
+        rides.spin = stepSpin(rides.spin, fdt);
+        p = spinPoseAt(rides.spin.angle);
+      } else {
+        const r = stepSeesaw(rides.seesaw, fdt, now / 1000);
+        rides.seesaw = r.ride;
+        if (r.friendBump) setTimeout(() => playSfx("bounce"), 180);
+        p = seesawPoseAt(rides.seesaw.tilt);
+      }
+      if (!rides.leave && now - rides.lastPush < 15000) {
+        player.moving = false;
+        player.path = [];
+        player.ry = p.ry;
+        if (g.current) {
+          g.current.position.set(p.x, p.y, p.z);
+          g.current.rotation.set(p.rx, p.ry, 0);
+        }
+        if (shadow.current) shadow.current.position.set(p.x, 0.03, p.z);
+        return;
+      }
+      rides.leave = false;
+      player.pos = act.exit;
+      player.act = null;
+      usePlayUi.getState().close();
+    }
+    // 미끄럼틀·트램펄린·꿈 숲 놀이: 정해진 몸짓을 따라간다
+    if (act && !isRide(act.kind)) {
       const t = (performance.now() - act.start) / act.dur;
       if (t < 1) {
         const p = actPose(act.kind, t);
@@ -912,7 +952,7 @@ function Player() {
     }
     if (g.current) g.current.rotation.x = 0;
     const dt = Math.min(rawDt, 0.25);
-    const step = WALK_SPEED * dt;
+    const step = (player.travel?.speed ?? WALK_SPEED) * dt;
     const k = player.keys;
     const kx = (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
     const kz = (k.has("ArrowDown") || k.has("KeyS") ? 1 : 0) - (k.has("ArrowUp") || k.has("KeyW") ? 1 : 0);
@@ -935,19 +975,40 @@ function Player() {
           const t = remain / d;
           const next: Vec2 = [player.pos[0] + (wp[0] - player.pos[0]) * t, player.pos[1] + (wp[1] - player.pos[1]) * t];
           if (blocked(...next)) {
-            player.path = [];
+            // 막혔다: 길을 다시 찾는다(그래도 막히면 아래 지킴이가 목적지로 데려다준다)
+            const goal = player.path[player.path.length - 1];
+            const again = findPath(player.pos, goal);
+            const fresh = again.length && dist(again[again.length - 1], goal) < 1.5 && !(again.length === 1 && dist(again[0], player.pos) < 0.05);
+            player.path = fresh ? again : [];
+            if (!fresh) warpTo(goal);
             break;
           }
           player.pos = next;
           remain = 0;
         }
       }
+      // 제자리 걸음 지킴이: 1초 넘게 못 가면 길을 다시 찾고, 또 못 가면 바로 도착(3초를 넘기지 않음)
+      if (player.path.length) {
+        const w = watchStuck(player.watch, player.pos, performance.now() / 1000);
+        player.watch = w.watch;
+        const goal = player.path[player.path.length - 1];
+        if (w.act === "repath") player.path = findPath(player.pos, goal);
+        else if (w.act === "warp") warpTo(goal);
+      }
       if (!player.path.length) {
         arriveSfx();
         const cb = player.onArrive;
         player.onArrive = null;
+        endTravel(true);
         cb?.();
       }
+    } else if (player.travel) endTravel();
+    // 징검다리: 돌마다 깡총 소리
+    const st = stoneAt(player.pos[0], player.pos[1]);
+    if (st !== lastStone.current) {
+      if (st >= 0 && lastStone.current >= 0) playSfx("jump");
+      if (st >= 0 && lastStone.current < 0) onStones();
+      lastStone.current = st;
     }
     const dx = player.pos[0] - prev[0];
     const dz = player.pos[1] - prev[1];
@@ -983,6 +1044,21 @@ function Player() {
       </mesh>
     </>
   );
+}
+
+/** 막혀서 못 가는 목적지: 가장 가까운 걸을 수 있는 곳으로 바로(순간 이동) */
+function warpTo(goal: Vec2) {
+  player.pos = blocked(...goal) ? reachablePoint(player.pos, goal) : goal;
+  player.path = [];
+}
+
+/** 징검다리에 처음 올라서면 한 줄 안내(처음 한 번), 건너면 칭찬 */
+let stonesAt = 0;
+function onStones() {
+  const now = performance.now();
+  if (now - stonesAt < 4000) return;
+  stonesAt = now;
+  if (!beginPlay("stones")) setTimeout(() => praisePlay("stones", undefined, false), 2200);
 }
 
 function TapMarker() {
@@ -1031,7 +1107,8 @@ function CameraRig() {
     }
     let want = new THREE.Vector3(player.pos[0], 13 * far, player.pos[1] + 13.5 * far);
     let lookAt = new THREE.Vector3(player.pos[0], 0.8, player.pos[1] - 1.2);
-    let speed = 4;
+    // 빨리 가는 길에서는 카메라도 더 바짝 따라간다
+    let speed = player.travel && player.travel.speed > 9 ? 9 : 4;
     // 첫 장면 카메라 투어: 정해진 자리로 천천히 날아간다
     const shot = useCinema.getState().shot;
     if (shot !== null) {
@@ -1055,6 +1132,8 @@ function CameraRig() {
     camera.position.lerp(want, k);
     look.current.lerp(lookAt, k);
     camera.lookAt(look.current);
+    // 개발 중 확인용(배포 빌드에는 들어가지 않음): 화면 좌표 계산
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __cam: THREE.Camera }).__cam = camera;
   });
   return null;
 }

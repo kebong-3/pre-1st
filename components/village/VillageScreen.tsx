@@ -35,6 +35,9 @@ import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { goToBuilding } from "./World";
+import ErrandTracker from "./ErrandTracker";
+import PlayPanel, { PlayToast, TravelPill } from "./PlayPanel";
+import { usePlayUi } from "./playUi";
 
 const VillageCanvas = dynamic(() => import("./VillageCanvas"), {
   ssr: false,
@@ -73,6 +76,7 @@ export default function VillageScreen() {
   const [mapOpen, setMapOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const touring = useCinema((s) => s.shot !== null);
+  const panel = usePlayUi((s) => s.panel);
   const found = useNatureUi((s) => s.found);
   const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
   const bNear = near && !found ? BUILDING_BY_ID.get(near) : undefined;
@@ -158,12 +162,16 @@ export default function VillageScreen() {
         <div className="pointer-events-auto">
           <QuestTracker />
         </div>
+        <div className="pointer-events-auto">
+          <ErrandTracker />
+        </div>
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
+          <TravelPill />
           <AnimatePresence>
-            {hint && !b && !found && (
+            {hint && !b && !found && !panel && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
                 <p className="font-display rounded-full bg-white px-4 py-2 text-base leading-snug text-slate-700 shadow-lg">{hint}</p>
                 <SpeakButton text={hint} />
@@ -173,6 +181,8 @@ export default function VillageScreen() {
           <AnimatePresence mode="wait">
             {found ? (
               <FoundCard key="found" />
+            ) : panel ? (
+              <PlayPanel key="play" />
             ) : b ? (
               <motion.div key={b.id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} className="glass-strong rounded-[28px] p-3 shadow-lg" role="dialog" aria-label={b.label}>
                 <div className="flex items-start gap-2">
@@ -260,6 +270,7 @@ export default function VillageScreen() {
 
       </>
       )}
+      {!touring && <PlayToast />}
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <CinemaOverlay />
       <TreasureCard />
@@ -283,7 +294,7 @@ const PER = 3;
 /** 지도에 나오는 곳: 건물 다음에 놀이 장소(텃밭·과수원·골대…) */
 type MapSpot = { id: string; emoji: string; label: string; go: () => void };
 const MAP_SPOTS: MapSpot[] = [
-  ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b) })),
+  ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b, true) })),
   ...PLACES.map((p: Place) => ({
     id: p.id,
     emoji: p.emoji,
@@ -294,7 +305,7 @@ const MAP_SPOTS: MapSpot[] = [
         : p.id === "mailbox"
           ? goMailbox
           : () => {
-            walkTo(findPath(player.pos, p.stand));
+            walkTo(findPath(player.pos, p.stand), null, { quick: true });
             useVillageUi.getState().setNear(null);
           },
   })),
@@ -303,7 +314,7 @@ const MAP_SPOTS: MapSpot[] = [
     emoji: "❄️",
     label: "눈꽃 언덕 오두막",
     go: () => {
-      walkTo(findPath(player.pos, COTTAGE_STAND));
+      walkTo(findPath(player.pos, COTTAGE_STAND), null, { quick: true });
       useVillageUi.getState().setNear(null);
     },
   },
@@ -312,7 +323,7 @@ const MAP_SPOTS: MapSpot[] = [
     emoji: "🌳",
     label: "꿈 숲 놀이터",
     go: () => {
-      walkTo(findPath(player.pos, DREAM_STAND));
+      walkTo(findPath(player.pos, DREAM_STAND), null, { quick: true });
       useVillageUi.getState().setNear(null);
     },
   },

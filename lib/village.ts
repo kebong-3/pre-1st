@@ -19,8 +19,18 @@ export const BEACH_Z = 21 * WORLD_K;
 /** 시냇물(z 범위)과 다리(x 범위) */
 export const RIVER: { z0: number; z1: number; bridge: [number, number] } = { z0: 16.5 * WORLD_K, z1: 16.5 * WORLD_K + 3, bridge: [-1.8, 1.8] };
 export const FOUNTAIN = { pos: at(0, -6), r: 2.4 };
-/** 넓어진 마을에 맞춰 조금 더 빠르게 */
-export const WALK_SPEED = 5.6;
+/** 마을 운동장(광장 동쪽, 공부 놀이 마을 북쪽): 잔디 위 흰 줄 */
+export const FIELD = { pos: [37, -10.5] as Vec2, half: [6.8, 4.4] as Vec2 };
+/** 운동장 동쪽 끝 공 골대: 입구가 서쪽을 본다 */
+export const GOAL = { pos: [FIELD.pos[0] + FIELD.half[0] - 1.8, FIELD.pos[1]] as Vec2, w: 3.8, depth: 1.6 };
+/** 음악 언덕(집 서남쪽): 커다란 무지개 실로폰 길과 비눗방울 */
+export const MUSIC = { pos: [-13, 22] as Vec2, r: 6 };
+/** 바람 꽃섬(마을 서쪽 바다 위 작은 섬): 징검다리로 깡총깡총 건넌다 */
+export const ISLE = { pos: [-(ISLAND_R + 13.5), 7] as Vec2, r: 6.5 };
+/** 징검다리: z 한 줄, x1(섬 쪽 끝·마을 가장자리)에서 x0(꽃섬 쪽)까지 */
+export const ISLE_STONES = { z: ISLE.pos[1], x0: ISLE.pos[0] + ISLE.r - 0.6, x1: -(ISLAND_R - 1.6), half: 1, n: 7 };
+/** 넓어진 마을에 맞춰 조금 더 빠르게(먼 길은 travelSpeed로 더 빨리) */
+export const WALK_SPEED = 6.4;
 
 export type BuildingAction = { label: string; emoji: string; href: string };
 export type Building = {
@@ -184,7 +194,8 @@ function borderTrees(): Tree[] {
   }
   // 마을 안쪽 그늘 나무
   const inner: Vec2[] = [at(-7, -12), at(7, -12), at(-9, 2), at(9, 2.5), at(-6, 13), at(7, 14), at(-23, -9), at(24, -7)];
-  inner.forEach((p, i) => out.push({ id: `t-i-${i}`, pos: p, kind: i % 3 === 0 ? "pine" : "round", scale: 0.9 }));
+  // 새 놀이 구역(운동장·음악 언덕)에 걸리는 그늘 나무는 뺀다
+  inner.forEach((p, i) => !inReserved(p[0], p[1], 0.8) && out.push({ id: `t-i-${i}`, pos: p, kind: i % 3 === 0 ? "pine" : "round", scale: 0.9 }));
   // 지역마다 작은 숲(길과 시설은 비켜서)
   for (const [c, n, kind] of GROVES) {
     for (let i = 0; i < n * 3 && out.filter((t) => t.id.startsWith(`t-g-${c.join("_")}`)).length < n; i++) {
@@ -220,8 +231,17 @@ export function dist(a: Vec2, b: Vec2) {
 
 const PLAYER_R = 0.6;
 
-/** 길(광장에서 각 건물 문까지) */
-export const PATHS: [Vec2, Vec2][] = BUILDINGS.map((b) => [FOUNTAIN.pos, doorOf(b)]);
+/** 길(광장에서 각 건물 문까지) + 새 놀이 구역으로 가는 길(운동장·음악 언덕·꽃섬 징검다리 앞) */
+export const PATHS: [Vec2, Vec2][] = [...BUILDINGS.map((b): [Vec2, Vec2] => [FOUNTAIN.pos, doorOf(b)]), ...extraPaths()];
+function extraPaths(): [Vec2, Vec2][] {
+  const home = doorOf(BUILDING_BY_ID.get("home")!);
+  const bus = doorOf(BUILDING_BY_ID.get("bus")!);
+  return [
+    [off(FOUNTAIN.pos, 5.4, 0.4), [FIELD.pos[0] - FIELD.half[0] - 0.6, FIELD.pos[1]]],
+    [off(home, -1.2, 0.6), [MUSIC.pos[0] + 4.6, MUSIC.pos[1] - 0.6]],
+    [off(bus, -1.4, 0.3), [ISLE_STONES.x1 + 1.4, ISLE_STONES.z]],
+  ];
+}
 /** 광장(분수 둘레 포장된 곳) 반지름 */
 export const PLAZA_R = 5.2;
 
@@ -248,18 +268,24 @@ export function onPier(x: number, z: number) {
   return x > PIER.x0 + 0.45 && x < PIER.x1 - 0.45 && z > PIER.z0 && z < PIER.z1 - 0.5;
 }
 
-/** 놀이 소품 자리: 놀이터(학교 동쪽 빈터)와 무지개 실로폰(집과 과수원 사이) */
+/** 놀이 소품 자리: 놀이터(학교 동쪽 빈터), 마을 운동장(광장 동쪽), 음악 언덕(집과 마음 정원 사이), 바람 꽃섬(서쪽 바다) */
 /** 놀이터 가운데(학교 동쪽 빈터) */
 export const PLAYGROUND: Vec2 = at(11.8, -19.2);
-/** 광장 동쪽 공 골대: 입구가 서쪽(분수 쪽)을 본다 */
-export const GOAL = { pos: at(14.2, -4.5), w: 3.8, depth: 1.6 };
 export const PLAY = {
   swing: off(PLAYGROUND, -1.5, -2.1),
   slide: off(PLAYGROUND, 1.8, -0.4),
   trampoline: off(PLAYGROUND, -1.2, 1.8),
   sign: off(PLAYGROUND, 0.8, 2.8),
-  xylo: at(7.5, 8.6),
-  ball: off(GOAL.pos, -4.8, 0.1),
+  /** 시소(놀이터 동쪽)·뺑뺑이(놀이터 서쪽) */
+  seesaw: off(PLAYGROUND, 5, 1.6),
+  spin: off(PLAYGROUND, -5, 0.4),
+  xylo: off(MUSIC.pos, -0.6, -0.4),
+  /** 비눗방울 받침대(음악 언덕 동쪽) */
+  bubble: off(MUSIC.pos, 4.4, 2.6),
+  ball: off(FIELD.pos, -2.5, 0),
+  /** 꽃섬: 꽃밭 가운데와 연 날리는 자리 */
+  flowers: off(ISLE.pos, 0.8, 1.4),
+  kite: off(ISLE.pos, -2.4, -2.6),
 };
 /** 골대 그물(옆 둘·뒤): 공과 펫이 지나가지 못한다 */
 export const GOAL_WALLS: [Vec2, Vec2][] = (() => {
@@ -343,9 +369,10 @@ export const PAW_TRAIL: Vec2[] = (() => {
 export const PLACES: Place[] = [
   { id: "garden", emoji: "🌻", label: "학교 텃밭", stand: plotStand(4) },
   { id: "orchard", emoji: "🍎", label: "과수원", stand: at(15.6, 9.4) },
-  { id: "goal", emoji: "⚽", label: "공 골대", stand: [PLAY.ball[0] - 1.6, PLAY.ball[1]] },
+  { id: "goal", emoji: "⚽", label: "마을 운동장", stand: [PLAY.ball[0] - 1.6, PLAY.ball[1]] },
   { id: "playground", emoji: "🛝", label: "놀이터", stand: off(PLAYGROUND, 0.2, 4.2) },
-  { id: "xylo", emoji: "🎹", label: "무지개 실로폰", stand: [PLAY.xylo[0] - 2.6, PLAY.xylo[1] + 1] },
+  { id: "xylo", emoji: "🎹", label: "음악 언덕 실로폰", stand: [PLAY.xylo[0] + 4.6, PLAY.xylo[1] - 0.2] },
+  { id: "isle", emoji: "🌸", label: "바람 꽃섬", stand: off(ISLE.pos, 3.4, 0.6) },
   { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [(PIER.x0 + PIER.x1) / 2, PIER.z0 + 2] },
   { id: "stars", emoji: "🔭", label: "별 망원경", stand: TELESCOPE_STAND },
   { id: "news", emoji: "📰", label: "마을 소식판", stand: NEWSBOARD_STAND },
@@ -378,6 +405,25 @@ export function setDreamOpen(v: boolean) {
 }
 export const isDreamOpen = () => dreamOpen;
 /** 꿈 숲 섬·무지개 다리 위(걸을 수 있는 곳)인지 */
+/** 바람 꽃섬·징검다리 위(걸을 수 있는 곳)인지 */
+export function onIsle(x: number, z: number): boolean {
+  if (Math.hypot(x - ISLE.pos[0], z - ISLE.pos[1]) < ISLE.r - 1.2) return true;
+  return x > ISLE_STONES.x0 - 1 && x < ISLE_STONES.x1 + 1.2 && Math.abs(z - ISLE_STONES.z) < ISLE_STONES.half - 0.35;
+}
+/** 징검돌 i의 자리(마을 쪽 0 → 꽃섬 쪽 n-1) */
+export function stonePos(i: number): Vec2 {
+  const { x0, x1, n, z } = ISLE_STONES;
+  return [x1 - 0.5 - ((x1 - 0.5 - (x0 + 0.4)) * i) / (n - 1), z];
+}
+/** 징검다리 위에서 몇 번째 돌 가까이에 있는지(다리 밖이면 -1) */
+export function stoneAt(x: number, z: number): number {
+  const { x0, x1, n } = ISLE_STONES;
+  if (Math.abs(z - ISLE_STONES.z) > ISLE_STONES.half || x < x0 + 0.4 - 0.7 || x > x1 - 0.5 + 0.7) return -1;
+  const a = stonePos(0)[0];
+  const b = stonePos(n - 1)[0];
+  return Math.max(0, Math.min(n - 1, Math.round(((a - x) / (a - b)) * (n - 1))));
+}
+
 export function onDream(x: number, z: number): boolean {
   if (!dreamOpen) return false;
   if (Math.hypot(x - DREAM.pos[0], z - DREAM.pos[1]) < DREAM.r - 1.2) return true;
@@ -385,9 +431,10 @@ export function onDream(x: number, z: number): boolean {
 }
 
 export const RESERVED: { pos: Vec2; r: number }[] = [
-  { pos: PLAYGROUND, r: 4.2 },
-  { pos: PLAY.xylo, r: 2.6 },
-  { pos: off(GOAL.pos, -1.6, 0), r: 3.8 },
+  { pos: off(PLAYGROUND, 0, 0.4), r: 7.4 },
+  { pos: MUSIC.pos, r: MUSIC.r + 0.6 },
+  { pos: FIELD.pos, r: 8.6 },
+  { pos: [ISLE_STONES.x1 + 2.2, ISLE_STONES.z], r: 3.2 },
   { pos: GARDEN.pos, r: 4.4 },
   { pos: SNOW_SPOT, r: 1.6 },
   { pos: TELESCOPE, r: 1.6 },
@@ -417,7 +464,7 @@ const FENCE_R = 0.2;
 
 /** 건물·시냇물·분수·나무·연못·울타리만 본 충돌(풍경을 놓을 자리 고르기용) */
 function baseBlocked(x: number, z: number, pad = PLAYER_R): boolean {
-  if (Math.hypot(x, z) > ISLAND_R - 1.2 && !onPier(x, z) && !onDream(x, z)) return true;
+  if (Math.hypot(x, z) > ISLAND_R - 1.2 && !onPier(x, z) && !onDream(x, z) && !onIsle(x, z)) return true;
   if (z > RIVER.z0 - pad && z < RIVER.z1 + pad && (x < RIVER.bridge[0] + pad || x > RIVER.bridge[1] - pad)) return true;
   if (Math.hypot(x - FOUNTAIN.pos[0], z - FOUNTAIN.pos[1]) < FOUNTAIN.r + pad) return true;
   if (Math.hypot(x - POND.pos[0], z - POND.pos[1]) < POND.r + pad) return true;
@@ -453,6 +500,12 @@ function makeScenery(): Obstacle[] {
     play("slide-mid", [PLAY.slide[0], PLAY.slide[1]], 0.45),
     play("slide-end", [PLAY.slide[0], PLAY.slide[1] + 1.2], 0.4),
     play("trampoline", PLAY.trampoline, 1),
+    // 시소 받침·뺑뺑이 판·비눗방울 받침대·꽃섬 꽃밭·연 말뚝
+    play("seesaw", PLAY.seesaw, 0.45),
+    play("spin", PLAY.spin, 1.25),
+    play("bubble", PLAY.bubble, 0.45),
+    play("flowers", PLAY.flowers, 1.1),
+    play("kite", PLAY.kite, 0.3),
     play("snowman", SNOW_SPOT, 0.6),
     play("telescope", TELESCOPE, 0.5),
     play("mailbox", MAILBOX, 0.35),
@@ -517,6 +570,13 @@ export function groundY([x, z]: Vec2): number {
     return 0.18 + Math.sin(t * Math.PI) * 0.25;
   }
   if (x > PIER.x0 && x < PIER.x1 && z > PIER.z0 && z < PIER.z1) return 0.32;
+  // 징검돌 위: 돌과 돌 사이는 깡총 뛰어오른다
+  if (x > ISLE_STONES.x0 - 0.6 && x < ISLE_STONES.x1 + 0.2 && Math.abs(z - ISLE_STONES.z) < ISLE_STONES.half && Math.hypot(x, z) > ISLAND_R - 0.8) {
+    const a = stonePos(0)[0];
+    const b = stonePos(ISLE_STONES.n - 1)[0];
+    const u = ((a - x) / (a - b)) * (ISLE_STONES.n - 1);
+    if (u > -0.5 && u < ISLE_STONES.n - 0.5) return 0.12 + Math.abs(Math.sin(u * Math.PI)) * 0.55;
+  }
   // 무지개 다리: 살짝 둥글게
   const { x0, x1 } = DREAM_BRIDGE;
   if (dreamOpen && x > x0 - 0.6 && x < x1 + 0.6 && Math.abs(z - DREAM_BRIDGE.z) < DREAM_BRIDGE.half + 0.2) return 0.28 + Math.sin(((x - x0 + 0.6) / (x1 - x0 + 1.2)) * Math.PI) * 0.35;
@@ -572,8 +632,8 @@ export function buildingAtDoor(p: Vec2): Building | null {
 /* ---------- 길찾기(A*): 건물·나무를 돌아서, 시냇물은 다리로 ---------- */
 
 const CELL = 0.5;
-const MIN = -ISLAND_R - 4;
-// 동쪽 꿈 숲 섬까지 덮는다
+// 서쪽 바람 꽃섬부터 동쪽 꿈 숲 섬까지 덮는다
+const MIN = ISLE.pos[0] - ISLE.r - 1;
 const N = Math.ceil((DREAM.pos[0] + DREAM.r + 1 - MIN) / CELL);
 let grid: Uint8Array | null = null;
 

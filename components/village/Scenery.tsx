@@ -35,6 +35,8 @@ import { Toon } from "./toon";
 export function onGroundTap(e: ThreeEvent<MouseEvent>) {
   if (e.delta > 12) return; // 끌기는 무시
   e.stopPropagation();
+  // 단추로 빨리 가는 중에는 땅 톡으로 길을 바꾸지 않는다(두 번 톡 = 바로 도착은 TravelPill이 맡는다)
+  if (player.travel?.quick && player.path.length) return;
   const to: Vec2 = [e.point.x, e.point.z];
   walkTo(findPath(player.pos, to));
   player.marker = { pos: to, at: performance.now() };

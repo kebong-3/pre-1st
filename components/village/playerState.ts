@@ -1,6 +1,8 @@
 import { create } from "zustand";
+import { pathLength, travelSpeed, type StuckWatch } from "@/lib/minigames-village";
 import type { Act } from "@/lib/playthings";
-import { SPAWN, type Vec2 } from "@/lib/village";
+import { playSfx } from "@/lib/sfx";
+import { dist, SPAWN, WALK_SPEED, type Vec2 } from "@/lib/village";
 
 /** 매 프레임 바뀌는 값은 React 상태가 아니라 여기(다시 그리기 없이 읽고 쓴다) */
 export const player = {
@@ -17,13 +19,67 @@ export const player = {
   act: null as Act | null,
   /** 제자리 폴짝(낙엽 더미 등) 시작 시각 */
   hopAt: -1,
+  /** 지금 가는 길: 빠르기·목적지·단추로 간 길인지(quick) */
+  travel: null as null | { speed: number; target: Vec2; quick: boolean; at: number },
+  /** 제자리 걸음 지킴이 */
+  watch: { pos: [...SPAWN] as Vec2, since: 0, tries: 0 } as StuckWatch,
 };
 
-export function walkTo(path: Vec2[], onArrive: (() => void) | null = null) {
+/**
+ * 걸어가기. 먼 길은 빨리 간다(travelSpeed). quick: 목표 카드·지도·부탁 카드의 "가기" 단추로 가는 길(더 빨리 + 출발·도착 소리).
+ * 가는 중에 같은 곳으로 또 가라고 하면(같은 단추를 한 번 더, 같은 곳을 두 번 톡) 바로 도착한다.
+ */
+export function walkTo(path: Vec2[], onArrive: (() => void) | null = null, opts: { quick?: boolean } = {}) {
   if (player.act) return; // 노는 중에는 끝날 때까지 기다린다
+  const now = performance.now();
+  const end = path[path.length - 1];
+  const cur = player.travel;
+  if (end && cur && player.path.length && dist(end, cur.target) < 1.6 && now - cur.at > 150) {
+    skipTravel();
+    return;
+  }
   player.path = path;
   player.onArrive = onArrive;
+  if (!end) {
+    endTravel();
+    return;
+  }
+  const quick = Boolean(opts.quick);
+  const len = pathLength(player.pos, path);
+  const speed = travelSpeed(len, WALK_SPEED, quick);
+  player.travel = { speed, target: end, quick, at: now };
+  player.watch = { pos: [...player.pos] as Vec2, since: now / 1000, tries: 0 };
+  if (quick && len > 3) playSfx("step");
+  useTravelUi.getState().set(quick && len / speed > 0.7);
 }
+
+/** 가는 길을 끝냈다(도착 소리는 단추로 간 길만) */
+export function endTravel(arrived = false) {
+  if (arrived && player.travel?.quick) playSfx("arrive");
+  player.travel = null;
+  useTravelUi.getState().set(false);
+}
+
+/** 건너뛰기: 지금 가는 곳에 바로 도착 */
+export function skipTravel() {
+  if (!player.path.length) return;
+  player.pos = [...player.path[player.path.length - 1]] as Vec2;
+  player.path = [];
+  player.moving = false;
+  const cb = player.onArrive;
+  player.onArrive = null;
+  playSfx("arrive");
+  endTravel();
+  cb?.();
+}
+
+/** "가는 중… 바로 가기" 알약을 보일지 */
+export const useTravelUi = create<{ on: boolean; set: (v: boolean) => void }>((set, get) => ({
+  on: false,
+  set: (v) => {
+    if (get().on !== v) set({ on: v });
+  },
+}));
 
 type Ui = {
   /** 문 앞에 선 건물 */

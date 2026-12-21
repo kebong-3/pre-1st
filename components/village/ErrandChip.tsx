@@ -22,7 +22,7 @@ export function goErrand(line: string) {
   const { chapterDone, storyStep } = useAppStore.getState();
   const e = errandOf(localDateKey(), metPopo(chapterDone));
   const at = npcBuilding(e.who, storyPos(chapterDone, storyStep));
-  if (at) walkToNpc(e.who, at);
+  if (at) walkToNpc(e.who, at, true);
 }
 
 /** 메뉴 단추에 점을 찍을지: 오늘의 부탁을 다 해서 알려 주러 갈 차례 */
