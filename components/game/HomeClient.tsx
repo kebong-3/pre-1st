@@ -148,7 +148,7 @@ export function PetHome() {
           <span className="text-2xl" aria-hidden>
             {claimed ? "🎁" : "🧰"}
           </span>
-          {claimed ? "오늘 보물상자를 열었어!" : doneCount >= 3 ? "보물상자 열기! (+20 성장)" : "3개를 모두 하면 보물상자가 열려요"}
+          {claimed ? "오늘 보물상자를 열었어!" : doneCount >= 3 ? "보물상자 열기! (💗 하트 3개)" : "3개를 모두 하면 보물상자가 열려요"}
         </button>
         <p className="mt-2 text-center text-sm text-slate-500">
           다음 모습: {STAGES[Math.min(4, stage + 1)].title} — 아이와 보호자가 함께 키워요

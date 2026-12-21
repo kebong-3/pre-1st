@@ -3,11 +3,10 @@
 import { motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import GameShell from "@/components/game/GameShell";
-import Pet from "@/components/game/Pet";
+import MyPet from "@/components/game/MyPet";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
 import { BigButton, Speakable } from "@/components/ui";
 import { minigameById, radioEpisodes } from "@/lib/content";
-import { stageFromXp, XP } from "@/lib/pet";
 import { extraWaitMs, subtitleMs } from "@/lib/radio";
 import { speak, stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
@@ -85,7 +84,6 @@ type Phase = "listen" | "game" | "done";
 
 function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
   const pet = useAppStore((s) => s.pet);
-  const xp = useAppStore((s) => s.xp);
   const finishRadio = useAppStore((s) => s.finishRadio);
   const [line, setLine] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -154,8 +152,6 @@ function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
     lineRefs.current[line]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [line]);
 
-  const stage = stageFromXp(xp);
-
   if (phase === "game" && game) {
     return (
       <GameShell>
@@ -174,8 +170,8 @@ function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
       <GameShell>
         <div className="flex flex-1 flex-col items-center gap-5 text-center">
           <Speakable as="h1" text={`「${ep.title}」 끝까지 들었어!`} className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="cheer" size={160} />}
-          <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 처음 들으면 +{XP.radio} 성장</p>
+          {pet && <MyPet mood="cheer" size={160} />}
+          <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 끝까지 들으면 펫이 쑥 자라요</p>
           <div className="mt-auto flex w-full flex-col gap-3">
             <BigButton color="bg-amber-300" className="justify-center" onClick={onClose}>
               다른 이야기 듣기
@@ -201,7 +197,7 @@ function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
           </span>
           {pet && (
             <motion.div animate={playing ? { y: [0, -6, 0] } : {}} transition={{ repeat: Infinity, duration: 0.8 }}>
-              <Pet color={pet.color} species={pet.species} stage={stage} mood={playing ? "happy" : "idle"} size={110} animate={false} />
+              <MyPet mood={playing ? "happy" : "idle"} size={110} animate={false} />
             </motion.div>
           )}
         </div>

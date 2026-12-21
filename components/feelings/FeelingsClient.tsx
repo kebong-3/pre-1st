@@ -3,11 +3,10 @@
 import { motion } from "motion/react";
 import { useLayoutEffect, useState } from "react";
 import GameShell from "@/components/game/GameShell";
-import Pet from "@/components/game/Pet";
+import MyPet from "@/components/game/MyPet";
 import { BigButton, Card, Speakable } from "@/components/ui";
 import { emotions } from "@/lib/content";
 import { FACE_TO_MOOD } from "@/lib/emotion";
-import { stageFromXp } from "@/lib/pet";
 import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
 
@@ -17,7 +16,6 @@ const PAGE = 3;
 export default function FeelingsClient() {
   const hydrated = useHydrated();
   const pet = useAppStore((s) => s.pet);
-  const xp = useAppStore((s) => s.xp);
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
 
@@ -53,7 +51,7 @@ export default function FeelingsClient() {
           <Speakable as="h1" text={`${c.emoji} ${c.name}`} speakText={c.name} className="font-display text-4xl text-slate-700" />
           {pet && (
             <motion.div key={c.id} initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
-              <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood={FACE_TO_MOOD[c.face]} size={170} />
+              <MyPet mood={FACE_TO_MOOD[c.face]} size={170} />
             </motion.div>
           )}
           <Card className="w-full">

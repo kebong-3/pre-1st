@@ -4,10 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { stopSpeaking } from "@/lib/tts";
 import { playBgm, stopBgm } from "@/lib/bgm";
-import { useEffect, useState } from "react";
-import Pet from "./Pet";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import MyPet from "./MyPet";
 import { EvolutionOverlay } from "./Evolution";
-import { stageFromXp } from "@/lib/pet";
+import { rewardPanelOpen, subscribeRewardPanel } from "@/lib/rewards";
 import { useAppStore, useHydrated } from "@/lib/store";
 
 export default function GlobalOverlays() {
@@ -39,6 +39,9 @@ function BgmRouter() {
     if (pathname === "/" || pathname.startsWith("/life")) return;
     // 보호자 화면·라디오(긴 읽어 주기)에서는 음악을 쉰다
     if (pathname.startsWith("/parent") || pathname.startsWith("/radio")) stopBgm();
+    else if (/^\/inside\/(school|bus)/.test(pathname)) playBgm("school");
+    else if (/^\/inside\/(library|heart)/.test(pathname)) playBgm("story");
+    else if (pathname === "/inside/quest") playBgm("minigame");
     else if (/^\/(play|classroom|day)/.test(pathname)) playBgm("school");
     else if (/^\/(book|heart|feelings)/.test(pathname)) playBgm("story");
     else if (pathname.startsWith("/quest")) playBgm("minigame");
@@ -51,7 +54,8 @@ function BgmRouter() {
 function XpToast() {
   const gain = useAppStore((s) => s.lastGain);
   const pet = useAppStore((s) => s.pet);
-  const stage = stageFromXp(useAppStore((s) => s.xp));
+  // 보상 패널이 떠 있으면 같은 소식을 위에 또 띄우지 않는다(lib/rewards.ts)
+  const panel = useSyncExternalStore(subscribeRewardPanel, rewardPanelOpen, () => false);
   const [hiddenKey, setHiddenKey] = useState<number | null>(null);
 
   useEffect(() => {
@@ -60,7 +64,7 @@ function XpToast() {
     return () => clearTimeout(t);
   }, [gain]);
 
-  const show = gain && gain.key !== hiddenKey;
+  const show = gain && gain.key !== hiddenKey && !panel;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-24 z-50 flex justify-center px-4" aria-live="polite">
       <AnimatePresence>
@@ -74,9 +78,10 @@ function XpToast() {
             className="glass flex items-center gap-3 rounded-full py-1.5 pr-5 pl-1.5 shadow-[0_10px_30px_rgba(60,40,120,0.25)]"
           >
             <span className="grid size-11 place-items-center rounded-full bg-gradient-to-b from-lime-200 to-emerald-300">
-              {pet ? <Pet color={pet.color} species={pet.species} stage={stage} mood={stage === 0 ? "idle" : "happy"} size={40} animate={false} /> : "🌱"}
+              {pet ? <MyPet size={40} animate={false} /> : "🌱"}
             </span>
-            <span className="font-display text-xl text-emerald-600">+{gain.xp} 성장</span>
+            {/* 성장은 숫자 없이(lib/rewards.ts) */}
+            <span className="font-display text-xl text-emerald-600">쑥 자랐어!</span>
             <span className="font-display text-base text-slate-600">{gain.label}</span>
           </motion.div>
         )}
