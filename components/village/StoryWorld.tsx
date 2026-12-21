@@ -57,7 +57,7 @@ export function npcBuildingNow(id: CastId): string {
 }
 
 /** 이웃 앞까지 걸어가서 이야기 열기 */
-export function walkToNpc(id: CastId, building: string) {
+export function walkToNpc(id: CastId, building: string, quick = false) {
   const spot = npcSpot(id, building);
   const front: Vec2 = [spot[0] + (spot[0] > player.pos[0] ? -1.3 : 1.3), spot[1] + 0.9];
   const target = blocked(front[0], front[1]) ? ([spot[0], spot[1] + 1.4] as Vec2) : front;
@@ -67,7 +67,7 @@ export function walkToNpc(id: CastId, building: string) {
     player.ry = Math.atan2(spot[0] - player.pos[0], spot[1] - player.pos[1]);
     useStoryUi.setState({ talkAt: spot });
     useStoryUi.getState().openNpc(id);
-  });
+  }, { quick });
 }
 
 export default function StoryWorld({ night, reduce }: { night: boolean; reduce: boolean }) {

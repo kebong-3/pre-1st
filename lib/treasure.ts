@@ -3,7 +3,7 @@
  * 가까이 가야 반짝임이 보인다 → 길에서 조금 벗어난 구석에 숨어 있다.
  */
 import { ALL_REGIONS, type Region } from "./regions";
-import { blocked, dist, DREAM, inReserved, nearPath, type Vec2 } from "./village";
+import { blocked, dist, DREAM, FIELD, inReserved, ISLE, MUSIC, nearPath, type Vec2 } from "./village";
 
 export type Treasure = { id: string; region: string; emoji: string; name: string; line: string; pos: Vec2 };
 
@@ -24,11 +24,18 @@ const ITEMS: Record<string, { emoji: string; name: string; line: string }> = {
   orchard: { emoji: "🍱", name: "도시락 통", line: "급식은 골고루, 천천히 꼭꼭 씹어 먹자." },
   beach: { emoji: "🐚", name: "바다 소라", line: "귀에 대면 쏴아~ 친구 말도 이렇게 귀 기울여 들어 봐." },
   dream: { emoji: "🎒", name: "꿈 숲 책가방", line: "내일 가져갈 것은 전날 밤에 미리 챙겨 두자!" },
+  field: { emoji: "👟", name: "달리기 운동화", line: "체육 시간엔 운동화! 끈은 단단히 묶자." },
+  music: { emoji: "🎶", name: "노래 공책", line: "음악 시간엔 다 같이 노래해. 작은 목소리도 괜찮아." },
+  isle: { emoji: "🧢", name: "노란 모자", line: "햇볕이 쨍쨍한 날엔 모자를 쓰고 나가자." },
 };
 
 /** 숨길 자리: 지역 안, 길에서 조금 떨어진 빈 곳(정해진 순서로 찾아서 늘 같은 자리) */
 export function hideSpot(r: Region): Vec2 {
   if (r.id === "dream") return [DREAM.pos[0] - 3.2, DREAM.pos[1] - 2.6];
+  if (r.id === "isle") return [ISLE.pos[0] - 1.2, ISLE.pos[1] + 3.6];
+  // 놀이 구역(운동장·음악 언덕)은 한가운데가 놀이 자리라 가장자리 구석에
+  if (r.id === "field") return [FIELD.pos[0] - 5.6, FIELD.pos[1] - FIELD.half[1] - 1.1];
+  if (r.id === "music") return [MUSIC.pos[0] - 3.4, MUSIC.pos[1] + 4.6];
   if (r.id === "beach") return beachSpot();
   const k0 = (r.id.charCodeAt(0) * 37 + r.id.length * 11) % 360;
   for (const k of [0.62, 0.5, 0.75, 0.4, 0.85])

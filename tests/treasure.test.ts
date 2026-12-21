@@ -5,9 +5,9 @@ import { blocked, dist, findPath, setDreamOpen, SPAWN } from "@/lib/village";
 
 describe("지역마다 숨은 보물", () => {
   it("지역마다 하나, 이름이 겹치지 않는다", () => {
-    expect(TREASURE_TOTAL).toBe(15);
-    expect(new Set(TREASURES.map((t) => t.name)).size).toBe(15);
-    expect(new Set(TREASURES.map((t) => t.region)).size).toBe(15);
+    expect(TREASURE_TOTAL).toBe(18);
+    expect(new Set(TREASURES.map((t) => t.name)).size).toBe(18);
+    expect(new Set(TREASURES.map((t) => t.region)).size).toBe(18);
     for (const t of TREASURES) expect(t.line.length, t.id).toBeGreaterThan(5);
   });
   it("보물은 그 지역 안, 막히지 않은 자리에 있고 집 앞에서 걸어갈 수 있다", () => {

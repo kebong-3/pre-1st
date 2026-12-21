@@ -2,7 +2,7 @@
  * 마을의 지역들: 넓어진 섬을 여러 동네로 나눠서, 걸어 들어가면 "📍 학교 언덕"처럼 이름이 뜬다.
  * 처음 가 본 지역은 "새로운 곳 발견!"으로 모은다(탐험하는 재미).
  */
-import { blocked, BUILDING_BY_ID, COTTAGE, DREAM, dist, FOUNTAIN, GARDEN, inReserved, ISLAND_R, nearPath, PLACES, PLAYGROUND, POND, RIVER, type Vec2 } from "./village";
+import { blocked, BUILDING_BY_ID, COTTAGE, DREAM, dist, FIELD, FOUNTAIN, GARDEN, inReserved, ISLAND_R, ISLE, MUSIC, nearPath, PLACES, PLAYGROUND, POND, RIVER, type Vec2 } from "./village";
 
 export type Region = {
   id: string;
@@ -23,7 +23,7 @@ export const REGIONS: Region[] = [
   { id: "plaza", emoji: "⛲", name: "새싹 광장", line: "마을 한가운데야. 분수가 퐁퐁!", center: FOUNTAIN.pos, r: 9, sign: false },
   { id: "home", emoji: "🏠", name: "우리 집 마당", line: "우리 집이야. 언제든 쉬러 와!", center: bpos("home"), r: 7.5, sign: false },
   { id: "school", emoji: "🏫", name: "학교 언덕", line: "새싹 초등학교가 있는 언덕이야. 두근두근!", center: bpos("school"), r: 11, sign: true },
-  { id: "playground", emoji: "🛝", name: "신나는 놀이터", line: "그네랑 미끄럼틀이 있어!", center: PLAYGROUND, r: 7, sign: false },
+  { id: "playground", emoji: "🛝", name: "신나는 놀이터", line: "그네, 시소, 뺑뺑이가 있어!", center: PLAYGROUND, r: 8.5, sign: false },
   { id: "garden", emoji: "🌻", name: "학교 텃밭", line: "씨앗을 심고 물을 주는 곳이야.", center: GARDEN.pos, r: 6, sign: true },
   { id: "library", emoji: "📚", name: "책 읽는 숲길", line: "조용한 숲속 도서관이야. 쉿!", center: bpos("library"), r: 8.5, sign: true },
   { id: "radio", emoji: "📻", name: "방송국 언덕", line: "펫 라디오가 나오는 곳이야.", center: bpos("radio"), r: 8.5, sign: true },
@@ -33,6 +33,8 @@ export const REGIONS: Region[] = [
   { id: "pond", emoji: "🐟", name: "연못가", line: "물고기가 사는 작은 연못이야.", center: POND.pos, r: 6, sign: true },
   { id: "heart", emoji: "🌈", name: "마음 정원", line: "마음이 쉬어 가는 정원이야.", center: bpos("heart"), r: 8, sign: true },
   { id: "orchard", emoji: "🍎", name: "과수원 들판", line: "사과랑 복숭아가 열리는 들판이야!", center: placeStand("orchard"), r: 9, sign: true },
+  { id: "field", emoji: "⚽", name: "마을 운동장", line: "공을 뻥 차서 골대에 넣어 봐!", center: FIELD.pos, r: 8.5, sign: true },
+  { id: "music", emoji: "🎵", name: "음악 언덕", line: "커다란 실로폰을 밟으면 노래가 나와!", center: MUSIC.pos, r: MUSIC.r + 0.5, sign: true },
 ];
 
 /** 시냇물 건너 남쪽 바닷가(부두 포함) */
@@ -48,12 +50,16 @@ export const BEACH_REGION: Region = {
 
 export const DREAM_REGION: Region = { id: "dream", emoji: "🌳", name: "꿈 숲 섬", line: "무지개 다리 건너 꿈 숲이야!", center: DREAM.pos, r: DREAM.r + 2, sign: false };
 
-export const ALL_REGIONS: Region[] = [...REGIONS, BEACH_REGION, DREAM_REGION];
+/** 서쪽 바다 위 바람 꽃섬(징검다리 포함) */
+export const ISLE_REGION: Region = { id: "isle", emoji: "🌸", name: "바람 꽃섬", line: "징검다리 건너 꽃섬이야! 꽃에 물을 주고 연도 날려 봐.", center: ISLE.pos, r: ISLE.r + 4.5, sign: false };
+
+export const ALL_REGIONS: Region[] = [...REGIONS, BEACH_REGION, DREAM_REGION, ISLE_REGION];
 export const REGION_BY_ID = new Map(ALL_REGIONS.map((r) => [r.id, r]));
 
 /** 이 자리가 속한 지역(어느 지역도 아니면 null: 지역 사이 길) */
 export function regionAt(p: Vec2): Region | null {
   if (dist(p, DREAM.pos) < DREAM_REGION.r) return DREAM_REGION;
+  if (dist(p, ISLE.pos) < ISLE_REGION.r) return ISLE_REGION;
   if (p[1] > RIVER.z1 + 0.5 && Math.hypot(p[0], p[1]) < ISLAND_R + 6) return BEACH_REGION;
   let best: Region | null = null;
   let bestD = Infinity;
@@ -74,7 +80,7 @@ export function regionAt(p: Vec2): Region | null {
 export function nextRegion(cur: string | null, p: Vec2): string | null {
   if (cur) {
     const r = REGION_BY_ID.get(cur);
-    if (r && r.id !== "beach" && r.id !== "dream" && dist(p, r.center) < r.r * 1.25) return cur;
+    if (r && r.id !== "beach" && r.id !== "dream" && r.id !== "isle" && dist(p, r.center) < r.r * 1.25) return cur;
     if (r && r === regionAt(p)) return cur;
   }
   const r = regionAt(p);

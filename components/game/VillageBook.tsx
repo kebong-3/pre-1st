@@ -11,6 +11,7 @@ import { useAppStore } from "@/lib/store";
 import { speak } from "@/lib/tts";
 import { neighborCards, neighborLine, sunflowerRow, villageIntro, type NeighborCard } from "@/lib/villageBook";
 import Pet from "./Pet";
+import PlayedList from "@/components/village/PlayedList";
 
 /** 마을 살이 기록: 피운 해바라기, 선물한 이웃(좋아하는 과일), 들어준 부탁. 내 기록만 */
 export default function VillageBook() {
@@ -52,6 +53,8 @@ export default function VillageBook() {
           <span className="text-base text-slate-500">학교 텃밭에 씨앗을 심어 봐!</span>
         )}
       </div>
+
+      <PlayedList />
 
       <h3 className="font-display mt-3 text-base text-slate-600">🐜 찾은 꼬물이</h3>
       <p className="mt-1 flex min-h-12 items-center rounded-2xl bg-white/70 px-3 py-2 text-base text-slate-600">

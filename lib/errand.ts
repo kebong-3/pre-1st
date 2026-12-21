@@ -156,3 +156,46 @@ export function thanksLines(e: Errand, seeds = 1, asked = true): ErrandLine[] {
 export function doneLine(e: Errand): string {
   return polite(e.who) ? "오늘 부탁 들어줘서 고마워요. 내일 또 만나요!" : "오늘 부탁 들어줘서 고마워! 내일 또 만나자.";
 }
+
+/* ---------- 부탁 추적 카드(화면 위): 진행도와 어디로 갈지 ---------- */
+
+/** 지금 갈 곳: 부탁한 이웃 / 놀이 자리(지도 장소 id) / 찾을 것(자연 자리 이름 앞부분) */
+export type ErrandGoal = { kind: "npc" } | { kind: "place"; place: "orchard" | "goal" | "xylo" | "playground" } | { kind: "spot"; prefix: string };
+
+export type ErrandProgress = {
+  icon: string;
+  /** 카드에 쓰는 짧은 말(예: "🍎 사과 따기 → 보리 선생님") */
+  text: string;
+  have: number;
+  need: number;
+  goal: ErrandGoal;
+  met: boolean;
+};
+
+const PLAY_PLACE: Record<PlayWhat, "goal" | "xylo" | "playground"> = { goal: "goal", xylo: "xylo", swing: "playground" };
+const DO_TEXT: Record<FindWhat | PlayWhat, string> = {
+  shell: "바닷가에서 조개 찾기",
+  bug: "작은 친구 만나기",
+  treasure: "반짝이는 땅 파기",
+  goal: "운동장에서 골 넣기",
+  xylo: "음악 언덕 실로폰 치기",
+  swing: "놀이터 그네 타기",
+};
+
+/**
+ * 부탁 진행도. inBasket: 그 과일이 바구니에 있는 개수(과일 부탁만).
+ * 과일은 [따기 → 갖다 주기], 나머지는 [하기 → 알려 주기] 두 걸음.
+ */
+export function errandProgress(e: Errand, met: boolean, inBasket = 0): ErrandProgress {
+  const name = CHARACTERS[e.who].name;
+  const icon = errandIcon(e.want);
+  if (met) return { icon: "✅", text: `다 했어! ${name}에게 알려 주기`, have: 1, need: 1, goal: { kind: "npc" }, met };
+  const w = e.want;
+  if (w.kind === "fruit") {
+    const fruit = NATURE_BY_ID.get(w.item)!.name;
+    if (inBasket > 0) return { icon, text: `${fruit} 갖다 주기 → ${name}`, have: 0, need: 1, goal: { kind: "npc" }, met };
+    return { icon, text: `과수원에서 ${fruit} 따기 → ${name}`, have: 0, need: 1, goal: { kind: "place", place: "orchard" }, met };
+  }
+  const goal: ErrandGoal = w.kind === "find" ? { kind: "spot", prefix: FIND_PREFIX[w.what] } : { kind: "place", place: PLAY_PLACE[w.what] };
+  return { icon, text: `${DO_TEXT[w.what]} → ${name}`, have: 0, need: 1, goal, met };
+}

@@ -326,14 +326,14 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   const go = () => {
     playSfx("tick");
     useVillageUi.getState().markWalked();
-    if (st.kind === "talk") walkToNpc(st.npc, npcBuildingNow(st.npc));
+    if (st.kind === "talk") walkToNpc(st.npc, npcBuildingNow(st.npc), true);
     else if (st.kind === "deliver") {
       // 아직 못 받은 이웃 가운데 가장 가까운 이웃에게
       const left = st.npcs.filter((_, i) => !found.includes(i));
       if (!left.length) return;
       const where = left.map((id) => ({ id, at: npcBuildingNow(id) }));
       const near = where.reduce((a, b) => (dist(player.pos, npcSpot(a.id, a.at)) < dist(player.pos, npcSpot(b.id, b.at)) ? a : b));
-      walkToNpc(near.id, near.at);
+      walkToNpc(near.id, near.at, true);
     }
     else if (st.kind === "fetch") {
       // 아직 못 찾은 것 가운데 가장 가까운 것 쪽으로(마지막 한 걸음은 아이가 톡!)
@@ -343,7 +343,7 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
       const d = dist(player.pos, near);
       const t = d > 1.8 ? 1 - 1.6 / d : 0;
       const stop: Vec2 = [player.pos[0] + (near[0] - player.pos[0]) * t, player.pos[1] + (near[1] - player.pos[1]) * t];
-      walkTo(findPath(player.pos, reachablePoint(player.pos, stop)));
+      walkTo(findPath(player.pos, reachablePoint(player.pos, stop)), null, { quick: true });
     }
   };
   return (
@@ -383,7 +383,7 @@ function DreamTracker() {
   const go = () => {
     playSfx("tick");
     useVillageUi.getState().markWalked();
-    walkTo(findPath(player.pos, DREAM_STAND));
+    walkTo(findPath(player.pos, DREAM_STAND), null, { quick: true });
   };
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
@@ -429,8 +429,8 @@ export function QuestTracker() {
   const go = () => {
     playSfx("tick");
     useVillageUi.getState().markWalked();
-    if (s.type === "talk") walkToNpc(s.npc, s.at);
-    else goToBuilding(BUILDING_BY_ID.get(s.type === "visit" ? s.building : s.at)!);
+    if (s.type === "talk") walkToNpc(s.npc, s.at, true);
+    else goToBuilding(BUILDING_BY_ID.get(s.type === "visit" ? s.building : s.at)!, true);
   };
   const icon = s.type === "talk" ? "💬" : s.type === "play" ? (LIFE_BY_ID.get(s.game)?.emoji ?? "⭐") : "🚶";
 

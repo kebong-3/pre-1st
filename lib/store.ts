@@ -149,6 +149,8 @@ export type PersistedState = {
   regionsSeen: string[];
   /** 찾은 숨은 보물(입학 준비물) id */
   treasures: string[];
+  /** 마을에서 해 본 놀이 id(공 차기·실로폰·그네…). 도감 "해 본 놀이"에만 쓴다 */
+  playsTried: string[];
   /** 놀이 중 막힌 신호(보호자 화면에서만 본다): 영역·종류·때 */
   practiceLog: PracticeEntry[];
   /** 하루 한 번 기분 체크인 */
@@ -213,6 +215,8 @@ type Actions = {
   stickNight: () => boolean;
   /** 새싹 요정 "만났어!" 알림을 봤다 */
   seeFairies: (ids: string[]) => void;
+  /** 마을 놀이를 해 봤다고 적기. 처음이면 true */
+  tryPlay: (id: string) => boolean;
   /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
   errandDid: (what: PlayWhat) => void;
   /** 오늘의 부탁을 들었다고 적기 */
@@ -290,6 +294,7 @@ const INITIAL: PersistedState = {
   taleFound: [],
   regionsSeen: [],
   treasures: [],
+  playsTried: [],
   practiceLog: [],
   moods: [],
   radioDone: [],
@@ -350,6 +355,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
   const taleFound = z.array(z.number().int().min(0).max(20)).safeParse(obj.taleFound);
   const regionsSeen = strArr.safeParse(obj.regionsSeen);
   const treasures = strArr.safeParse(obj.treasures);
+  const playsTried = strArr.safeParse(obj.playsTried);
   const practiceLog = z
     .array(z.object({ area: z.enum(PRACTICE_AREAS as [PracticeArea, ...PracticeArea[]]), kind: z.enum(["miss", "help", "pick"]), at: z.string() }))
     .safeParse(obj.practiceLog);
@@ -465,6 +471,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     taleFound: taleFound.success ? [...new Set(taleFound.data)].slice(0, 20) : [],
     regionsSeen: regionsSeen.success ? [...new Set(regionsSeen.data)].slice(0, 40) : [],
     treasures: treasures.success ? [...new Set(treasures.data)].slice(0, 40) : [],
+    playsTried: playsTried.success ? [...new Set(playsTried.data)].slice(0, 40) : [],
     practiceLog: practiceLog.success ? practiceLog.data.slice(-MAX_PRACTICE) : [],
     moods: moods.success
       ? moods.data
@@ -813,6 +820,12 @@ export const useAppStore = create<AppState>()(
         const add = ids.filter((id) => FAIRY_BY_ID.has(id as FairyId) && !st.fairiesSeen.includes(id));
         if (add.length) set({ fairiesSeen: [...st.fairiesSeen, ...add] });
       },
+      tryPlay: (id) => {
+        const st = get();
+        if (st.playsTried.includes(id)) return false;
+        set({ playsTried: [...st.playsTried, id].slice(0, 40) });
+        return true;
+      },
       errandDid: (what) => {
         const e = errandToday(get().errand, localDateKey());
         if (!e.did.includes(what)) set({ errand: { ...e, did: [...e.did, what] } });
@@ -868,6 +881,7 @@ export const useAppStore = create<AppState>()(
         taleFound: s.taleFound,
         regionsSeen: s.regionsSeen,
         treasures: s.treasures,
+        playsTried: s.playsTried,
         practiceLog: s.practiceLog,
         moods: s.moods,
         radioDone: s.radioDone,

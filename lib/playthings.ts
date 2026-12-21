@@ -1,15 +1,21 @@
 /**
- * 마을 놀이 소품(점수·보상 없이 그냥 재미): 놀이터(그네·미끄럼틀·트램펄린), 무지개 실로폰, 공, 낮잠 고양이, 분수 물쇼.
+ * 마을 놀이 소품(점수·보상 없이 그냥 재미): 놀이터(그네·미끄럼틀·트램펄린·시소·뺑뺑이), 음악 언덕 무지개 실로폰, 운동장 공, 낮잠 고양이, 분수 물쇼.
  * 자리와 몸짓(펫 자세)·공 굴리기 계산만 여기에(그리기와 분리, 테스트 가능).
  */
 
 import { blocked, dist, DREAM, DREAM_PLAY, GOAL, off, PLAY, type Vec2 } from "./village";
 
-export type ActKind = "swing" | "slide" | "bounce" | "tree" | "bigswing" | "sand";
+export type ActKind = "swing" | "slide" | "bounce" | "tree" | "bigswing" | "sand" | "seesaw" | "spin";
+/** 아이가 단추를 눌러 움직이는 탈것(끝은 "그만" 또는 한참 가만히 있으면) */
+export const RIDES = ["swing", "seesaw", "spin"] as const;
+export type RideKind = (typeof RIDES)[number];
+export const isRide = (k: ActKind): k is RideKind => (RIDES as readonly string[]).includes(k);
 export type Act = { kind: ActKind; start: number; dur: number; exit: Vec2 };
 export type Pose = { x: number; y: number; z: number; ry: number; rx: number };
 
-export const ACT_MS: Record<ActKind, number> = { swing: 4800, slide: 3200, bounce: 3400, tree: 6200, bigswing: 5600, sand: 1800 };
+export const ACT_MS: Record<ActKind, number> = { swing: 4800, slide: 3200, bounce: 3400, tree: 6200, bigswing: 5600, sand: 1800, seesaw: 600000, spin: 600000 };
+/** 탈것은 "그만"을 누를 때까지(아주 길게) */
+export const RIDE_MS = 600000;
 
 /** 펫이 걸어가서 설 자리 */
 export const PLAY_STAND: Record<ActKind, Vec2> = {
@@ -19,6 +25,8 @@ export const PLAY_STAND: Record<ActKind, Vec2> = {
   tree: off(DREAM.pos, 0, 2),
   bigswing: [DREAM_PLAY.swing[0], DREAM_PLAY.swing[1] - 1.6],
   sand: [DREAM_PLAY.sand[0] - 1.7, DREAM_PLAY.sand[1] - 0.4],
+  seesaw: [PLAY.seesaw[0] - 1.9, PLAY.seesaw[1] + 1.3],
+  spin: [PLAY.spin[0] + 0.2, PLAY.spin[1] + 2.1],
 };
 
 export const PLAY_LINE: Record<ActKind, string> = {
@@ -28,6 +36,8 @@ export const PLAY_LINE: Record<ActKind, string> = {
   tree: "나무집에서 무지개 미끄럼틀 타고 빙글빙글 슈우웅!",
   bigswing: "높이높이! 구름까지 닿을 것 같아!",
   sand: "영차영차, 모래를 톡톡 다지자!",
+  seesaw: "쿵덕쿵덕! 친구랑 시소 타자!",
+  spin: "빙글빙글 뺑뺑이 출발!",
 };
 
 /* ---------- 꿈 숲 섬: 나무집 + 무지개 굴 미끄럼틀 ---------- */
@@ -79,9 +89,41 @@ export const SWING_LEN = 2.05;
 export const BIG_SWING_PIVOT_Y = 3.3;
 export const BIG_SWING_LEN = 2.7;
 
+/** 그네 각도 a일 때 펫 자세(아이가 미는 그네) */
+export function swingPoseAt(a: number): Pose {
+  const [sx, sz] = PLAY.swing;
+  return { x: sx, y: SWING_PIVOT_Y - SWING_LEN * Math.cos(a) + 0.15, z: sz + SWING_LEN * Math.sin(a), ry: 0, rx: -a * 0.6 };
+}
+
+/** 시소: 받침 높이·판 반 길이. tilt > 0 이면 펫(서쪽) 쪽이 내려간다 */
+export const SEESAW_PIVOT_Y = 0.6;
+export const SEESAW_HALF = 1.7;
+export function seesawPoseAt(tilt: number): Pose {
+  const [cx, cz] = PLAY.seesaw;
+  const r = SEESAW_HALF - 0.2;
+  return { x: cx - Math.cos(tilt) * r, y: SEESAW_PIVOT_Y - Math.sin(tilt) * r + 0.12, z: cz, ry: Math.PI / 2, rx: 0 };
+}
+/** 시소 반대편 친구 자리 */
+export function seesawFriendAt(tilt: number): [number, number, number] {
+  const [cx, cz] = PLAY.seesaw;
+  const r = SEESAW_HALF - 0.2;
+  return [cx + Math.cos(tilt) * r, SEESAW_PIVOT_Y + Math.sin(tilt) * r + 0.12, cz];
+}
+
+/** 뺑뺑이: 판 반지름, 펫이 앉는 자리 반지름 */
+export const SPIN_R = 1.25;
+export function spinPoseAt(angle: number): Pose {
+  const [cx, cz] = PLAY.spin;
+  const r = 0.8;
+  // 펫은 바깥을 보고 앉는다(빙글 도는 게 잘 보이게)
+  return { x: cx + Math.cos(angle) * r, y: 0.42, z: cz + Math.sin(angle) * r, ry: Math.atan2(Math.cos(angle), Math.sin(angle)), rx: 0 };
+}
+
 /** t: 0~1 사이 몸짓에서 펫 자세 */
 export function actPose(kind: ActKind, t: number): Pose {
   const k = Math.max(0, Math.min(1, t));
+  if (kind === "seesaw") return seesawPoseAt(0);
+  if (kind === "spin") return spinPoseAt(0);
   if (kind === "swing") {
     const [sx, sz] = PLAY.swing;
     const a = swingAngle(k);
@@ -167,9 +209,12 @@ export const XYLO_NAMES = ["도", "레", "미", "파", "솔", "라", "시", "도
 export const XYLO_COLOR_NAMES = ["빨강", "주황", "노랑", "초록", "파랑", "남색", "보라", "분홍"];
 export const XYLO_SONG_LINE = "도레미파솔라시도! 무지개 노래 완성!";
 
+/** 음악 언덕 커다란 실로폰: 판 간격·너비(펫이 밟고 걸어 다니는 길) */
+export const XYLO_GAP = 1.0;
+export const XYLO_W = 0.86;
 /** 실로폰 판 자리(x, z)와 길이 */
 export function xyloBars(): { pos: Vec2; len: number }[] {
-  return XYLO_COLORS.map((_, i) => ({ pos: [PLAY.xylo[0] - 1.75 + i * 0.5, PLAY.xylo[1]] as Vec2, len: 1.6 - i * 0.08 }));
+  return XYLO_COLORS.map((_, i) => ({ pos: [PLAY.xylo[0] - XYLO_GAP * 3.5 + i * XYLO_GAP, PLAY.xylo[1]] as Vec2, len: 2.8 - i * 0.1 }));
 }
 
 /** 이 자리 위에 있는 실로폰 판(없으면 -1) */
@@ -177,7 +222,7 @@ export function xyloBarAt(p: Vec2): number {
   const bars = xyloBars();
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i];
-    if (Math.abs(p[0] - b.pos[0]) < 0.24 && Math.abs(p[1] - b.pos[1]) < b.len / 2) return i;
+    if (Math.abs(p[0] - b.pos[0]) < XYLO_W / 2 && Math.abs(p[1] - b.pos[1]) < b.len / 2) return i;
   }
   return -1;
 }
@@ -242,10 +287,12 @@ export const AIM_RANGE = 14;
  * 공을 톡 했을 때: 펫이 설 자리와 찰 방향.
  * 골대가 가까우면 공 뒤(골대 반대편)에 서서 골대로, 멀면 펫 쪽에서 반대로.
  */
-export function kickPlan(ballPos: Vec2, petPos: Vec2): { stand: Vec2; dir: Vec2; power: number } {
+export function kickPlan(ballPos: Vec2, petPos: Vec2, wobble = 0): { stand: Vec2; dir: Vec2; power: number } {
   const g = dist(ballPos, GOAL_AIM);
   if (g < AIM_RANGE && g > 0.01 && ballPos[0] < GOAL.pos[0]) {
-    const dir: Vec2 = [(GOAL_AIM[0] - ballPos[0]) / g, (GOAL_AIM[1] - ballPos[1]) / g];
+    // wobble(라디안)만큼 살짝 빗나가게 찰 수도 있다(빗나가면 공이 굴러 돌아온다)
+    const a = Math.atan2(GOAL_AIM[1] - ballPos[1], GOAL_AIM[0] - ballPos[0]) + wobble;
+    const dir: Vec2 = [Math.cos(a), Math.sin(a)];
     // 마찰 exp(-1.3t)로 v0/1.3만큼 굴러간다: 골대 안까지 닿을 만큼
     const power = Math.max(4.5, Math.min(12, 1.3 * (g + 1.2)));
     return { stand: [ballPos[0] - dir[0] * 1.1, ballPos[1] - dir[1] * 1.1], dir, power };
