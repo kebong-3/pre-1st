@@ -3,6 +3,9 @@ import ParentPetCard from "@/components/parent/ParentPetCard";
 import ParentStoryCard from "@/components/parent/ParentStoryCard";
 import RecordBackup from "@/components/parent/RecordBackup";
 
+// 보호자 확인(덧셈)을 통과해야 그려지므로 즉시 이동 검사에서 뺀다
+export const instant = false;
+
 const MENU = [
   { href: "/parent/report", emoji: "📋", title: "리포트", desc: "오늘·이번 주 해 본 것, 기분 흐름, 대화 질문과 다음 주 준비" },
   { href: "/parent/checklist", emoji: "✅", title: "입학 준비 체크리스트", desc: "시기별로 하나씩, 인쇄도 할 수 있어요" },
