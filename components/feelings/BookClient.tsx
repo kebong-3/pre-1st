@@ -4,12 +4,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import GameShell from "@/components/game/GameShell";
 import { playSfx } from "@/lib/sfx";
-import Pet from "@/components/game/Pet";
+import MyPet from "@/components/game/MyPet";
 import { BigButton, Speakable } from "@/components/ui";
 import { storybooks } from "@/lib/content";
 import { PLACE_META } from "@/lib/day";
 import { FACE_TO_MOOD } from "@/lib/emotion";
-import { stageFromXp, XP } from "@/lib/pet";
 import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { Storybook } from "@/lib/schema";
@@ -91,7 +90,6 @@ export default function BookClient() {
 
 function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
   const pet = useAppStore((s) => s.pet);
-  const xp = useAppStore((s) => s.xp);
   const finishBook = useAppStore((s) => s.finishBook);
   const [page, setPage] = useState(0);
   const [dir, setDir] = useState(1);
@@ -126,8 +124,8 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
       <GameShell>
         <div className="flex flex-1 flex-col items-center gap-5 text-center">
           <Speakable as="h1" text={`「${book.title}」 끝까지 읽었어!`} className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood="cheer" size={160} />}
-          <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 처음 읽으면 +{XP.book} 성장</p>
+          {pet && <MyPet mood="cheer" size={160} />}
+          <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 끝까지 읽으면 펫이 쑥 자라요</p>
           <div className="mt-auto flex w-full flex-col gap-3">
             <BigButton
               color="bg-amber-300"
@@ -190,7 +188,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
                   {meta.deco}
                 </span>
                 <span className="font-display absolute top-3 right-4 rounded-full bg-white/80 px-3 text-base text-slate-600">{meta.label}</span>
-                {pet && <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood={FACE_TO_MOOD[p.face]} size={150} animate={false} />}
+                {pet && <MyPet mood={FACE_TO_MOOD[p.face]} size={150} animate={false} />}
               </div>
               <div className="glass rounded-[28px] p-4">
                 <Speakable text={p.text} className="font-display text-2xl leading-relaxed text-slate-700" />

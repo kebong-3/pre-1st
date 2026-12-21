@@ -132,7 +132,7 @@ export default function TaleClient({ id }: { id: string }) {
           <Card className="w-full max-w-md">
             <Speakable text={chapter.change} className="text-xl leading-relaxed text-slate-700" />
           </Card>
-          {view.first && <p className="font-display text-lg text-amber-600">⭐ 별 하나와 경험치를 받았어!</p>}
+          {view.first && <p className="font-display text-lg text-amber-600">⭐ 별 1개를 받았어!</p>}
           <HatGift taleId={chapter.id} />
           {chapter.id === FINALE_ID && (
             <BigButton href="/ending" color="bg-gradient-to-b from-amber-300 to-orange-400 text-white" className="w-full max-w-sm">
@@ -313,7 +313,11 @@ function DialogBox({ who, text, action, onAction, tone = "plain" }: { who: Scene
   const ring = tone === "ok" ? "border-emerald-300" : tone === "retry" ? "border-amber-300" : "border-violet-300";
   return (
     <div className={`relative mt-4 rounded-3xl border-4 ${ring} bg-white/95 px-4 pb-3 pt-6 shadow-xl`} onClick={action ? press : finish}>
-      <span className={`font-display absolute -top-4 left-4 rounded-full ${plateColor(who)} px-4 py-1 text-lg text-white shadow`}>{name}</span>
+      <span className={`font-display absolute -top-4 left-4 max-w-[calc(100%-6rem)] rounded-full ${plateColor(who)} px-4 py-1 text-lg text-white shadow break-keep`}>
+        {name}
+        {/* 이웃은 역할 꼬리표도: "보리 선생님 · 담임 선생님" */}
+        {who !== "pet" && who !== "mongle" && <span className="ml-1 text-sm opacity-85">· {CHARACTERS[who].tag}</span>}
+      </span>
       <div className="absolute -top-7 right-3" onClick={(e) => e.stopPropagation()}>
         <SpeakButton text={spoken(text)} who={who} />
       </div>

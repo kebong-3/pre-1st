@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Pet from "@/components/game/Pet";
+import CastTag from "@/components/game/CastTag";
+import RewardPanel from "@/components/game/RewardPanel";
 import { SpeakButton } from "@/components/ui";
 import { CAST, CHARACTERS } from "@/lib/cast";
 import type { LifeGame } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
-import { stageFromXp } from "@/lib/pet";
+import { stageFromXp, XP } from "@/lib/pet";
 import { useAppStore } from "@/lib/store";
 import { isSpeaking, speak, speakWhenFree, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { playBgm } from "@/lib/bgm";
@@ -219,10 +221,10 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
                 <Pet color={teacher.color} species={teacher.species} stage={3} look={teacher.look} size={64} animate={false} mood={helping ? "cheer" : "happy"} />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-display text-sm text-violet-500">{teacher.name}</p>
+                <CastTag id={teacher.id} className="text-sm" />
                 <p className="font-display text-lg leading-snug text-slate-700">{helping ? "좋아, 같이 해 보자! 선생님이 도와줄게." : say}</p>
               </div>
-              <SpeakButton text={say} />
+              <SpeakButton text={say} who={teacher.id} />
             </div>
             <button
               type="button"
@@ -347,14 +349,11 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
         </div>
       </div>
       {popoLine && <PopoSays text={popoLine} delay={1.2} />}
-      {first && (
-        <motion.div initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 300, damping: 10, delay: 0.3 }} className="flex items-center gap-3 rounded-3xl bg-gradient-to-b from-amber-100 to-yellow-200 px-5 py-3 shadow">
-          <span className="text-5xl">{game.sticker.emoji}</span>
-          <span className="font-display text-xl text-amber-800">
-            새 스티커!
-            <br />「{game.sticker.name}」
-          </span>
-        </motion.div>
+      {/* 보상은 하나로(별·성장·스티커 한 줄, lib/rewards.ts) */}
+      {first !== null && (
+        <div className="w-full">
+          <RewardPanel stars={first ? 1 : 0} xp={first ? XP.lifeFirst : XP.lifeReplay} collect={first ? { what: "스티커", name: game.sticker.name, where: "수첩", emoji: game.sticker.emoji } : undefined} />
+        </div>
       )}
       
       <div className="grid w-full grid-cols-2 gap-2">
@@ -385,7 +384,7 @@ function PopoSays({ text, delay = 0.4 }: { text: string; delay?: number }) {
     <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay, type: "spring", stiffness: 260, damping: 16 }} className="flex w-full items-center gap-2">
       <Pet color={c.color} species={c.species} stage={2} look={c.look} size={64} animate mood="cheer" />
       <p className="font-display flex-1 rounded-3xl rounded-bl-md bg-yellow-50 px-4 py-2 text-lg leading-snug text-amber-800 shadow">
-        <span className="text-sm text-amber-600">{c.name}</span>
+        <CastTag id="popo" tone="amber" className="text-sm" />
         <br />
         {text}
       </p>

@@ -3,6 +3,7 @@
  * 서버·분석 없음. 같은 사이트 파일만 기기 캐시에 담는다(개인정보는 여전히 localStorage에만).
  */
 
+import { INSIDE_IDS } from "./inside";
 import { LIFE_IDS } from "./life";
 
 /** 미리 담아 둘 화면(앱 안의 모든 정적 화면) */
@@ -26,6 +27,7 @@ export const OFFLINE_ROUTES: string[] = [
   "/parent/profile",
   "/parent/report",
   ...LIFE_IDS.map((id) => `/life/${id}`),
+  ...INSIDE_IDS.map((id) => `/inside/${id}`),
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

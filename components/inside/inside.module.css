@@ -1,0 +1,60 @@
+/* 건물 안 장면의 작은 움직임(움직임 줄이기면 모두 멈춤) */
+
+.fill { transform-box: fill-box; }
+
+@keyframes sway { 0%, 100% { transform: skewX(0deg) scaleX(1); } 50% { transform: skewX(-3deg) scaleX(0.97); } }
+.sway { transform-box: fill-box; transform-origin: 50% 0%; animation: sway 4.5s ease-in-out infinite; }
+.swayR { transform-box: fill-box; transform-origin: 50% 0%; animation: sway 5.2s ease-in-out infinite reverse; }
+
+@keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(80px); } }
+.drift { animation: drift 26s linear infinite alternate; }
+.driftSlow { animation: drift 40s linear infinite alternate-reverse; }
+
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.blink { animation: blink 1.4s ease-in-out infinite; }
+
+@keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.1); } }
+.twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 2.4s ease-in-out infinite; }
+
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.bob { animation: bob 3s ease-in-out infinite; }
+
+@keyframes swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.swing { transform-box: fill-box; transform-origin: 50% 0%; animation: swing 2.6s ease-in-out infinite; }
+
+@keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-200px); } }
+.scroll { animation: scroll 6s linear infinite; }
+.scrollFar { animation: scroll 16s linear infinite; }
+
+@keyframes flutter { 0%, 100% { transform: translate(0, 0) scaleX(1); } 25% { transform: translate(-8px, -6px) scaleX(0.5); } 50% { transform: translate(-2px, -12px) scaleX(1); } 75% { transform: translate(6px, -5px) scaleX(0.5); } }
+.flutter { transform-box: fill-box; transform-origin: center; animation: flutter 2.2s ease-in-out infinite; }
+
+@keyframes beam { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.85; } }
+.beam { animation: beam 6s ease-in-out infinite; }
+
+@keyframes wiggle { 0% { transform: rotate(0) scale(1); } 20% { transform: rotate(-6deg) scale(1.06); } 45% { transform: rotate(5deg) scale(1.04); } 70% { transform: rotate(-3deg); } 100% { transform: rotate(0) scale(1); } }
+.wiggle { transform-box: fill-box; transform-origin: 50% 90%; animation: wiggle 0.6s ease-out; }
+
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 14px 4px rgba(255, 212, 59, 0.75); } 50% { box-shadow: 0 0 0 4px rgba(255, 255, 255, 1), 0 0 26px 10px rgba(255, 212, 59, 0.95); } }
+.glow { animation: glow 1.8s ease-in-out infinite; }
+
+@keyframes doorL { from { transform: translateX(0); } to { transform: translateX(-102%); } }
+@keyframes doorR { from { transform: translateX(0); } to { transform: translateX(102%); } }
+.doorL { animation: doorL 0.75s cubic-bezier(.6, .05, .4, 1) 0.15s both; }
+.doorR { animation: doorR 0.75s cubic-bezier(.6, .05, .4, 1) 0.15s both; }
+
+@keyframes pulseDot { 0%, 100% { transform: scale(0.85); opacity: 0.8; } 50% { transform: scale(1.15); opacity: 1; } }
+.pulseDot { animation: pulseDot 1.6s ease-in-out infinite; }
+
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.spin { transform-box: view-box; animation: spin 12s steps(60) infinite; }
+
+@keyframes dash { to { stroke-dashoffset: -40; } }
+.dash { animation: dash 0.8s linear infinite; }
+
+.keep { word-break: keep-all; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sway, .swayR, .drift, .driftSlow, .blink, .twinkle, .bob, .swing, .scroll, .scrollFar, .flutter, .beam, .wiggle, .glow, .pulseDot, .spin, .dash { animation: none !important; }
+  .doorL, .doorR { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+}

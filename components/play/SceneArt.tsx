@@ -54,6 +54,12 @@ export default function SceneArt({ scene, mood, antId }: { scene: Scene; mood?: 
           <Pet color={npc.color} species={npc.species} stage={3} mood={scene.withMood ?? "happy"} size={96} look={npc.look} animate={!reduce} />
         </div>
       )}
+      {/* 함께 나오는 이의 이름과 역할 */}
+      {npc && (
+        <span className="font-display absolute top-1.5 right-2 max-w-[46%] rounded-full bg-white/90 px-2.5 py-0.5 text-sm leading-tight text-violet-600 shadow break-keep">
+          {npc.name} <span className="text-xs opacity-80">· {npc.tag}</span>
+        </span>
+      )}
       {friends.map((f, i) => (
         <div key={i} className="absolute bottom-[-8px]" style={{ right: `${4 + i * 22}%` }}>
           <Pet color={f.color} species={f.species} stage={3} mood={scene.withMood ?? (i ? "giggle" : "happy")} size={84} animate={!reduce} />

@@ -2,10 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import Pet from "@/components/game/Pet";
+import MyPet from "@/components/game/MyPet";
 import { Speakable } from "@/components/ui";
 import { emotions } from "@/lib/content";
-import { localDateKey, stageFromXp } from "@/lib/pet";
+import { localDateKey } from "@/lib/pet";
 import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, type Mood } from "@/lib/store";
 
@@ -15,7 +15,6 @@ import { useAppStore, type Mood } from "@/lib/store";
  */
 export default function MoodCheckin() {
   const pet = useAppStore((s) => s.pet);
-  const xp = useAppStore((s) => s.xp);
   const moods = useAppStore((s) => s.moods);
   const checkinMood = useAppStore((s) => s.checkinMood);
   const [picked, setPicked] = useState<Mood | null>(null);
@@ -59,7 +58,7 @@ export default function MoodCheckin() {
         </>
       ) : (
         <div className="flex flex-col items-center gap-3 text-center">
-          <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} mood={picked === "worried" && !boxed ? "worried" : "happy"} size={110} />
+          <MyPet mood={picked === "worried" && !boxed ? "worried" : "happy"} size={110} />
           <Speakable
             text={boxed ? "걱정은 상자에 넣어 뒀어. 언제든 어른에게 이야기해도 돼." : option.petReply}
             className="font-display text-xl leading-relaxed text-slate-700"

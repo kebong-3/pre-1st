@@ -6,7 +6,7 @@ import GameShell from "@/components/game/GameShell";
 import RewardPanel from "@/components/game/RewardPanel";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
 import { minigames, quests, SUBJECT_META } from "@/lib/content";
-import { buildRound, roundItemId, roundItemSkill, summarize, type Attempt, type QuestSummary, type RoundItem } from "@/lib/quest";
+import { buildRound, questDoneCount, roundItemId, roundItemSkill, summarize, type Attempt, type QuestSummary, type RoundItem } from "@/lib/quest";
 import { stopSpeaking } from "@/lib/tts";
 import { XP } from "@/lib/pet";
 import { eul, eun } from "@/lib/josa";
@@ -26,11 +26,8 @@ type View =
     }
   | { screen: "result"; subject: Subject; summary: QuestSummary; earned: number; count: number };
 
-/** 한 화면에 3개까지 */
-const SUBJECT_PAGES: Subject[][] = [
-  ["korean", "math", "life"],
-  ["english"],
-];
+/** 공부 놀이 과목(한 화면에 모두) */
+const SUBJECTS: Subject[] = ["korean", "math", "life", "english"];
 
 export default function QuestClient() {
   const hydrated = useHydrated();
@@ -67,7 +64,7 @@ export default function QuestClient() {
   useEffect(() => {
     if (!hydrated) return;
     const s = window.location.hash.slice(1);
-    if (!(SUBJECT_PAGES.flat() as string[]).includes(s)) return;
+    if (!(SUBJECTS as string[]).includes(s)) return;
     const id = requestAnimationFrame(() => {
       window.history.replaceState(null, "", window.location.pathname);
       start(s as Subject);
@@ -124,28 +121,30 @@ export default function QuestClient() {
   }
 
   if (view.screen === "subjects") {
-    const page = SUBJECT_PAGES[view.page];
+    // 과목 네 개를 한 화면에(넘기기 없이 2×2 큰 카드), 과목마다 해 본 문제 수
     return (
       <GameShell>
         <div className="flex flex-1 flex-col gap-5">
           <Speakable as="h1" text="어떤 놀이를 해 볼까?" className="font-display text-3xl text-slate-700" />
-          <div className="flex flex-col gap-4">
-            {page.map((s) => (
-              <BigButton key={s} color={SUBJECT_META[s].color} onClick={() => start(s)} className="min-h-24 justify-start">
-                <span className="flex size-14 items-center justify-center rounded-2xl bg-white text-3xl" aria-hidden>
-                  {SUBJECT_META[s].emoji}
-                </span>
-                {SUBJECT_META[s].label} 놀이
-              </BigButton>
-            ))}
+          <div className="grid grid-cols-2 gap-3">
+            {SUBJECTS.map((s) => {
+              const done = questDoneCount(questResults, s);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => start(s)}
+                  className={`chunky font-display flex min-h-40 flex-col items-center justify-center gap-2 rounded-[26px] p-3 text-center text-slate-700 transition focus-visible:outline-4 focus-visible:outline-amber-500 ${SUBJECT_META[s].color}`}
+                >
+                  <span className="flex size-16 items-center justify-center rounded-2xl bg-white text-4xl shadow-sm" aria-hidden>
+                    {SUBJECT_META[s].emoji}
+                  </span>
+                  <span className="text-2xl leading-tight break-keep">{SUBJECT_META[s].label} 놀이</span>
+                  <span className="rounded-full bg-white/80 px-3 py-0.5 text-base text-slate-600 break-keep">{done > 0 ? `✏️ ${done}문제 해 봤어` : "처음 해 봐요"}</span>
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={() => setView({ screen: "subjects", page: (view.page + 1) % SUBJECT_PAGES.length })}
-            className="font-display mx-auto inline-flex min-h-14 items-center rounded-full bg-white/80 px-6 text-lg text-slate-600"
-          >
-            {view.page === 0 ? "다른 놀이 보기 ▶" : "◀ 처음 놀이 보기"}
-          </button>
         </div>
       </GameShell>
     );

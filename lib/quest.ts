@@ -156,3 +156,9 @@ export function summarize(subject: Subject, attempts: Attempt[]): QuestSummary {
     parentPraise,
   };
 }
+
+/** 과목에서 지금까지 해 본 문제 수(공부 놀이 첫 화면에 보여 준다). 기록이 없거나 깨졌으면 0 */
+export function questDoneCount(results: Partial<Record<Subject, QuestResult>> | undefined, subject: Subject): number {
+  const n = results?.[subject]?.total;
+  return typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}

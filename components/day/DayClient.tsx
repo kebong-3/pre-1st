@@ -3,7 +3,8 @@
 import { motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import GameShell from "@/components/game/GameShell";
-import Pet from "@/components/game/Pet";
+import MyPet from "@/components/game/MyPet";
+import RewardPanel from "@/components/game/RewardPanel";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
 import AnalogClock from "@/components/minigame/AnalogClock";
 import ScenarioPlayer from "@/components/play/ScenarioPlayer";
@@ -69,7 +70,7 @@ export default function DayClient() {
       <GameShell>
         <div className="flex flex-1 flex-col items-center gap-5">
           <Speakable as="h1" text="🗓️ 어떤 하루를 보낼까?" speakText="어떤 하루를 보낼까? 하나를 골라 봐." className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={130} />}
+          {pet && <MyPet mood="happy" size={130} />}
           <ul className="flex w-full flex-col gap-3">
             {dayflows.slice(0, 3).map((f) => {
               const resume = dayProgress?.dayId === f.id && resumeIndex(f, profile, dayProgress.sceneId) > 0;
@@ -138,7 +139,7 @@ export default function DayClient() {
           <Speakable as="h1" text={`${FLOW.emoji ?? "🎒"} ${FLOW.title}`} speakText={`${FLOW.title}. ${introOf(FLOW)}`} className="font-display text-3xl text-slate-700" />
           {pet && (
             <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.6 }}>
-              <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={180} />
+              <MyPet mood="happy" size={180} />
             </motion.div>
           )}
           <Card className="w-full">
@@ -202,8 +203,10 @@ export default function DayClient() {
             </span>
           </motion.div>
           <Speakable as="h1" text={`${eul(FLOW.title)} 끝까지 해냈어!`} className="font-display text-3xl text-slate-700" />
-          {pet && <Pet color={pet.color} species={pet.species} stage={stage} mood="cheer" size={150} />}
-          <p className="font-display rounded-full bg-emerald-100 px-4 py-1 text-xl text-emerald-700">🌱 +{XP.dayComplete} 성장 · 도장 {dayStamps}개</p>
+          {/* 보상은 하나로: 펫·성장·도장 한 줄(lib/rewards.ts) */}
+          <div className="w-full text-left">
+            <RewardPanel stars={0} xp={XP.dayComplete} collect={{ what: "도장", name: `하루 완주 ${dayStamps}번째`, where: "수첩", emoji: "🏅" }} />
+          </div>
           <Card className="w-full">
             <Speakable text="오늘 배운 것 중에 집에서 해 볼 수 있는 걸 하나 골라서 어른이랑 연습해 볼까?" className="text-xl leading-relaxed" />
           </Card>
@@ -246,7 +249,7 @@ export default function DayClient() {
   );
 }
 
-function PlaceBanner({ scene, pet, stage }: { scene: DayScene; pet: PetData | null; stage: ReturnType<typeof stageFromXp> }) {
+function PlaceBanner({ scene, pet }: { scene: DayScene; pet: PetData | null; stage: ReturnType<typeof stageFromXp> }) {
   const meta = PLACE_META[scene.place];
   return (
     <motion.section
@@ -265,7 +268,7 @@ function PlaceBanner({ scene, pet, stage }: { scene: DayScene; pet: PetData | nu
       </div>
       {pet && (
         <motion.div className="absolute bottom-1 left-1/2 -translate-x-1/2" animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-          <Pet color={pet.color} species={pet.species} stage={stage} mood="happy" size={84} animate={false} />
+          <MyPet mood="happy" size={84} animate={false} />
         </motion.div>
       )}
       <div className="rounded-full bg-white/70 p-1" role="img" aria-label={`${scene.time.hour}시${scene.time.minute ? " 30분" : ""}`}>
