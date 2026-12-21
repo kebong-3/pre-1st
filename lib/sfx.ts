@@ -8,7 +8,10 @@ import type { VoiceCue } from "./voices";
 export type Sfx =
   | "pop" | "ding" | "boing" | "tick" | "splash" | "chime" | "drum" | "piano" | "nom" | "sparkle" | "crack" | "jump" | "song" | "whoosh"
   // 파일 소리(실패하면 비슷한 만든 소리)
-  | "door" | "page" | "coin" | "chest" | "find" | "yay" | "discover" | "treasure" | "fanfare" | "levelup" | "open" | "close";
+  | "door" | "page" | "coin" | "chest" | "find" | "yay" | "discover" | "treasure" | "fanfare" | "levelup" | "open" | "close"
+  // 마을·놀이·건물 안 소리(공용 이름: 놀이와 건물 안에서도 이 이름으로 부른다)
+  | "step" | "arrive" | "kick" | "goal" | "cheer" | "whistle" | "xylo" | "swing" | "slide" | "bounce" | "bell" | "squeak"
+  | "bubble" | "rustle" | "click" | "shelf" | "chalk" | "knock" | "clap" | "pour" | "zip";
 
 /** 파일로 내는 소리와 음량 */
 const SAMPLES: Partial<Record<Sfx, number>> = {
@@ -18,6 +21,10 @@ const SAMPLES: Partial<Record<Sfx, number>> = {
 /** 파일을 못 쓸 때 대신 낼 만든 소리 */
 const FALLBACK: Partial<Record<Sfx, Sfx>> = {
   door: "whoosh", page: "tick", coin: "ding", chest: "crack", find: "sparkle", yay: "chime", discover: "chime", treasure: "sparkle", fanfare: "song", levelup: "song", open: "pop", close: "pop",
+  // 아래는 임시 대체 소리(효과음 정비 때 저마다 다른 소리로 바꾼다)
+  step: "tick", arrive: "chime", kick: "drum", goal: "song", cheer: "yay", whistle: "ding", xylo: "piano", swing: "whoosh", slide: "whoosh",
+  bounce: "boing", bell: "ding", squeak: "pop", bubble: "pop", rustle: "tick", click: "tick", shelf: "tick", chalk: "tick", knock: "drum",
+  clap: "drum", pour: "splash", zip: "whoosh",
 };
 const buffers = new Map<Sfx, AudioBuffer>();
 let loading = false;
