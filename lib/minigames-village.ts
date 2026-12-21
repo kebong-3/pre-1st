@@ -162,7 +162,7 @@ export function kiteOffset(t: number): [number, number, number] {
   const up = k < 0.25 ? k / 0.25 : k > 0.85 ? (1 - k) / 0.15 : 1;
   const ease = up * up * (3 - 2 * up);
   const loop = k > 0.4 && k < 0.6 ? (k - 0.4) / 0.2 : 0;
-  return [Math.sin(k * Math.PI * 3) * 1.2 + Math.sin(loop * Math.PI * 2) * 1.2, 0.6 + ease * 7.5 + (1 - Math.cos(loop * Math.PI * 2)) * 0.9, -ease * 4];
+  return [Math.sin(k * Math.PI * 3) * 1.2 + Math.sin(loop * Math.PI * 2) * 1.2, 0.6 + ease * 4.6 + (1 - Math.cos(loop * Math.PI * 2)) * 0.7, -ease * 2.2];
 }
 
 /* ---------- 빠른 이동·막힘 지킴이 ---------- */

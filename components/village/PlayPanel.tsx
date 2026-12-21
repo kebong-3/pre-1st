@@ -219,7 +219,7 @@ export function PlayToast() {
   // 놀이 판이 열려 있으면 판 안에 설명이 있으니 안내 말풍선은 겹치지 않게 숨긴다(소리로는 읽어 줌)
   const show = praise ? { key: `p${praise.at}`, text: praise.text, icon: "🌟", cls: "bg-amber-50 ring-amber-300" } : intro && !panel ? { key: `i${intro.id}`, text: intro.text, icon: "💡", cls: "bg-white ring-sky-200" } : null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[36%] z-30 flex justify-center px-3">
+    <div className="pointer-events-none absolute inset-x-0 top-[23%] z-30 flex justify-center px-3">
       <AnimatePresence>
         {show && (
           <motion.div

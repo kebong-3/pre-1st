@@ -128,7 +128,7 @@ export default function TaleClient({ id }: { id: string }) {
           <motion.div className="grid size-36 place-items-center rounded-full bg-gradient-to-b from-amber-200 to-orange-300 text-7xl shadow-xl" initial={{ scale: 2.2, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 220, damping: 12 }} aria-hidden>
             {chapter.stamp.icon}
           </motion.div>
-          <Speakable as="h1" text={`${chapter.stamp.label}을 받았어!`} className="font-display text-3xl text-slate-700" />
+          <Speakable as="h1" text={`${eul(chapter.stamp.label)} 받았어!`} className="font-display text-3xl text-slate-700" />
           <Card className="w-full max-w-md">
             <Speakable text={chapter.change} className="text-xl leading-relaxed text-slate-700" />
           </Card>

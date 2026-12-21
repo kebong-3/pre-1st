@@ -1,6 +1,10 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import * as THREE from "three";
+
+/** 이 안의 툰 재질은 제 색으로 은은히 빛난다(밤·그늘에서도 펫이 2D 화면과 같은 색으로 보이게) */
+export const SelfGlow = createContext(0);
 
 let grad: THREE.DataTexture | null = null;
 /** 툰 셰이딩 3단 명암(부드러운 파스텔) */
@@ -94,12 +98,13 @@ export function Toon({
   transparent?: boolean;
   opacity?: number;
 }) {
+  const glow = useContext(SelfGlow);
   return (
     <meshToonMaterial
       color={color}
       gradientMap={toonGradient()}
-      emissive={emissive ?? "#000000"}
-      emissiveIntensity={emissiveIntensity}
+      emissive={emissive ?? (glow > 0 ? color : "#000000")}
+      emissiveIntensity={emissive ? emissiveIntensity : glow}
       transparent={transparent}
       opacity={opacity}
       onBeforeCompile={toonLook}

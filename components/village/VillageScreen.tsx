@@ -366,7 +366,7 @@ function MapSheet({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2">
-          <p className="font-display flex-1 text-xl text-slate-700">🗺️ {say}</p>
+          <p className="font-display flex-1 text-xl text-slate-700">🏘️ {say}</p>
           <SpeakButton text={say} />
         </div>
         <RegionsFound />
@@ -392,13 +392,13 @@ function MapSheet({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
         <div className="mt-3 flex items-center justify-between gap-2">
-          <button type="button" onClick={() => setPage((page + pages - 1) % pages)} className="chunky font-display min-h-14 rounded-2xl bg-white px-5 text-lg [--chunky:#e2e8f0]">
+          <button type="button" onClick={() => setPage((page + pages - 1) % pages)} className="chunky font-display min-h-16 flex-1 rounded-2xl bg-amber-100 px-4 text-xl text-slate-700 [--chunky:#f5d48a]">
             ◀ 앞
           </button>
           <span className="font-display text-slate-600">
             {page + 1} / {pages}
           </span>
-          <button type="button" onClick={() => setPage((page + 1) % pages)} className="chunky font-display min-h-14 rounded-2xl bg-white px-5 text-lg [--chunky:#e2e8f0]">
+          <button type="button" onClick={() => setPage((page + 1) % pages)} className="chunky font-display min-h-16 flex-1 rounded-2xl bg-amber-100 px-4 text-xl text-slate-700 [--chunky:#f5d48a]">
             다음 ▶
           </button>
         </div>

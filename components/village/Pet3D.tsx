@@ -7,7 +7,7 @@ import type { PetLook } from "@/lib/decor";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 import type { Species } from "@/lib/species";
 import { attachOutlines } from "./outline";
-import { Toon } from "./toon";
+import { SelfGlow, Toon } from "./toon";
 
 const INK = "#3B2F5C";
 const GOLD = "#FFC93C";
@@ -27,7 +27,7 @@ export type Pet3DProps = {
 };
 
 /** 3D 펫: 2D 펫과 같은 동물·색·꾸미기를 둥근 기본 도형으로 조립 */
-export default function Pet3D({ species, color, stage, look, isMoving, joy, phase = 0 }: Pet3DProps) {
+function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pet3DProps) {
   const p = PALETTES[color];
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
@@ -955,4 +955,13 @@ function Hat3D({ hat, stage, y }: { hat: NonNullable<PetLook["hat"]>; stage: Sta
         </group>
       );
   }
+}
+
+/** 펫: 밤·그늘에서도 제 색이 보이게 재질을 은은히 빛낸다 */
+export default function Pet3D(props: Pet3DProps) {
+  return (
+    <SelfGlow.Provider value={0.3}>
+      <Pet3DBody {...props} />
+    </SelfGlow.Provider>
+  );
 }

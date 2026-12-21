@@ -6,6 +6,7 @@
  * 5초마다 저절로 넘어가고(움직임 줄이기면 손으로만), 언제든 "다음"으로 넘기거나 처음부터 다시 볼 수 있다.
  */
 
+import { eun } from "@/lib/josa";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import GameShell from "@/components/game/GameShell";
@@ -123,7 +124,7 @@ export default function EndingClient() {
     },
     {
       key: "start",
-      speak: `오늘부터 ${name}는 씩씩한 1학년! 학교에서 만나!`,
+      speak: `오늘부터 ${eun(name)} 씩씩한 1학년! 학교에서 만나!`,
       body: (
         <>
           <div className="flex items-end justify-center gap-1">

@@ -1,5 +1,6 @@
 "use client";
 
+import { eul } from "@/lib/josa";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -181,7 +182,7 @@ export function FairyWatcher() {
     const t = setTimeout(() => {
       const f = FAIRY_BY_ID.get(fresh[0])!;
       const many = fresh.length > 1;
-      const title = many ? `새싹 요정 ${fresh.length}명을 만났어!` : `${f.name}을 만났어!`;
+      const title = many ? `새싹 요정 ${fresh.length}명을 만났어!` : `${eul(f.name)} 만났어!`;
       const text = many ? "도감에서 요정들을 만나 봐!" : f.says;
       playSfx("sparkle");
       useStoryUi.getState().showToast({ icon: many ? "🧚" : f.emoji, title, text });
@@ -240,7 +241,7 @@ export function TaleCelebrate() {
   useEffect(() => {
     if (!c) return;
     playSfx("fanfare");
-    const t = setTimeout(() => speak(`${c.stamp.label}을 받았어! ${c.change}`), 500);
+    const t = setTimeout(() => speak(`${eul(c.stamp.label)} 받았어! ${c.change}`), 500);
     return () => clearTimeout(t);
   }, [c]);
   if (!c) return null;
@@ -273,9 +274,9 @@ export function TaleCelebrate() {
         </motion.div>
         <div className="flex items-start gap-2 text-left">
           <p className="font-display min-w-0 flex-1 text-xl leading-snug text-slate-700">
-            {c.stamp.label}을 받았어! {c.change}
+            {eul(c.stamp.label)} 받았어! {c.change}
           </p>
-          <SpeakButton text={`${c.stamp.label}을 받았어! ${c.change}`} />
+          <SpeakButton text={`${eul(c.stamp.label)} 받았어! ${c.change}`} />
         </div>
         <p className="font-display mt-2 text-lg text-amber-600">⭐ 별 하나와 경험치를 받았어!</p>
         <button type="button" onClick={closeIt} autoFocus className="chunky btn-shine font-display mt-4 min-h-16 w-full rounded-3xl bg-gradient-to-b from-lime-300 to-emerald-500 text-2xl text-white [--chunky:#2b8a3e]">

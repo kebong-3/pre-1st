@@ -16,6 +16,9 @@ body {
   color: var(--foreground);
   font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   font-size: 1.25rem;
+  /* 한국어 낱말이 중간에서 쪼개지지 않게(「뽀득/뽀득」 방지). 아주 긴 낱말만 넘칠 때 줄바꿈 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 @keyframes star-pop {

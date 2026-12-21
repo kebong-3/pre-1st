@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { SpeakButton } from "@/components/ui";
-import { iGa } from "@/lib/josa";
+import { hasBatchim, iGa } from "@/lib/josa";
 import { PET_TIPS, STAGE_LINES, stageFromXp } from "@/lib/pet";
 import {
   IDLE_AFTER_MS,
@@ -301,7 +301,7 @@ export default function PetPlayground() {
             }}
             onContextMenu={(e) => e.preventDefault()}
             className="relative block touch-pan-y rounded-full select-none [-webkit-touch-callout:none]"
-            aria-label={`${pet.name}랑 놀기: 머리를 톡, 배를 톡톡, 길게 누르면 꼭 안기, 옆으로 문지르면 쓰다듬기`}
+            aria-label={`${pet.name}${hasBatchim(pet.name) ? "이랑" : "랑"} 놀기: 머리를 톡, 배를 톡톡, 길게 누르면 꼭 안기, 옆으로 문지르면 쓰다듬기`}
           >
             <Pet color={pet.color} species={pet.species} stage={stage} mood={mood} size={250} look={look} gaze={gaze} backdrop={stage > 0} />
           </button>

@@ -627,7 +627,7 @@
     ],
     "answerIndex": 2,
     "explanation": "개미는 손톱보다 작아. 강아지와 말은 개미보다 훨씬 크지.",
-    "praise": "하나씩 견주어 봤네!"
+    "praise": "하나씩 대어 보고 비교했네!"
   },
   {
     "id": "ma-compare-03",
@@ -702,7 +702,7 @@
     ],
     "answerIndex": 2,
     "explanation": "집은 내가 들어가 살 만큼 커. 사과와 곰인형은 내 품에 안을 수 있어.",
-    "praise": "하나씩 견주어 봤네!"
+    "praise": "하나씩 대어 보고 비교했네!"
   },
   {
     "id": "ma-compare-08",
@@ -1089,7 +1089,7 @@
     ],
     "answerIndex": 0,
     "explanation": "O와 o는 둘 다 동그라미 모양이야. 크기만 달라.",
-    "praise": "하나씩 견주어 봤네!"
+    "praise": "하나씩 대어 보고 비교했네!"
   },
   {
     "id": "en-case-03",
@@ -1169,7 +1169,7 @@
     ],
     "answerIndex": 0,
     "explanation": "대문자 E와 소문자 e는 모양은 달라도 둘 다 [에] 소리를 내는 짝꿍이야.",
-    "praise": "하나씩 견주어 봤네!"
+    "praise": "하나씩 대어 보고 비교했네!"
   },
   {
     "id": "en-case-08",
