@@ -3,7 +3,7 @@
  * 모든 함수는 조용히 실패하고 boolean으로 결과만 알려준다.
  */
 import { playVoiceCue } from "./sfx";
-import { chooseVoice, voiceOf, voiceParts } from "./voices";
+import { chooseVoice, tunePitch, voiceOf, voiceParts } from "./voices";
 
 export type TtsLang = "ko-KR" | "en-US";
 
@@ -33,8 +33,27 @@ export function hasVoiceFor(lang: TtsLang): boolean | undefined {
   return pickVoice(lang) !== undefined;
 }
 
+/** 인물 대사를 문장마다 쉬어 가며 읽는 중인 차례(새로 읽거나 멈추면 바뀌어 남은 문장을 버린다) */
+let turn = 0;
+/** 문장 사이에 쉬는 중(그 사이에도 "읽는 중"으로 친다) */
+let resting = false;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
+
+function endTurn() {
+  turn++;
+  resting = false;
+  if (restTimer) clearTimeout(restTimer);
+  restTimer = undefined;
+}
+
 export function stopSpeaking(): void {
+  endTurn();
   if (isTtsSupported()) window.speechSynthesis.cancel();
+}
+
+/** 한 문장을 읽는 데 걸릴 만한 시간(onend가 안 오는 기기를 위한 안전 장치) */
+function guessMs(text: string, rate: number): number {
+  return Math.round(([...text].length * 230) / Math.max(0.5, rate)) + 1500;
 }
 
 export function speak(
@@ -46,26 +65,54 @@ export function speak(
   if (!isTtsSupported() || !text.trim()) return false;
   try {
     const synth = window.speechSynthesis;
+    endTurn();
     synth.cancel();
-    // 등장인물이면 그 인물의 목소리·말투 리듬으로 문장마다 나눠 읽는다(lib/voices.ts)
+    // 등장인물이면 그 인물의 목소리·말투 리듬으로 문장마다 나눠, 문장 사이를 인물답게 쉬어 가며 읽는다(lib/voices.ts)
     if (who && lang === "ko-KR") {
       const parts = voiceParts(text, who);
+      if (parts.length === 0) return false;
       playVoiceCue(voiceOf(who).cue);
       const voice = chooseVoice(synth.getVoices(), who, lang) ?? pickVoice(lang);
-      parts.forEach((p, i) => {
+      const my = turn;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        handlers.onEnd?.();
+      };
+      const say = (i: number) => {
+        if (my !== turn) return;
+        resting = false;
+        const p = parts[i];
         const u = new SpeechSynthesisUtterance(p.text);
         u.lang = lang;
         u.rate = p.rate;
-        u.pitch = p.pitch;
+        u.pitch = tunePitch(p.pitch, who, voice?.name);
         u.volume = p.volume;
         if (voice) u.voice = voice;
-        if (i === parts.length - 1) {
-          u.onend = () => handlers.onEnd?.();
-          u.onerror = () => handlers.onEnd?.();
-        }
+        let moved = false;
+        let guard: ReturnType<typeof setTimeout> | undefined;
+        const next = () => {
+          if (moved) return;
+          moved = true;
+          if (guard) clearTimeout(guard);
+          if (my !== turn) return;
+          if (i === parts.length - 1) {
+            finish();
+            return;
+          }
+          resting = true;
+          restTimer = setTimeout(() => say(i + 1), p.gapAfter);
+        };
+        u.onend = next;
+        u.onerror = next;
+        // onend가 오지 않는 기기에서도 다음 문장으로 넘어간다(다음 문장은 줄 서서 기다리므로 끊기지 않는다).
+        // 마지막 문장은 예전처럼 onend만 믿는다(일찍 끝났다고 알리면 다음 화면이 말을 끊을 수 있다)
+        if (i < parts.length - 1) guard = setTimeout(next, guessMs(p.text, p.rate));
         synth.speak(u);
-      });
-      return parts.length > 0;
+      };
+      say(0);
+      return true;
     }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
@@ -88,9 +135,9 @@ export function speakAs(who: string, text: string, handlers: { onEnd?: () => voi
   return speak(text, "ko-KR", handlers, who);
 }
 
-/** 지금 무언가 읽고 있는지 */
+/** 지금 무언가 읽고 있는지(인물 대사의 문장 사이 쉼도 포함) */
 export function isSpeaking(): boolean {
-  return isTtsSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+  return isTtsSupported() && (resting || window.speechSynthesis.speaking || window.speechSynthesis.pending);
 }
 
 /**

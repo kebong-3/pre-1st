@@ -135,7 +135,7 @@ function Player({ ep, onClose }: { ep: RadioEpisode; onClose: () => void }) {
             if (wait > 0) timer.current = setTimeout(advance, wait);
             else advance();
           },
-        });
+        }, "dj");
         // 음성이 없으면 자막만으로 글자 수에 맞춰 넘어간다
         if (!ok) {
           if (timer.current) clearTimeout(timer.current);

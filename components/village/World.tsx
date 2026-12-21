@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { usePetLook } from "@/components/game/usePetLook";
 import type { DayPart } from "@/lib/daypart";
 import { stageFromXp } from "@/lib/pet";
-import { playSfx } from "@/lib/sfx";
+import { arriveSfx, playSfx, walkSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { weatherOf, type Weather } from "@/lib/nature";
 import { localDateKey } from "@/lib/pet";
@@ -385,7 +385,7 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
     e.stopPropagation();
     goToBuilding(b);
     useVillageUi.getState().markWalked();
-    playSfx("tick");
+    playSfx("click");
   };
   const group = useRef<THREE.Group>(null);
   const fade = useRef(1);
@@ -943,6 +943,7 @@ function Player() {
         }
       }
       if (!player.path.length) {
+        arriveSfx();
         const cb = player.onArrive;
         player.onArrive = null;
         cb?.();
@@ -951,6 +952,7 @@ function Player() {
     const dx = player.pos[0] - prev[0];
     const dz = player.pos[1] - prev[1];
     player.moving = Math.hypot(dx, dz) > 1e-4;
+    walkSfx(player.moving, Math.hypot(dx, dz), player.pos, SEASON === "winter");
     if (player.moving) {
       const target = Math.atan2(dx, dz);
       let diff = target - player.ry;

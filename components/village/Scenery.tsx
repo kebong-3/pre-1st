@@ -39,7 +39,7 @@ export function onGroundTap(e: ThreeEvent<MouseEvent>) {
   walkTo(findPath(player.pos, to));
   player.marker = { pos: to, at: performance.now() };
   useVillageUi.getState().markWalked();
-  playSfx("tick");
+  playSfx("click");
 }
 
 export default function Scenery({ night, reduce }: { night: boolean; reduce: boolean }) {

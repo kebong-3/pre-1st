@@ -125,7 +125,7 @@ export default function LunchGame({ onAgain }: { onAgain: () => void }) {
     if (s !== 0 || joined) return;
     playSfx("boing");
     setFriendTap((n) => n + 1);
-    speak("안녕! 여기는 친구 자리야. 줄 맨 뒤 빈자리를 찾아볼까?");
+    speak("안녕! 여기는 친구 자리야. 줄 맨 뒤 빈자리를 찾아볼까?", "ko-KR", {}, "classmate");
   };
 
   /* 1 수저 챙기기 */

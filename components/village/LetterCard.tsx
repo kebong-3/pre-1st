@@ -42,7 +42,7 @@ function LetterBox() {
   const openEnvelope = () => {
     playSfx("pop");
     setPhase("read");
-    speak(`${letter.text} ${findLine(letter)}`);
+    speak(`${letter.text} ${findLine(letter)}`, "ko-KR", {}, letter.from);
   };
   const tapWord = (w: string) => {
     if (phase !== "read") {
