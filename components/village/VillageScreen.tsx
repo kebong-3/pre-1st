@@ -1,5 +1,7 @@
 "use client";
 
+import { HideBar, HideTop } from "./HideHud";
+import { useHideUi } from "./hideUi";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -77,6 +79,7 @@ export default function VillageScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const touring = useCinema((s) => s.shot !== null);
   const panel = usePlayUi((s) => s.panel);
+  const hiding = useHideUi((s) => s.on);
   const found = useNatureUi((s) => s.found);
   const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
   const bNear = near && !found ? BUILDING_BY_ID.get(near) : undefined;
@@ -160,18 +163,17 @@ export default function VillageScreen() {
           <VillageTopBar onMenu={() => setMenuOpen(true)} />
         </div>
         <div className="pointer-events-auto">
-          <QuestTracker />
+          {!hiding && <QuestTracker />}
         </div>
-        <div className="pointer-events-auto">
-          <ErrandTracker />
-        </div>
+        <div className="pointer-events-auto">{!hiding && <ErrandTracker />}</div>
+        {hiding && <HideTop />}
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 px-3">
         <div className="pointer-events-auto mx-auto max-w-md">
           <TravelPill />
           <AnimatePresence>
-            {hint && !b && !found && !panel && (
+            {hint && !b && !found && !panel && !hiding && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
                 <p className="font-display rounded-full bg-white px-4 py-2 text-base leading-snug text-slate-700 shadow-lg">{hint}</p>
                 <SpeakButton text={hint} />
@@ -183,6 +185,8 @@ export default function VillageScreen() {
               <FoundCard key="found" />
             ) : panel ? (
               <PlayPanel key="play" />
+            ) : hiding ? (
+              <HideBar key="hide" />
             ) : b ? (
               <motion.div key={b.id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} className="glass-strong rounded-[28px] p-3 shadow-lg" role="dialog" aria-label={b.label}>
                 <div className="flex items-start gap-2">
@@ -245,7 +249,27 @@ export default function VillageScreen() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="flex justify-end">
+              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="flex items-end justify-between">
+                {/* 바로 놀고 싶을 때: 직접 모는 썰매, 마을 숨바꼭질 */}
+                <Link href="/sled" onClick={() => playSfx("whoosh")} className={`${PLAY_NOW} from-rose-400 to-red-500 [--chunky:#b02a37]`}>
+                  <span className="text-4xl" aria-hidden>
+                    🛷
+                  </span>
+                  썰매 타기
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    useVillageUi.getState().markWalked();
+                    useHideUi.getState().start();
+                  }}
+                  className={`${PLAY_NOW} from-violet-400 to-purple-600 [--chunky:#5f3dc4]`}
+                >
+                  <span className="text-4xl" aria-hidden>
+                    🙈
+                  </span>
+                  숨바꼭질
+                </button>
                 {/* 화면에는 지도 하나만: 나머지는 ☰ 메뉴 안에 */}
                 <button
                   type="button"
@@ -287,6 +311,7 @@ export default function VillageScreen() {
   );
 }
 
+const PLAY_NOW = "chunky btn-shine font-display flex h-20 min-w-24 flex-col items-center justify-center rounded-[26px] bg-gradient-to-b px-3 text-lg leading-none text-white text-outline";
 const PER = 3;
 
 /** 지도에 나오는 곳: 건물 다음에 놀이 장소(텃밭·과수원·골대…) */

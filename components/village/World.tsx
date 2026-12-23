@@ -69,11 +69,12 @@ import { useStoryUi } from "./storyUi";
 import Scenery, { onGroundTap } from "./Scenery";
 import { labelTexture, setLook, Toon } from "./toon";
 import SkyDome, { type SkyColors } from "./SkyDome";
+import HideSeek from "./HideSeek";
 import StoryWorld from "./StoryWorld";
 
 const SKY: Record<DayPart, { bg: string; fog: string; hemiSky: string; hemiGround: string; hemi: number; sun: string; sunI: number; sunPos: [number, number, number] }> = {
   // 그늘이 살도록 채움빛(hemi)은 낮추고 햇빛은 올림 → 장난감처럼 또렷한 명암
-  day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: SEASON === "winter" ? 0.7 : 0.85, sun: "#FFF1D0", sunI: SEASON === "winter" ? 1.75 : 1.9, sunPos: [12, 22, 10] },
+  day: { bg: "#A8DEFF", fog: "#CDEBFF", hemiSky: "#ffffff", hemiGround: "#9BD08A", hemi: SEASON === "winter" ? 1.25 : 0.95, sun: SEASON === "winter" ? "#FFF8EA" : "#FFF1D0", sunI: SEASON === "winter" ? 1.95 : 1.9, sunPos: [12, 22, 10] },
   evening: { bg: "#FFC7A8", fog: "#FFD9C2", hemiSky: "#FFE0CC", hemiGround: "#B38A9E", hemi: 0.8, sun: "#FFB36B", sunI: 1.5, sunPos: [-20, 10, 6] },
   // 밤도 집·펫·길이 또렷하게: 달빛을 밝게(아이는 저녁에도 쓴다)
   night: { bg: "#4A56A6", fog: "#5D69B8", hemiSky: "#C5CCFF", hemiGround: "#5B5C99", hemi: 1.3, sun: "#D6DDFF", sunI: 1.25, sunPos: [-8, 20, -6] },
@@ -150,6 +151,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Mailbox reduce={reduce} />
       <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
+      <HideSeek reduce={reduce} />
       <Player />
       <TapMarker />
       <CameraRig />

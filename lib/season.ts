@@ -101,9 +101,9 @@ export const PALETTE: Record<Season, Palette> = {
   },
   winter: {
     // 하얀 눈이 화면을 뿌옇게 만들지 않게: 차가운 파랑 그늘 + 따뜻한 크림 양지(docs/WORLD-V2.md 5-2)
-    grass: "#E6EEF7",
-    patches: ["#D9E5F2", "#F6F2EA", "#D2DFEE", "#EDF2F8", "#E1EAF4"],
-    hemiGround: "#C9D6E2",
+    grass: "#F3F8FF",
+    patches: ["#E6EFFA", "#FAF7F0", "#E1ECF9", "#F2F7FD", "#EAF2FB"],
+    hemiGround: "#D6E2F5",
     tuft: null,
     flowers: false,
     leaves: ["#5E9E7A", "#6BAA84", "#5E9E7A"],

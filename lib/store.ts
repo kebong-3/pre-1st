@@ -217,6 +217,8 @@ type Actions = {
   seeFairies: (ids: string[]) => void;
   /** 마을 놀이를 해 봤다고 적기. 처음이면 true */
   tryPlay: (id: string) => boolean;
+  /** 썰매 언덕·숨바꼭질처럼 큰 놀이를 끝까지 했다. 처음이면 별 하나(true) */
+  finishFun: (key: string) => boolean;
   /** 오늘의 부탁: 놀이(goal·xylo·swing)를 했다고 적기 */
   errandDid: (what: PlayWhat) => void;
   /** 오늘의 부탁을 들었다고 적기 */
@@ -824,6 +826,12 @@ export const useAppStore = create<AppState>()(
         const st = get();
         if (st.playsTried.includes(id)) return false;
         set({ playsTried: [...st.playsTried, id].slice(0, 40) });
+        return true;
+      },
+      finishFun: (key) => {
+        const st = get();
+        if (st.storySeen.includes(key)) return false;
+        set({ storySeen: [...st.storySeen, key].slice(-300), progress: { ...st.progress, stars: st.progress.stars + 1 } });
         return true;
       },
       errandDid: (what) => {
