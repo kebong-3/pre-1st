@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blocked, BUILDINGS, buildingAtDoor, dist, doorOf, findPath, lineClear, reachablePoint, RIVER, SPAWN, at, stepToward, TREES, type Vec2 } from "@/lib/village";
+import { blocked, BUILDINGS, buildingAtDoor, dist, doorOf, findPath, GATES, gateStand, lineClear, PLACES, reachablePoint, RIVER, SPAWN, at, stepToward, TREES, type Vec2 } from "@/lib/village";
 
 const walk = (from: Vec2, path: Vec2[]) => {
   let cur = from;
@@ -56,6 +56,20 @@ describe("새싹 마을 지도", () => {
       expect(blocked(...r.pos)).toBe(false);
       pos = r.pos;
       if (r.arrived) break;
+    }
+  });
+});
+
+describe("새 나라로 가는 문", () => {
+  it("모든 문 앞은 비어 있고 집에서 걸어갈 수 있다", () => {
+    for (const g of GATES) {
+      const s = gateStand(g);
+      expect(blocked(...s), g.id).toBe(false);
+      const end = findPath(SPAWN, s).at(-1)!;
+      expect(dist(end, s), g.id).toBeLessThan(0.6);
+      expect(TREES.every((t) => dist(t.pos, g.pos) > g.r + 0.8), `${g.id} 나무`).toBe(true);
+      expect(BUILDINGS.every((b) => dist(doorOf(b), g.pos) > g.r + 2), `${g.id} 문`).toBe(true);
+      expect(PLACES.every((p) => dist(p.stand, s) > 2.4), `${g.id} 다른 놀이`).toBe(true);
     }
   });
 });

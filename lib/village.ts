@@ -323,6 +323,21 @@ export function plotStand(i: number): Vec2 {
   return [x, GARDEN.pos[1] + (i < 3 ? -(GARDEN.half[1] + 0.95) : GARDEN.half[1] + 0.95)];
 }
 
+/**
+ * 새 나라로 가는 문: 마을 곳곳에 하나씩 숨어 있다(기차역에서는 모두 갈 수 있다).
+ * r은 못 지나가는 몸통, 펫은 남쪽(stand)에 선다.
+ */
+export type Gate = { id: string; emoji: string; label: string; say: string; href: string; pos: Vec2; r: number };
+export const GATES: Gate[] = [
+  { id: "station", emoji: "🚂", label: "새싹 기차역", say: "칙칙폭폭! 새 나라로 떠나는 기차역이야.", href: "/land", pos: [-27.5, 5], r: 2.6 },
+  { id: "park", emoji: "🎡", label: "놀이 대공원 문", say: "우와, 미끄럼틀 성이랑 롤러코스터가 있대!", href: "/land/park", pos: [6.4, -28], r: 2 },
+  { id: "soccer", emoji: "⚽", label: "통통 축구장 문", say: "호떡이가 문지기래. 직접 공을 몰아 보자!", href: "/land/soccer", pos: [25.5, 1.6], r: 1.9 },
+  { id: "candy", emoji: "🍭", label: "과자 나라 문", say: "킁킁, 달콤한 냄새! 과자 나라로 가는 문이야.", href: "/land/candy", pos: [14, 16.2], r: 1.8 },
+  { id: "sea", emoji: "🐠", label: "바닷속 잠수함", say: "꼬르륵! 잠수함을 타고 바닷속으로 가 볼까?", href: "/land/sea", pos: [9.8, 41], r: 1.8 },
+  { id: "moon", emoji: "🚀", label: "달나라 로켓", say: "슈웅! 달에서는 둥실둥실 뛸 수 있대.", href: "/land/moon", pos: [3, 40.6], r: 1.6 },
+];
+export const gateStand = (g: Gate): Vec2 => [g.pos[0], g.pos[1] + g.r + 1.2];
+
 /** 지도에 보이는 건물 아닌 장소: 고르면 펫이 그 앞으로 걸어간다 */
 export type Place = { id: string; emoji: string; label: string; stand: Vec2 };
 /** 눈사람 자리(겨울), 다른 계절엔 꽃 화분. 펫은 앞(남서쪽)에 선다 */
@@ -443,6 +458,8 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: XMAS_TREE, r: 1.8 },
   { pos: COTTAGE, r: 4.2 },
 ];
+/** 문 둘레에는 덤불·바위를 놓지 않는다(나무 자리는 그대로) */
+const nearGate = (p: Vec2, pad: number) => GATES.some((g) => dist(p, g.pos) < g.r + pad || dist(p, gateStand(g)) < 1.4 + pad);
 export function inReserved(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
 }
@@ -483,7 +500,7 @@ function baseBlocked(x: number, z: number, pad = PLAYER_R): boolean {
 /** 풍경 하나를 놓아도 되는 자리: 길·문 앞·다른 것과 떨어져서 */
 function freeFor(p: Vec2, r: number, placed: Obstacle[], onPathOk = false) {
   if (baseBlocked(p[0], p[1], r + 0.5)) return false;
-  if (inReserved(p[0], p[1], r + 0.3)) return false;
+  if (inReserved(p[0], p[1], r + 0.3) || nearGate(p, r + 0.3)) return false;
   if (!onPathOk && nearPath(p[0], p[1], 0.85 + r + 0.35)) return false;
   if (BUILDINGS.some((b) => dist(p, doorOf(b)) < 2.6 + r)) return false;
   if (dist(p, SPAWN) < 2 + r) return false;
@@ -508,6 +525,7 @@ function makeScenery(): Obstacle[] {
     play("kite", PLAY.kite, 0.3),
     play("snowman", SNOW_SPOT, 0.6),
     play("telescope", TELESCOPE, 0.5),
+    ...GATES.map((g) => play(`gate-${g.id}`, g.pos, g.r)),
     play("mailbox", MAILBOX, 0.35),
     play("newsboard", NEWSBOARD, 0.6),
     play("xmas-tree", XMAS_TREE, 1.1),

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import InsideClient from "@/components/inside/InsideClient";
+import InsideRoom from "@/components/inside/InsideRoom";
 import { INSIDE_IDS, isInsideId } from "@/lib/inside";
 import { BUILDING_BY_ID } from "@/lib/village";
 
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 async function InsideRoute({ params }: { params: Params }) {
   const { id } = await params;
   if (!isInsideId(id)) notFound();
-  return <InsideClient id={id} />;
+  return <InsideRoom id={id} />;
 }
 
 export default function InsidePage({ params }: { params: Params }) {

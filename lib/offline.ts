@@ -5,6 +5,7 @@
 
 import { INSIDE_IDS } from "./inside";
 import { LIFE_IDS } from "./life";
+import { LAND_IDS } from "./stage-lands";
 
 /** 미리 담아 둘 화면(앱 안의 모든 정적 화면) */
 export const OFFLINE_ROUTES: string[] = [
@@ -23,12 +24,14 @@ export const OFFLINE_ROUTES: string[] = [
   "/radio",
   "/room",
   "/sled",
+  "/land",
   "/parent",
   "/parent/checklist",
   "/parent/profile",
   "/parent/report",
   ...LIFE_IDS.map((id) => `/life/${id}`),
   ...INSIDE_IDS.map((id) => `/inside/${id}`),
+  ...LAND_IDS.map((id) => `/land/${id}`),
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

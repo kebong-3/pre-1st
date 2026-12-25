@@ -20,7 +20,7 @@ import { useStoryUi } from "./storyUi";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
 import { playSfx } from "@/lib/sfx";
-import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, DREAM_STAND, findPath, isDreamOpen, PLACES, type Building, type Place } from "@/lib/village";
+import { BUILDING_BY_ID, BUILDINGS, COTTAGE_STAND, DREAM_STAND, findPath, GATES, gateStand, isDreamOpen, PLACES, type Building, type Place } from "@/lib/village";
 import RegionBanner from "./RegionBanner";
 import { ALL_REGIONS } from "@/lib/regions";
 import { VillageMenu, VillageTopBar } from "./VillageMenu";
@@ -33,6 +33,8 @@ import LetterCard from "./LetterCard";
 import NewsSheet from "./NewsSheet";
 import { goNewsBoard } from "./NewsBoard";
 import { goMailbox } from "./Mailbox";
+import GateCard from "./GateCard";
+import { useGateUi } from "./gateUi";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -80,6 +82,7 @@ export default function VillageScreen() {
   const touring = useCinema((s) => s.shot !== null);
   const panel = usePlayUi((s) => s.panel);
   const hiding = useHideUi((s) => s.on);
+  const gate = useGateUi((s) => s.near);
   const found = useNatureUi((s) => s.found);
   const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
   const bNear = near && !found ? BUILDING_BY_ID.get(near) : undefined;
@@ -173,7 +176,7 @@ export default function VillageScreen() {
         <div className="pointer-events-auto mx-auto max-w-md">
           <TravelPill />
           <AnimatePresence>
-            {hint && !b && !found && !panel && !hiding && (
+            {hint && !b && !gate && !found && !panel && !hiding && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
                 <p className="font-display rounded-full bg-white px-4 py-2 text-base leading-snug text-slate-700 shadow-lg">{hint}</p>
                 <SpeakButton text={hint} />
@@ -187,6 +190,8 @@ export default function VillageScreen() {
               <PlayPanel key="play" />
             ) : hiding ? (
               <HideBar key="hide" />
+            ) : gate && !b && !talking ? (
+              <GateCard key={`gate-${gate}`} id={gate} />
             ) : b ? (
               <motion.div key={b.id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} className="glass-strong rounded-[28px] p-3 shadow-lg" role="dialog" aria-label={b.label}>
                 <div className="flex items-start gap-2">
@@ -250,12 +255,12 @@ export default function VillageScreen() {
               </motion.div>
             ) : (
               <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="flex items-end justify-between">
-                {/* 바로 놀고 싶을 때: 직접 모는 썰매, 마을 숨바꼭질 */}
-                <Link href="/sled" onClick={() => playSfx("whoosh")} className={`${PLAY_NOW} from-rose-400 to-red-500 [--chunky:#b02a37]`}>
+                {/* 바로 놀고 싶을 때: 새 나라로 가는 기차(썰매도 여기서), 마을 숨바꼭질 */}
+                <Link href="/land" onClick={() => playSfx("whistle")} className={`${PLAY_NOW} from-rose-400 to-red-500 [--chunky:#b02a37]`}>
                   <span className="text-4xl" aria-hidden>
-                    🛷
+                    🚂
                   </span>
-                  썰매 타기
+                  기차 여행
                 </Link>
                 <button
                   type="button"
@@ -318,6 +323,15 @@ const PER = 3;
 type MapSpot = { id: string; emoji: string; label: string; go: () => void };
 const MAP_SPOTS: MapSpot[] = [
   ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b, true) })),
+  ...GATES.map((g) => ({
+    id: `gate-${g.id}`,
+    emoji: g.emoji,
+    label: g.label,
+    go: () => {
+      walkTo(findPath(player.pos, gateStand(g)), null, { quick: true });
+      useVillageUi.getState().setNear(null);
+    },
+  })),
   ...PLACES.map((p: Place) => ({
     id: p.id,
     emoji: p.emoji,

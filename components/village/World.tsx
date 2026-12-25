@@ -61,6 +61,7 @@ import Ocean from "./Ocean";
 import Sparkles from "./Sparkles";
 import { Glow, LightPool } from "./glow";
 import Telescope from "./Telescope";
+import Gates from "./Gates";
 import Mailbox from "./Mailbox";
 import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
@@ -148,6 +149,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Telescope reduce={reduce} />
       <RegionSigns />
       <Treasures reduce={reduce} />
+      <Gates reduce={reduce} />
       <Mailbox reduce={reduce} />
       <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
