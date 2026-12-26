@@ -17,15 +17,16 @@ import { CHARACTERS, type CastId } from "@/lib/cast";
 import { insideHref, type InsideId } from "@/lib/inside";
 import { playSfx, type Sfx } from "@/lib/sfx";
 import type { Stage, Thing } from "@/lib/stage";
-import { landKey } from "@/lib/stage-lands";
+import { landKey } from "@/lib/land-stars";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { speakAs, stopSpeaking } from "@/lib/tts";
-import { steer, doAct, getOff, GOALS, startSimulation, walkToSpot, type Ev, type Sim } from "./sim";
+import { steer, doAct, getOff, kindOf, progressOf, startSimulation, totalOf, walkToSpot, type Ev, type Sim } from "./sim";
 import type { StageApi } from "./StageScene";
 
 const StageScene = dynamic(() => import("./StageScene"), { ssr: false });
 
-type Who = CastId | "pet";
+/** friend: 줄 서서 따라오는 이름 없는 친구들 */
+type Who = CastId | "pet" | "friend";
 const PILL = "chunky font-display flex min-h-16 items-center justify-center gap-2 rounded-3xl px-4 text-xl";
 const WHOOPS: Record<string, string[]> = {
   bounce: ["우와아아!", "뿅!", "하늘까지 간다!"],
@@ -33,6 +34,7 @@ const WHOOPS: Record<string, string[]> = {
   save: ["어흥! 막았다!", "배로 통!", "꼬리로 막기!"],
   pump: ["더 높이!", "슝!", "구름이 보여!"],
 };
+const CATCH = ["잡았다! 히히!", "폭! 안았다!", "요 녀석, 간지럽지?", "헥헥, 드디어 잡았다!"];
 /** 골을 넣을 때마다 벌어지는 일 */
 const GOAL_LINES: { who: Who; text: string }[] = [
   { who: "hotteok", text: "어흥! 골이다! 어… 공이 커지고 있어?" },
@@ -42,7 +44,7 @@ const GOAL_LINES: { who: Who; text: string }[] = [
   { who: "popo", text: "삐약삐약! 다섯 골! 최고로 신난다!" },
 ];
 
-export default function StageClient({ st, land }: { st: Stage; land: boolean }) {
+export default function StageClient({ st, land, onNext }: { st: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const pet = useAppStore((s) => s.pet);
@@ -55,25 +57,33 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
   const [mode, setMode] = useState<Sim["mode"]>("walk");
   const [count, setCount] = useState(0);
   const [done, setDone] = useState(false);
+  const [held, setHeld] = useState(-1);
   const [say, setSay] = useState<{ who: Who; text: string; at: number } | null>(null);
-  const [talk, setTalk] = useState<{ lines: { who: Who; text: string }[]; i: number; end: boolean } | null>(null);
+  const [talk, setTalk] = useState<{ lines: { who: CastId | "pet"; text: string }[]; i: number; end: boolean } | null>(null);
   const [reward, setReward] = useState<"star" | "again" | null>(null);
   const [guide, setGuide] = useState(true);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; at: number; moved: boolean } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const talks = useRef(0);
-  const total = st.pitch ? GOALS : st.quest.items.length;
+  const kind = kindOf(st);
+  const total = totalOf(st);
   const doneKey = land ? landKey(st.id) : `room-${st.id}`;
 
   const later = useCallback((ms: number, fn: () => void) => void timers.current.push(setTimeout(fn, ms)), []);
   const speakOut = useCallback((who: Who, text: string, ms = 4200) => {
     const at = performance.now();
     setSay({ who, text, at });
-    speakAs(who, text);
+    speakAs(who === "friend" ? "classmate" : who, text);
     timers.current.push(setTimeout(() => setSay((s) => (s?.at === at ? null : s)), ms));
   }, []);
-  const askQuest = useCallback(() => speakOut(st.npcs[0]?.who ?? "pet", st.quest.ask, 6000), [speakOut, st]);
+  const askQuest = useCallback(() => {
+    const s = simRef.current;
+    const q = st.quest;
+    const held = kind === "carry" && s.carry >= 0 ? q.items[s.carry] : null;
+    const text = kind === "steps" ? q.steps![Math.min(s.step, q.steps!.length - 1)].tip : held ? `이 물건은 ${held.toName}! 화살표를 따라가 보자!` : q.ask;
+    speakOut(kind === "steps" || held ? "pet" : (st.npcs[0]?.who ?? "pet"), text, 6000);
+  }, [speakOut, st, kind]);
 
   useEffect(() => {
     const list = timers.current;
@@ -167,16 +177,49 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
           playSfx("xylo", total - 1 - e.left);
           playSfx("coin");
           apiRef.current?.burst(st.quest.items[e.i].emoji, 6);
-          setCount(s.picked.size);
-          if (e.left === 0) {
+          setCount(progressOf(s));
+          const it = st.quest.items[e.i];
+          if (it.say) {
+            speakOut("friend", it.say, 2600);
+            if (e.left === 0) later(2700, () => speakOut("pet", `모두 모였다! ${st.quest.toName}까지 출발!`, 5000));
+          } else if (e.left === 0) {
             playSfx("treasure");
-            speakOut("pet", `다 모았다! ${st.quest.toName}에 가져가자!`, 5000);
-          } else speakOut("pet", `${st.quest.name} 찾았다!`, 1600);
+            speakOut("pet", `다 모았다! 이제 ${st.quest.toName} 쪽으로 가자!`, 5000);
+          } else speakOut("pet", kind === "chase" ? CATCH[e.i % CATCH.length] : `${st.quest.name} 찾았다!`, 1600);
+        } else if (e.t === "take") {
+          const it = st.quest.items[e.i];
+          playSfx("coin");
+          setHeld(e.i);
+          speakOut("pet", `영차! 다음은 ${it.toName}! 화살표를 따라가자!`, 3600);
+        } else if (e.t === "give") {
+          const it = st.quest.items[e.i];
+          playSfx("ding");
+          playSfx("yay");
+          apiRef.current?.burst(`${it.emoji}💖`, 10);
+          setCount(progressOf(s));
+          setHeld(-1);
+          const n = it.to!.startsWith("npc:") ? st.npcs[Number(it.to!.slice(4))].who : "pet";
+          speakOut(n, it.thanks!, 3400);
+        } else if (e.t === "wrong") {
+          playSfx("boing");
+          speakOut("pet", `이 물건은 ${st.quest.items[e.i].toName}! 화살표를 따라가 볼까?`, 3600);
+        } else if (e.t === "step") {
+          const q = st.quest.steps![e.i];
+          playSfx("ding");
+          apiRef.current?.burst(`${q.emoji}✨`, 10);
+          setCount(progressOf(s));
+          if (e.i < total - 1) later(q.to.startsWith("npc:") ? 0 : 2300, () => speakOut(q.who, q.text, 5200));
+        } else if (e.t === "wait") {
+          playSfx("whistle");
+          speakOut("nuri", "잠깐, 빨간불이네. 같이 기다리자꾸나.", 3600);
+        } else if (e.t === "green") {
+          playSfx("chime");
+          speakOut("nuri", "초록불이다! 왼쪽 오른쪽 보고, 손을 번쩍!", 3600);
         } else if (e.t === "goal") {
           playSfx("goal");
           later(300, () => playSfx("cheer"));
           apiRef.current?.burst("⚽🎉⭐🎊", 26, true);
-          setCount(Math.min(e.n, GOALS));
+          setCount(progressOf(s));
           const l = GOAL_LINES[(e.n - 1) % GOAL_LINES.length];
           later(700, () => speakOut(l.who, l.text, 3400));
         } else if (e.t === "act") act(e.thing);
@@ -211,7 +254,7 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
         speakOut(land ? "pet" : st.hello.who, thing.line, 3600);
       }
     },
-    [goActivity, land, later, router, speakOut, st, total],
+    [goActivity, land, later, router, speakOut, st, total, kind],
   );
 
   const nextTalk = () => {
@@ -271,7 +314,10 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
   const things = st.things;
   const nearThing = near ? things.find((t) => t.id === near) : null;
   const nearNpc = near?.startsWith("npc:") ? st.npcs[Number(near.slice(4))] : null;
-  const bring = Boolean(nearThing && nearThing.id === st.quest.to && total > 0 && count >= total && !done && !st.pitch);
+  // 다 모은 것·들고 있는 물건을 건네줄 곳, 지금 차례인 곳
+  const holding = kind === "carry" && held >= 0 && !done ? st.quest.items[held] : null;
+  const bring = Boolean(near && !done && !st.pitch && (kind === "carry" ? holding?.to === near : kind !== "steps" && total > 0 && near === st.quest.to && count >= total));
+  const stepNow = kind === "steps" && !done ? st.quest.steps![count] : null;
   const goSpots = things.filter((t) => t.act.t === "go");
   const button = (() => {
     if (mode === "ride") return { emoji: "🙌", label: "야호!" };
@@ -279,7 +325,7 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
     if (mode === "sit") return { emoji: "🐾", label: "일어나기" };
     return { emoji: st.pitch ? "🦶" : st.swim ? "🫧" : "🐾", label: st.pitch ? "뻥!" : st.swim ? "헤엄" : "폴짝" };
   })();
-  const actLabel = bring ? { emoji: st.quest.emoji, label: "가져다주기" } : nearThing ? { emoji: nearThing.emoji, label: nearThing.label } : nearNpc ? { emoji: "💬", label: nearNpc.who === "pet" ? "말하기" : CHARACTERS[nearNpc.who].name } : near === "exit" ? { emoji: "🚪", label: "나가기" } : null;
+  const actLabel = bring ? { emoji: holding?.emoji ?? st.quest.emoji, label: kind === "line" ? "다 왔다!" : "가져다주기" } : nearThing ? { emoji: nearThing.emoji, label: nearThing.label } : nearNpc ? { emoji: "💬", label: nearNpc.who === "pet" ? "말하기" : CHARACTERS[nearNpc.who].name } : near === "exit" ? { emoji: "🚪", label: "나가기" } : null;
   const petName = pet?.name ?? "펫";
 
   return (
@@ -312,7 +358,7 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
           {total > 0 && (
             <button type="button" onClick={askQuest} aria-label={`${st.quest.name} ${count}개. ${st.quest.ask}`} className="chunky font-display pointer-events-auto inline-flex min-h-16 items-center gap-2 rounded-[22px] bg-amber-100 px-4 text-xl text-amber-900 [--chunky:#f2c77c]">
               <span aria-hidden className="text-2xl">
-                {done ? "🌟" : st.quest.emoji}
+                {done ? "🌟" : (stepNow?.emoji ?? holding?.emoji ?? st.quest.emoji)}
               </span>
               {count} / {total}
             </button>
@@ -334,7 +380,7 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
           {say && !talk && !reward && (
             <motion.div key={say.at} initial={{ y: 18, opacity: 0, scale: 0.92 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 24 }} className="glass-strong mx-auto flex max-w-md items-center gap-2 rounded-[26px] p-3 pl-4 shadow-xl">
               <div className="min-w-0 flex-1">
-                <span className="font-display text-base text-violet-600">{say.who === "pet" ? petName : CHARACTERS[say.who].name}</span>
+                <span className="font-display text-base text-violet-600">{say.who === "pet" ? petName : say.who === "friend" ? "친구" : CHARACTERS[say.who].name}</span>
                 <p className="font-display text-xl leading-snug break-keep text-slate-800">{say.text}</p>
               </div>
               <span className="pointer-events-auto">
@@ -394,7 +440,12 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
       {reward && (
         <div className="absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-20 px-3">
           <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass-strong mx-auto max-w-md rounded-[30px] p-4 text-center shadow-2xl">
-            <p className="font-display text-3xl text-slate-800">{reward === "star" ? "⭐ 별을 받았어!" : "🎉 또 해냈어!"}</p>
+            <p className="font-display text-3xl text-slate-800">{reward === "star" ? land ? "⭐ 처음 별을 찾았어!" : "⭐ 별을 받았어!" : "🎉 또 해냈어!"}</p>
+            {onNext && (
+              <button type="button" onClick={onNext} className={`${PILL} btn-shine mt-3 w-full bg-gradient-to-b from-lime-300 to-emerald-500 text-2xl text-white [--chunky:#2b8a3e]`}>
+                📖 다음 이야기 ▶
+              </button>
+            )}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button
                 type="button"

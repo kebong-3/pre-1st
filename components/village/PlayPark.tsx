@@ -182,10 +182,9 @@ const SPIN_COLORS = ["#FF6B6B", "#FFD43B", "#69DB7C", "#4DABF7", "#B197FC", "#FF
 
 function Spinner() {
   const top = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (!top.current) return;
-    const riding = player.act?.kind === "spin";
-    top.current.rotation.y = riding ? -rides.spin.angle : clock.elapsedTime * 0.15;
+    top.current.rotation.y = player.yard.angle;
   });
   const [x, z] = PLAY.spin;
   return (

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { INSIDE_IDS, INSIDES } from "@/lib/inside";
-import { startSimulation, tick } from "@/components/stage/sim";
+import { kindOf, startSimulation, tick } from "@/components/stage/sim";
+import { TALES } from "@/lib/land-stars";
+import { taleStage } from "@/lib/stage-tales";
 import { allSolids, floorUnder, inBounds, moveBody, reachOf, route, shoot, standOf, startBall, startBody, stepSoccer, topOf, wallAt, type Stage } from "@/lib/stage";
 import { LAND_IDS, LANDS, landStage } from "@/lib/stage-lands";
 import { roomStage } from "@/lib/stage-rooms";
 
-const all: [string, Stage][] = [...INSIDE_IDS.map((id): [string, Stage] => [`실내 ${id}`, roomStage(id)]), ...LAND_IDS.map((id): [string, Stage] => [`나라 ${id}`, landStage(id)])];
+const all: [string, Stage][] = [...INSIDE_IDS.map((id): [string, Stage] => [`실내 ${id}`, roomStage(id)]), ...LAND_IDS.flatMap((id) => Array.from({ length: TALES }, (_, n): [string, Stage] => [`나라 ${id} ${n + 1}편`, taleStage(id, n)]))];
 
 describe.each(all)("%s", (_, st) => {
   const solids = allSolids(st);
@@ -37,8 +39,11 @@ describe.each(all)("%s", (_, st) => {
     }
   });
   it("모은 것을 가져갈 곳이 있고, 말은 짧고 다정하다", () => {
-    if (st.quest.items.length) expect(st.things.some((t) => t.id === st.quest.to)).toBe(true);
-    const texts = [st.hello.text, st.quest.ask, ...(st.intro ?? []).map((l) => l.text), ...st.quest.done.map((l) => l.text), ...st.things.map((t) => t.line), ...st.npcs.flatMap((n) => n.lines)];
+    const there = (id: string) => (id.startsWith("npc:") ? Boolean(st.npcs[Number(id.slice(4))]) : st.things.some((t) => t.id === id));
+    if (kindOf(st) === "carry") for (const i of st.quest.items) expect(there(i.to!), i.to).toBe(true);
+    else if (kindOf(st) === "steps") for (const s of st.quest.steps!) expect(there(s.to), s.to).toBe(true);
+    else if (st.quest.items.length) expect(there(st.quest.to)).toBe(true);
+    const texts = [st.hello.text, st.quest.ask, ...(st.intro ?? []).map((l) => l.text), ...st.quest.done.map((l) => l.text), ...st.things.map((t) => t.line), ...st.npcs.flatMap((n) => n.lines), ...st.quest.items.flatMap((i) => [i.say ?? "", i.thanks ?? ""]), ...(st.quest.steps ?? []).flatMap((s) => [s.tip, s.text])];
     for (const t of texts) {
       expect(t.length, t).toBeLessThanOrEqual(56);
       expect(t).not.toMatch(/틀렸|실패|점수|등수|꼴찌|못해|바보|죽/);
@@ -146,7 +151,7 @@ describe("높은 곳도 정말 걷고 뛰어서 간다(자동 조종)", () => {
     }
     return false;
   };
-  const cases: ["park" | "moon" | "candy" | "sea", number, [number, number], [number, number][]][] = [
+  const cases: ["park" | "moon" | "candy" | "sea" | "campus", number, [number, number], [number, number][], number?][] = [
     ["park", 0, [-22, 1], [[-22, -10]]],
     ["park", 1, [0, 1], []],
     ["park", 2, [-5.6, 9], [[-8, 11]]],
@@ -163,9 +168,13 @@ describe("높은 곳도 정말 걷고 뛰어서 간다(자동 조종)", () => {
     ["sea", 2, [8, -4], []],
     ["sea", 3, [-10, -5], []],
     ["sea", 5, [13, 7], []],
+    ["park", 4, [-22, 1], [[-22, -10]], 1],
+    ["candy", 4, [0, -2], [], 1],
+    ["sea", 3, [8, -4], [], 1],
+    ["campus", 2, [-13, 6], [[-13, 3], [-11.4, 1.2], [-13, -0.8]], 1],
   ];
-  it.each(cases)("%s %i번", (id, i, from, stones) => {
-    const st = landStage(id);
+  it.each(cases)("%s %i번", (id, i, from, stones, tale = 0) => {
+    const st = taleStage(id, tale);
     expect(climb(st, from, stones, st.quest.items[i])).toBe(true);
   });
   it("케이크 산 꼭대기 촛불까지 폴짝폴짝 올라간다", () => {

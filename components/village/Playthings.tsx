@@ -42,11 +42,13 @@ import {
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { speak } from "@/lib/tts";
-import { blocked, dist, findPath, FOUNTAIN, GOAL, PLAY, reachablePoint, SCENERY, type Vec2 } from "@/lib/village";
+import { blocked, dist, findPath, FOUNTAIN, GOAL, PLAY, reachablePoint, SCENERY, STUMPS, type Vec2 } from "@/lib/village";
+import { yardOn } from "@/lib/yard";
 import { pushSwing, swingAngleOf, type PlayId } from "@/lib/minigames-village";
 import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { beginPlay, praisePlay, resetRides, rides, usePlayUi } from "./playUi";
+import { climbOn } from "./yardPlay";
 import { labelTexture, Toon } from "./toon";
 
 /* ---------- 공통 ---------- */
@@ -116,12 +118,12 @@ export function startAct(kind: ActKind, after?: () => void) {
 
 export const ACT_TAPS: Record<Exclude<ActKind, "sand">, (e: ThreeEvent<MouseEvent>) => void> = {
   swing: tapper(() => startAct("swing")),
-  slide: tapper(() => startAct("slide")),
-  bounce: tapper(() => startAct("bounce")),
+  slide: tapper(() => climbOn("slide")),
+  bounce: tapper(() => climbOn("bounce")),
   tree: tapper(() => startAct("tree")),
   bigswing: tapper(() => startAct("bigswing")),
   seesaw: tapper(() => startAct("seesaw")),
-  spin: tapper(() => startAct("spin")),
+  spin: tapper(() => climbOn("spin")),
 };
 
 let heartTex: THREE.CanvasTexture | null = null;
@@ -224,12 +226,25 @@ function Slide() {
           </mesh>
         )),
       )}
-      {/* 사다리 */}
-      {[0.35, 0.75, 1.15, 1.55].map((y) => (
-        <mesh key={y} position={[0, y, -1.62]}>
-          <boxGeometry args={[0.9, 0.06, 0.08]} />
-          <Toon color="#FFD43B" />
+      {/* 걸어 올라가는 계단 */}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <mesh key={i} position={[0, (i + 1) * 0.15, -3.9 + i * 0.4]} castShadow receiveShadow>
+          <boxGeometry args={[1.2, (i + 1) * 0.3, 0.4]} />
+          <Toon color={XYLO_COLORS[i]} />
         </mesh>
+      ))}
+      {/* 통나무 디딤돌 */}
+      {STUMPS.map(([sx, sz, r, h], i) => (
+        <group key={i} position={[sx - 1.8, 0, sz + 0.4]}>
+          <mesh position={[0, h / 2, 0]} castShadow>
+            <cylinderGeometry args={[r, r * 1.05, h, 18]} />
+            <Toon color={WOOD} />
+          </mesh>
+          <mesh position={[0, h + 0.01, 0]} receiveShadow>
+            <cylinderGeometry args={[r * 0.92, r * 0.92, 0.05, 18]} />
+            <Toon color={XYLO_COLORS[i + 2]} />
+          </mesh>
+        </group>
       ))}
       {/* 지붕 */}
       <mesh position={[0, 2.75, -1.25]} castShadow>
@@ -266,13 +281,9 @@ function Trampoline() {
   const mat = useRef<THREE.Mesh>(null);
   useFrame(() => {
     if (!mat.current) return;
-    const a = player.act;
-    let dip = 0;
-    if (a?.kind === "bounce") {
-      const t = (performance.now() - a.start) / a.dur;
-      const h = Math.abs(Math.sin(t * Math.PI * 5));
-      dip = h < 0.25 ? (0.25 - h) * 0.6 : 0;
-    }
+    const y = player.yard;
+    const h = Math.max(0, y.b.y - 0.5);
+    const dip = yardOn(y) === "pong" && h < 0.4 && !y.b.ground ? (0.4 - h) * 0.55 : 0;
     mat.current.position.y = 0.48 - dip;
   });
   const [x, z] = PLAY.trampoline;
@@ -292,7 +303,7 @@ function Trampoline() {
           <Toon color="#495057" />
         </mesh>
       ))}
-      <HitArea pos={[0, 0.8, 0]} r={1.3} h={1.8} onTap={ACT_TAPS.bounce} />
+      <HitArea pos={[0, 0.45, 0]} r={1.25} h={0.9} onTap={ACT_TAPS.bounce} />
     </group>
   );
 }

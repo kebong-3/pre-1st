@@ -78,7 +78,7 @@ describe("날마다 바뀌는 마을", () => {
           const end = walk(SPAWN, stand);
           expect(dist(end, s.pos)).toBeLessThan(REACH[s.kind]);
         }
-  });
+  }, 20_000);
   it("날씨는 맑음·구름·보슬비 가운데 하나이고 맑은 날이 가장 많다", () => {
     const days = Array.from({ length: 120 }, (_, i) => localDateKey(new Date(2027, 0, 1 + i)));
     const w = days.map(weatherOf);

@@ -11,10 +11,11 @@ import QualityGuard from "@/components/village/Quality";
 import { labelTexture, LOOK, setLook, toonGradient } from "@/components/village/toon";
 import { castLook, CHARACTERS } from "@/lib/cast";
 import { localDateKey, stageFromXp, type Stage as PetStage } from "@/lib/pet";
-import { solidAt, type Floor, type Npc, type Part, type Pit, type Pitch, type Solid, type Stage, type Thing } from "@/lib/stage";
+import { landKey, STAR_LANDS } from "@/lib/land-stars";
+import { solidAt, type Floor, type Npc, type Part, type Pick, type Pit, type Pitch, type Solid, type Stage, type Thing } from "@/lib/stage";
 import { useAppStore } from "@/lib/store";
 import Parts from "./Parts";
-import { arrowTo, hides, tick, walkToSpot, type Ev, type Sim } from "./sim";
+import { arrowTo, hides, kindOf, lineSpot, tick, walkToSpot, type Ev, type Sim } from "./sim";
 
 export type StageApi = { tap: (x: number, y: number) => void; burst: (emoji: string, n?: number, big?: boolean) => void };
 type Ref<T> = { current: T };
@@ -231,10 +232,23 @@ function Items({ st, simRef }: { st: Stage; simRef: Ref<Sim> }) {
     g.current?.children.forEach((o, i) => {
       const it = st.quest.items[i];
       const got = s.picked.has(it.id);
-      const k = o.scale.x + ((got ? 0 : 1.25 + Math.sin(s.t * 4 + i) * 0.08) - o.scale.x) * 0.2;
+      const kind = kindOf(st);
+      const mine = kind === "carry" ? s.carry === i : kind === "line" && got;
+      const k = o.scale.x + ((got && !mine ? 0 : 1.25 + Math.sin(s.t * 4 + i) * 0.08) - o.scale.x) * 0.2;
       o.scale.set(k, k, 1);
-      o.visible = k > 0.03;
-      o.position.y = it.y + Math.sin(s.t * 2.4 + i) * 0.14 + (got ? 1.4 - k : 0);
+      o.visible = k > 0.03 && !it.who;
+      if (kind === "carry" && mine) {
+        // 머리 위에 번쩍 들고 간다
+        o.position.set(s.b.x, s.b.y + 2.35 + Math.abs(Math.sin(s.t * 8)) * (s.b.moving ? 0.12 : 0.03), s.b.z);
+      } else if (mine) {
+        const [x, y, z] = lineSpot(s, [...s.picked].indexOf(it.id));
+        o.position.lerp(SPOT.set(x, y + 0.7 + Math.sin(s.t * 6 + i) * 0.12, z), 0.2);
+      } else {
+        const r = s.at[i];
+        const tired = r.tire < 0;
+        o.position.set(r.x + (tired ? Math.sin(s.t * 30) * 0.05 : 0), r.y + (kind === "chase" ? 0 : Math.sin(s.t * 2.4 + i) * 0.14) + (got ? 1.4 - k : 0), r.z);
+        if (tired) o.scale.set(k * 1.12, k * 0.82, 1);
+      }
     });
   });
   return (
@@ -246,6 +260,106 @@ function Items({ st, simRef }: { st: Stage; simRef: Ref<Sim> }) {
       ))}
     </group>
   );
+}
+
+const SPOT = new THREE.Vector3();
+
+/** 찾아 주면 한 줄로 졸졸 따라오는 친구들 */
+function Buddies({ st, simRef }: { st: Stage; simRef: Ref<Sim> }) {
+  return st.quest.items.map((it, i) => (it.who ? <Buddy key={it.id} it={it} i={i} simRef={simRef} /> : null));
+}
+function Buddy({ it, i, simRef }: { it: Pick; i: number; simRef: Ref<Sim> }) {
+  const g = useRef<THREE.Group>(null);
+  const bubble = useRef<THREE.Sprite>(null);
+  const go = useRef(false);
+  useFrame((_, dt) => {
+    const s = simRef.current;
+    const o = g.current;
+    if (!o) return;
+    const mine = s.picked.has(it.id);
+    if (bubble.current) bubble.current.visible = !mine;
+    if (!mine) {
+      const d = Math.hypot(s.b.x - it.x, s.b.z - it.z);
+      o.position.set(it.x, it.y - 0.6 + Math.abs(Math.sin(s.t * 5 + i)) * (d < 6 ? 0.35 : 0.08), it.z);
+      if (d < 7) o.rotation.y += angleTo(o.rotation.y, Math.atan2(s.b.x - it.x, s.b.z - it.z)) * 0.1;
+      go.current = false;
+      return;
+    }
+    const [x, y, z] = lineSpot(s, [...s.picked].indexOf(it.id));
+    const dx = x - o.position.x;
+    const dz = z - o.position.z;
+    const far = Math.hypot(dx, dz);
+    go.current = far > 0.12;
+    if (go.current) o.rotation.y += angleTo(o.rotation.y, Math.atan2(dx, dz)) * 0.25;
+    const k = 1 - Math.exp(-dt * (far > 4 ? 14 : 7));
+    o.position.set(o.position.x + dx * k, o.position.y + (y - o.position.y) * k, o.position.z + dz * k);
+  });
+  return (
+    <group ref={g} position={[it.x, it.y - 0.6, it.z]} scale={0.85}>
+      <Pet3D species={it.who!.species} color={it.who!.color} stage={2 as PetStage} look={{}} isMoving={() => go.current} joy={() => (simRef.current.quest === "done" ? 1 : 0)} phase={i * 1.3} />
+      <sprite ref={bubble} position-y={2.5} scale={1}>
+        <spriteMaterial map={emojiTexture(it.emoji, true)} transparent />
+      </sprite>
+    </group>
+  );
+}
+
+/* ---------- 찻길 · 별 가로등 ---------- */
+
+const CAR_COLORS = ["#FF6B6B", "#4DABF7", "#FFD43B", "#51CF66"];
+const LAMP_POLE: Part[] = [["c", 0, 1.9, 0, 0.18, 3.8, 0.18, "#495057"], ["b", 0, 3.9, 0, 0.9, 1.7, 0.5, "#343A40"]];
+function Road({ light, simRef }: { light: NonNullable<Stage["light"]>; simRef: Ref<Sim> }) {
+  const cars = useRef<THREE.Group>(null);
+  const red = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const green = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const bodies = useMemo(() => CAR_COLORS.map((c): Part[] => [["b", 0, 0.65, 0, 1.6, 0.8, 3.2, c], ["b", 0, 1.3, -0.1, 1.4, 0.7, 1.8, "#D0EBFF"], ["b", 0, 1.7, -0.1, 1.45, 0.12, 1.9, c], ...[-0.8, 0.8].flatMap((x) => [-1, 1].map((z): Part => ["c", x, 0.35, z, 0.7, 0.24, 0.7, "#343A40", 0, 0, Math.PI / 2])), ["s", -0.45, 0.7, 1.6, 0.34, 0.34, 0.12, "*#FFF3BF"], ["s", 0.45, 0.7, 1.6, 0.34, 0.34, 0.12, "*#FFF3BF"]]), []);
+  useFrame(() => {
+    const s = simRef.current;
+    cars.current?.children.forEach((o, i) => {
+      const c = s.cars[i];
+      o.position.set(c.x, 0, light.z + (c.dir > 0 ? 0.5 : -0.5) * light.hd);
+      o.rotation.y = (c.dir * Math.PI) / 2;
+    });
+    for (const m of red.current) m?.color.set(s.lamp.green ? "#5C2B2B" : "#FF4D4D");
+    for (const m of green.current) m?.color.set(s.lamp.green ? "#4DF08A" : "#1F4D33");
+  });
+  return (
+    <>
+      <group ref={cars}>
+        {bodies.map((p, i) => (
+          <group key={i}>
+            <Parts parts={p} />
+          </group>
+        ))}
+      </group>
+      {[-1, 1].map((side, i) => (
+        <group key={side} position={[side * 4.3, 0, light.z - light.hd - 0.7]}>
+          <Parts parts={LAMP_POLE} />
+          <mesh position={[0, 4.28, 0.28]}>
+            <circleGeometry args={[0.32, 20]} />
+            <meshBasicMaterial ref={(m) => void (red.current[i] = m)} color="#FF4D4D" toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 3.52, 0.28]}>
+            <circleGeometry args={[0.32, 20]} />
+            <meshBasicMaterial ref={(m) => void (green.current[i] = m)} color="#1F4D33" toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+/** 처음 별을 찾을 때마다 등굣길 가로등이 하나씩 켜진다 */
+function StarPosts({ posts }: { posts: [number, number][] }) {
+  const lit = useAppStore((s) => STAR_LANDS.filter((k) => s.storySeen.includes(landKey(k))).length);
+  const parts = useMemo(
+    () => posts.flatMap(([x, z], i): Part[] => {
+      const c = i < lit ? "*#FFE066" : "#CED4DA";
+      return [["c", x, 1.5, z, 0.16, 3, 0.16, "#5F3DC4"], ["s", x, 3.2, z, 0.62, 0.62, 0.3, c], ...[0, 1, 2, 3, 4].map((k): Part => ["k", x + Math.sin(k * 1.2566) * 0.36, 3.2 + Math.cos(k * 1.2566) * 0.36, z, 0.32, 0.42, 0.2, c, 0, 0, -k * 1.2566])];
+    }),
+    [posts, lit],
+  );
+  return <Parts parts={parts} />;
 }
 
 /** 물건·인물이 가까이 가면 흩어지는 공 풀장 */
@@ -747,6 +861,9 @@ export default function StageScene({ st, simRef, apiRef, onEvents, reduce }: Sta
         <NpcView key={i} n={n} i={i} simRef={simRef} />
       ))}
       <Items st={st} simRef={simRef} />
+      <Buddies st={st} simRef={simRef} />
+      {st.light && <Road light={st.light} simRef={simRef} />}
+      {st.posts && <StarPosts posts={st.posts} />}
       {st.wheel && <Wheel w={st.wheel} simRef={simRef} />}
       {st.pit && <BallPit pit={st.pit} simRef={simRef} />}
       {st.pitch && <Soccer simRef={simRef} pitch={st.pitch} />}

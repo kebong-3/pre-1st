@@ -1,5 +1,5 @@
 /** 걸어 다니는 공간의 한 프레임. 화면(리액트)과 떨어져 있어 테스트할 수 있다 */
-import { allSolids, moveBody, pathAt, reachOf, route, shoot, solidAt, standOf, startBall, startBody, stepSoccer, type BallState, type Body, type Solid, type Stage, type Thing } from "@/lib/stage";
+import { allSolids, inBounds, moveBody, pathAt, reachOf, route, shoot, solidAt, standOf, startBall, startBody, stepSoccer, wallAt, type BallState, type Body, type Solid, type Stage, type Thing } from "@/lib/stage";
 
 export type Mode = "walk" | "ride" | "sit" | "swing";
 export type Ev =
@@ -10,7 +10,17 @@ export type Ev =
   | { t: "act"; thing: Thing }
   | { t: "talk"; npc: number }
   | { t: "exit" }
+  | { t: "take"; i: number }
+  | { t: "give"; i: number; left: number }
+  | { t: "wrong"; i: number }
+  | { t: "step"; i: number }
+  | { t: "wait" }
+  | { t: "green" }
   | { t: "questdone" };
+
+/** 도망 다니는 것(chase)의 지금 */
+type Runner = { x: number; y: number; z: number; a: number; tire: number; hop: number };
+export type Car = { x: number; dir: 1 | -1 };
 
 export type Sim = {
   st: Stage;
@@ -35,12 +45,33 @@ export type Sim = {
   dark: boolean;
   spin: number;
   slow: number;
+  /** 모을 것들의 지금 자리 */
+  at: Runner[];
+  /** 들고 있는 물건 번호(-1이면 빈손), 다 건네준 물건 */
+  carry: number;
+  given: Set<string>;
+  step: number;
+  /** 지나온 자리(친구들이 이 길로 따라온다) */
+  trail: [number, number, number][];
+  lamp: { green: boolean; left: number; said: number };
+  cars: Car[];
 };
 
 export const GOALS = 5;
 
 export function startSimulation(st: Stage): Sim {
-  return { st, solids: allSolids(st), b: startBody(st), t: 0, input: { x: 0, z: 0 }, jump: false, path: [], goal: null, mode: "walk", seat: null, near: null, picked: new Set(), quest: "on", poke: new Map(), ball: st.pitch ? startBall(st.pitch) : null, keeperZ: 0, goals: 0, resetAt: 0, paused: false, dark: false, spin: 0, slow: 0 };
+  return { st, solids: allSolids(st), b: startBody(st), t: 0, input: { x: 0, z: 0 }, jump: false, path: [], goal: null, mode: "walk", seat: null, near: null, picked: new Set(), quest: "on", poke: new Map(), ball: st.pitch ? startBall(st.pitch) : null, keeperZ: 0, goals: 0, resetAt: 0, paused: false, dark: false, spin: 0, slow: 0,
+    at: st.quest.items.map((i, k) => ({ x: i.x, y: i.y, z: i.z, a: k * 2.1, tire: 0, hop: 0 })), carry: -1, given: new Set(), step: 0, trail: [[st.start[0], 0, st.start[1]]],
+    lamp: { green: false, left: 4, said: -99 }, cars: [{ x: -14, dir: 1 }, { x: 12, dir: 1 }, { x: -6, dir: -1 }, { x: 20, dir: -1 }] };
+}
+
+export const kindOf = (st: Stage) => st.quest.kind ?? "collect";
+/** 채울 칸 수와 지금까지 한 수 */
+export const totalOf = (st: Stage) => (st.pitch ? GOALS : kindOf(st) === "steps" ? st.quest.steps!.length : st.quest.items.length);
+export function progressOf(s: Sim): number {
+  if (s.st.pitch) return Math.min(GOALS, s.goals);
+  const k = kindOf(s.st);
+  return k === "steps" ? s.step : k === "carry" ? s.given.size : s.picked.size;
 }
 
 /** 화면 방향(오른쪽·아래쪽)을 무대 방향으로 */
@@ -90,6 +121,14 @@ function nearest(s: Sim): string | null {
 }
 
 export const allPicked = (s: Sim) => s.picked.size >= s.st.quest.items.length;
+/** 지금 이곳에 건네줄 게 있는지(다 모은 것 또는 들고 있는 물건) */
+export function bringsTo(s: Sim, id: string): boolean {
+  if (s.quest !== "on" || s.st.pitch) return false;
+  const k = kindOf(s.st);
+  if (k === "steps") return false;
+  if (k === "carry") return s.carry >= 0 && s.st.quest.items[s.carry].to === id;
+  return s.st.quest.items.length > 0 && id === s.st.quest.to && allPicked(s);
+}
 
 /** 가까운 것을 만진다(버튼·도착) */
 export function doAct(s: Sim, id: string): Ev[] {
@@ -101,12 +140,31 @@ export function doAct(s: Sim, id: string): Ev[] {
   if (Math.hypot(p.x - s.b.x, p.z - s.b.z) > 0.2) s.b.ry = Math.atan2(p.x - s.b.x, p.z - s.b.z);
   s.path = [];
   s.goal = null;
-  if (id.startsWith("npc:")) return [{ t: "talk", npc: Number(id.slice(4)) }];
-  const thing = s.st.things.find((g) => g.id === id)!;
-  if (s.quest === "on" && s.st.quest.items.length && id === s.st.quest.to && allPicked(s)) {
-    s.quest = "done";
-    return [{ t: "questdone" }];
+  const kind = kindOf(s.st);
+  if (bringsTo(s, id)) {
+    if (kind !== "carry") {
+      s.quest = "done";
+      return [{ t: "questdone" }];
+    }
+    const i = s.carry;
+    s.given.add(s.st.quest.items[i].id);
+    s.carry = -1;
+    const left = s.st.quest.items.length - s.given.size;
+    if (!left) s.quest = "done";
+    return left ? [{ t: "give", i, left }] : [{ t: "give", i, left }, { t: "questdone" }];
   }
+  if (kind === "carry" && s.carry >= 0 && s.st.quest.items.some((q) => q.to === id)) return [{ t: "wrong", i: s.carry }];
+  const steps: Ev[] = [];
+  if (kind === "steps" && s.quest === "on" && s.st.quest.steps![s.step].to === id) {
+    steps.push({ t: "step", i: s.step });
+    s.step++;
+    if (s.step >= s.st.quest.steps!.length) {
+      s.quest = "done";
+      steps.push({ t: "questdone" });
+    }
+  }
+  if (id.startsWith("npc:")) return steps.length ? steps : [{ t: "talk", npc: Number(id.slice(4)) }];
+  const thing = s.st.things.find((g) => g.id === id)!;
   const a = thing.act;
   if (a.t === "sit" || a.t === "ride" || a.t === "swing") {
     s.mode = a.t;
@@ -120,7 +178,7 @@ export function doAct(s: Sim, id: string): Ev[] {
     s.b.ground = false;
     s.spin = 1;
   } else if (a.t === "lamp") s.dark = !s.dark;
-  return [{ t: "act", thing }];
+  return [{ t: "act", thing }, ...steps];
 }
 
 function leave(s: Sim): void {
@@ -234,6 +292,72 @@ function soccer(s: Sim, dt: number, ev: Ev[]): void {
   } else if (r === "save") ev.push({ t: "save" });
 }
 
+/** 도망가는 것들: 다가가면 달아나고, 한참 달리면 헥헥 쉰다(그때 꼭 잡힌다) */
+function runAway(s: Sim, dt: number): void {
+  s.st.quest.items.forEach((it, i) => {
+    if (s.picked.has(it.id)) return;
+    const r = s.at[i];
+    const dx = r.x - s.b.x;
+    const dz = r.z - s.b.z;
+    const d = Math.hypot(dx, dz) || 1;
+    if (r.tire < 0) {
+      r.tire = Math.min(0, r.tire + dt);
+      r.y = it.y;
+      return;
+    }
+    const scared = d < 4.6;
+    if (scared) {
+      r.a = Math.atan2(dx, dz) + Math.sin(s.t * 2.3 + i * 2) * 0.7;
+      r.tire += dt;
+      if (r.tire > 2.2) {
+        r.tire = -2.4;
+        return;
+      }
+    } else {
+      r.tire = Math.max(0, r.tire - dt * 0.5);
+      if (Math.hypot(r.x - it.x, r.z - it.z) > 7) r.a = Math.atan2(it.x - r.x, it.z - r.z);
+      else r.a += Math.sin(s.t * 0.9 + i * 3) * dt * 1.6;
+    }
+    const v = (scared ? 4.3 : 1.1) * dt;
+    const free = (x: number, z: number) => inBounds(s.st, x, z) && !wallAt(s.solids, x, z, 0, s.t);
+    for (const turn of [0, 0.9, -0.9, 1.8, -1.8, 3.1]) {
+      const x = r.x + Math.sin(r.a + turn) * v;
+      const z = r.z + Math.cos(r.a + turn) * v;
+      if (!free(x, z)) continue;
+      r.x = x;
+      r.z = z;
+      r.a += turn;
+      break;
+    }
+    r.hop += dt * (scared ? 13 : 5);
+    r.y = it.y + Math.abs(Math.sin(r.hop)) * (scared ? 0.7 : 0.25);
+  });
+}
+
+/** 길을 건널 때 차가 서는 거리 */
+const CROSS = 5.5;
+/** 신호등과 차. 건너는 중이면 초록불이 바뀌지 않는다 */
+function traffic(s: Sim, dt: number, ev: Ev[]): void {
+  const L = s.st.light!;
+  const on = Math.abs(s.b.z - L.z) < L.hd + 0.3;
+  s.lamp.left -= dt;
+  const clearing = !s.lamp.green && s.lamp.left <= 0;
+  for (const c of s.cars) {
+    const ahead = -c.x * c.dir; // 건널목까지 남은 거리(지나갔으면 음수)
+    if ((s.lamp.green || clearing) && ahead > CROSS && ahead < CROSS + 1.2) continue;
+    c.x += c.dir * dt * 8;
+    if (c.x * c.dir > 26) c.x = -26 * c.dir;
+  }
+  if (s.lamp.left > 0) return;
+  if (s.lamp.green) {
+    if (on) s.lamp.left = 1;
+    else s.lamp = { ...s.lamp, green: false, left: 6 };
+  } else if (s.cars.every((c) => Math.abs(c.x) > CROSS - 0.6)) {
+    s.lamp = { ...s.lamp, green: true, left: 12 };
+    if (Math.abs(s.b.z - L.z) < L.hd + 5) ev.push({ t: "green" });
+  }
+}
+
 /** 한 프레임. dt는 초(크면 나눠서 계산) */
 export function tick(s: Sim, raw: number): Ev[] {
   const ev: Ev[] = [];
@@ -258,6 +382,9 @@ export function tick(s: Sim, raw: number): Ev[] {
 function step(s: Sim, dt: number, ev: Ev[]): void {
   s.t += dt;
   const b = s.b;
+  const kind = kindOf(s.st);
+  if (s.st.light) traffic(s, dt, ev);
+  if (kind === "chase" && s.quest === "on") runAway(s, dt);
   if (s.mode !== "walk") {
     seated(s, ev);
     s.jump = false;
@@ -281,6 +408,26 @@ function step(s: Sim, dt: number, ev: Ev[]): void {
     const bz = b.z;
     const e = moveBody(b, s.st, s.solids, { x, z, jump: s.jump }, dt, s.t);
     s.jump = false;
+    if (s.st.light) {
+      const L = s.st.light;
+      const on = (z: number) => Math.abs(z - L.z) < L.hd;
+      if (!s.lamp.green && on(b.z) && !on(bz)) {
+        // 빨간불: 노란 선 앞에서 멈춰 기다린다(가던 길은 그대로 두었다가 초록불에 이어 간다)
+        b.z = bz;
+        b.fz = 0;
+        b.moving = false;
+        s.slow = -1;
+        if (s.t - s.lamp.said > 7) {
+          s.lamp.said = s.t;
+          ev.push({ t: "wait" });
+        }
+      }
+    }
+    const last = s.trail[s.trail.length - 1];
+    if (Math.hypot(b.x - last[0], b.y - last[1], b.z - last[2]) > 0.3) {
+      s.trail.push([b.x, b.y, b.z]);
+      if (s.trail.length > 60) s.trail.shift();
+    }
     if (e) ev.push({ t: e });
     if (e === "bounce") s.spin = 1;
     if (s.path.length) {
@@ -297,9 +444,17 @@ function step(s: Sim, dt: number, ev: Ev[]): void {
   }
   if (s.quest === "on") {
     s.st.quest.items.forEach((it, i) => {
-      if (s.picked.has(it.id) || Math.hypot(it.x - b.x, it.z - b.z) > 1.15 || Math.abs(it.y - b.y - 0.6) > 1.5) return;
+      if (s.picked.has(it.id) || (kind === "carry" && s.carry >= 0)) return;
+      const p = s.at[i];
+      if (Math.hypot(p.x - b.x, p.z - b.z) > (it.who ? 1.5 : 1.15) || Math.abs(p.y - b.y - 0.6) > 1.5) return;
       s.picked.add(it.id);
-      ev.push({ t: "pick", i, left: s.st.quest.items.length - s.picked.size });
+      if (kind === "carry") {
+        s.carry = i;
+        ev.push({ t: "take", i });
+        return;
+      }
+      const left = s.st.quest.items.length - s.picked.size;
+      ev.push({ t: "pick", i, left });
     });
   }
 }
@@ -310,14 +465,22 @@ export function arrowTo(s: Sim): [number, number, number] | null {
   if (s.ball) return s.resetAt ? null : [s.ball.x, s.ball.y, s.ball.z];
   let best: [number, number, number] | null = null;
   let bd = Infinity;
-  for (const it of s.st.quest.items) {
-    if (s.picked.has(it.id)) continue;
-    const d = Math.hypot(it.x - s.b.x, it.z - s.b.z);
-    if (d < bd) [bd, best] = [d, [it.x, it.y, it.z]];
-  }
+  const kind = kindOf(s.st);
+  if (kind !== "steps" && s.carry < 0)
+    s.st.quest.items.forEach((it, i) => {
+      if (s.picked.has(it.id)) return;
+      const r = s.at[i];
+      const d = Math.hypot(r.x - s.b.x, r.z - s.b.z);
+      if (d < bd) [bd, best] = [d, [r.x, r.y, r.z]];
+    });
   if (best) return best;
-  const p = spotOf(s, s.st.quest.to);
+  const p = spotOf(s, kind === "steps" ? s.st.quest.steps![s.step].to : s.carry >= 0 ? s.st.quest.items[s.carry].to! : s.st.quest.to);
   return p ? [p.x, p.y, p.z] : null;
+}
+
+/** k번째로 만난 친구가 줄에서 설 자리 */
+export function lineSpot(s: Sim, k: number): [number, number, number] {
+  return s.trail[Math.max(0, s.trail.length - 1 - (k + 1) * 4)];
 }
 
 /** 카메라와 펫 사이를 무언가 가리는지 */

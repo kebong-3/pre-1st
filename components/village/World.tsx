@@ -65,6 +65,8 @@ import Gates from "./Gates";
 import Mailbox from "./Mailbox";
 import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
+import { leapOff, yardFrame } from "./yardPlay";
+import { yardBusy, yardFloor } from "@/lib/yard";
 import { endTravel, player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import Scenery, { onGroundTap } from "./Scenery";
@@ -935,6 +937,7 @@ function Player() {
       player.pos = act.exit;
       player.act = null;
       usePlayUi.getState().close();
+      if (act.kind === "swing") leapOff(p);
     }
     // 미끄럼틀·트램펄린·꿈 숲 놀이: 정해진 몸짓을 따라간다
     if (act && !isRide(act.kind)) {
@@ -962,7 +965,10 @@ function Player() {
     const kx = sx + (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
     const kz = sz + (k.has("ArrowDown") || k.has("KeyS") ? 1 : 0) - (k.has("ArrowUp") || k.has("KeyW") ? 1 : 0);
     const prev = player.pos;
-    if (kx || kz) {
+    const yarding = !player.act && yardFrame(kx, kz, Math.min(rawDt, 0.1));
+    if (yarding) {
+      // 놀이터: 직접 뛰고 오른다
+    } else if (kx || kz) {
       player.path = [];
       player.onArrive = null;
       player.pos = stepDirection(player.pos, kx, kz, step);
@@ -1018,7 +1024,7 @@ function Player() {
     const dx = player.pos[0] - prev[0];
     const dz = player.pos[1] - prev[1];
     player.moving = Math.hypot(dx, dz) > 1e-4;
-    walkSfx(player.moving, Math.hypot(dx, dz), player.pos, SEASON === "winter");
+    walkSfx(player.moving && (!yarding || player.yard.b.ground), Math.hypot(dx, dz), player.pos, SEASON === "winter");
     if (player.moving) {
       const target = Math.atan2(dx, dz);
       let diff = target - player.ry;
@@ -1029,10 +1035,14 @@ function Player() {
       // 제자리 폴짝
       const hk = (performance.now() - player.hopAt) / 600;
       const hop = player.hopAt > 0 && hk >= 0 && hk < 1 ? Math.sin(hk * Math.PI) * 0.9 : 0;
-      g.current.position.set(player.pos[0], groundY(player.pos) + hop, player.pos[1]);
+      const y = player.yard;
+      const up = yarding && yardBusy(y);
+      g.current.position.set(player.pos[0], up ? y.b.y : groundY(player.pos) + hop, player.pos[1]);
       g.current.rotation.y = player.ry;
+      if (up && y.flip > 0 && !y.b.ground) g.current.rotation.x = (1 - y.flip) ** 2 * (1 + 2 * y.flip) * Math.PI * 2;
+      g.current.rotation.z = y.dizzy > 0 ? Math.sin(y.t * 11) * 0.22 : 0;
     }
-    if (shadow.current) shadow.current.position.set(player.pos[0], groundY(player.pos) + 0.03, player.pos[1]);
+    if (shadow.current) shadow.current.position.set(player.pos[0], (yarding ? yardFloor(player.yard) : groundY(player.pos)) + 0.03, player.pos[1]);
     const b = buildingAtDoor(player.pos);
     setNear(!player.moving && b ? b.id : player.moving && b ? useVillageUi.getState().near : null);
   });

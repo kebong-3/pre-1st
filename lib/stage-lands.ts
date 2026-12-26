@@ -1,14 +1,13 @@
 /** 마을 밖의 새 세상: 놀이 대공원·축구장·달나라·바닷속·과자 나라. 모두 걷고 뛰고 타고 튕기며 논다 */
 import type { CastId } from "./cast";
 import { pathAt, put, type Act, type Floor, type Npc, type P3, type Part, type Quest, type Solid, type Stage, type Thing } from "./stage";
+import type { LandId } from "./land-stars";
+import { campus } from "./stage-campus";
 import * as K from "./stage-kit";
 import { slideParts } from "./stage-rooms";
 import type { Sfx } from "./sfx";
 
-export const LAND_IDS = ["park", "soccer", "moon", "sea", "candy"] as const;
-export type LandId = (typeof LAND_IDS)[number];
-export const isLandId = (v: string): v is LandId => (LAND_IDS as readonly string[]).includes(v);
-export const landKey = (id: string) => `land-${id}`;
+export { isLandId, LAND_IDS, landKey, type LandId } from "./land-stars";
 
 const C = K.RAINBOW;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -394,7 +393,7 @@ function candy(): Stage {
   };
 }
 
-const MAKE: Record<LandId, () => Stage> = { park, soccer, moon, sea, candy };
+const MAKE: Record<LandId, () => Stage> = { park, soccer, moon, sea, candy, campus };
 const made = new Map<LandId, Stage>();
 export function landStage(id: LandId): Stage {
   if (!made.has(id)) made.set(id, MAKE[id]());
@@ -403,6 +402,7 @@ export function landStage(id: LandId): Stage {
 
 /** 새싹 기차역에서 보이는 여행지 */
 export const LANDS: { id: LandId; name: string; emoji: string; tease: string; color: string }[] = [
+  { id: "campus", name: "처음 학교 가는 길", emoji: "🏫", tease: "길 건너 교문 지나 내 자리까지!", color: "#F59F00" },
   { id: "park", name: "놀이 대공원", emoji: "🎡", tease: "미끄럼틀 성과 롤러코스터!", color: "#F783AC" },
   { id: "soccer", name: "통통 축구장", emoji: "⚽", tease: "직접 몰고 뻥!", color: "#51CF66" },
   { id: "candy", name: "말랑 과자 나라", emoji: "🍭", tease: "케이크 산에 올라가자", color: "#FF922B" },

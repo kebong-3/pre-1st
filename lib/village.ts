@@ -271,6 +271,8 @@ export function onPier(x: number, z: number) {
 /** 놀이 소품 자리: 놀이터(학교 동쪽 빈터), 마을 운동장(광장 동쪽), 음악 언덕(집과 마음 정원 사이), 바람 꽃섬(서쪽 바다) */
 /** 놀이터 가운데(학교 동쪽 빈터) */
 export const PLAYGROUND: Vec2 = at(11.8, -19.2);
+/** 놀이터 통나무 디딤돌(놀이터 가운데 기준 x, z, 반지름, 높이): 폴짝폴짝 미끄럼틀 꼭대기로 */
+export const STUMPS: [number, number, number, number][] = [[4.3, -1.2, 0.7, 0.45], [5.4, -2.8, 0.7, 0.95], [4.1, -4, 0.7, 1.4]];
 export const PLAY = {
   swing: off(PLAYGROUND, -1.5, -2.1),
   slide: off(PLAYGROUND, 1.8, -0.4),
@@ -515,6 +517,8 @@ function makeScenery(): Obstacle[] {
     play("swing-r", [PLAY.swing[0] + 1.3, PLAY.swing[1]], 0.3),
     play("slide-top", [PLAY.slide[0], PLAY.slide[1] - 1.5], 0.6),
     play("slide-mid", [PLAY.slide[0], PLAY.slide[1]], 0.45),
+    play("slide-step", [PLAY.slide[0], PLAY.slide[1] - 2.85], 0.6),
+    ...STUMPS.map((s, i) => play(`stump-${i}`, off(PLAYGROUND, s[0], s[1]), s[2])),
     play("slide-end", [PLAY.slide[0], PLAY.slide[1] + 1.2], 0.4),
     play("trampoline", PLAY.trampoline, 1),
     // 시소 받침·뺑뺑이 판·비눗방울 받침대·꽃섬 꽃밭·연 말뚝
@@ -579,6 +583,12 @@ export function blocked(x: number, z: number, extra = 0): boolean {
   if (baseBlocked(x, z, PLAYER_R + extra)) return true;
   for (const o of SCENERY) if (Math.hypot(x - o.pos[0], z - o.pos[1]) < o.r + PLAYER_R + extra) return true;
   return false;
+}
+
+const YARD_TOYS = /^(swing|slide|stump|trampoline|seesaw|spin)/;
+/** 놀이터 안에서 놀이 기구 말고 다른 것에 막혔는지(기구 위로는 직접 올라갈 수 있다) */
+export function blockedOutside(x: number, z: number): boolean {
+  return baseBlocked(x, z, PLAYER_R) || SCENERY.some((o) => !YARD_TOYS.test(o.id) && Math.hypot(x - o.pos[0], z - o.pos[1]) < o.r + PLAYER_R);
 }
 
 /** 다리·부두 위에서는 살짝 올라간다 */

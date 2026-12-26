@@ -202,7 +202,7 @@ function RidePad({ kind }: { kind: Exclude<Panel, "xylo"> }) {
           {t.btn}
         </button>
         <button type="button" onClick={stop} className={STOP}>
-          그만
+          {kind === "swing" ? "휙 뛰기" : "그만"}
         </button>
       </div>
     </>

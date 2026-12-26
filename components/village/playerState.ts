@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { pathLength, travelSpeed, type StuckWatch } from "@/lib/minigames-village";
 import type { Act } from "@/lib/playthings";
 import { playSfx } from "@/lib/sfx";
+import { startYard } from "@/lib/yard";
 import { dist, SPAWN, WALK_SPEED, type Vec2 } from "@/lib/village";
 
 /** 매 프레임 바뀌는 값은 React 상태가 아니라 여기(다시 그리기 없이 읽고 쓴다) */
@@ -19,6 +20,8 @@ export const player = {
   stick: null as null | Vec2,
   /** 그네·미끄럼틀·트램펄린 타는 중(끝나면 exit 자리로) */
   act: null as Act | null,
+  /** 놀이터에서 직접 뛰고 오르는 몸 */
+  yard: startYard(),
   /** 제자리 폴짝(낙엽 더미 등) 시작 시각 */
   hopAt: -1,
   /** 지금 가는 길: 빠르기·목적지·단추로 간 길인지(quick) */
@@ -80,6 +83,15 @@ export const useTravelUi = create<{ on: boolean; set: (v: boolean) => void }>((s
   on: false,
   set: (v) => {
     if (get().on !== v) set({ on: v });
+  },
+}));
+
+/** 놀이터에 있는 동안 나오는 단추: 폴짝 / 더 높이 / 빙글 */
+export type YardPad = "jump" | "high" | "spin" | null;
+export const useYardUi = create<{ pad: YardPad; set: (v: YardPad) => void }>((set, get) => ({
+  pad: null,
+  set: (pad) => {
+    if (get().pad !== pad) set({ pad });
   },
 }));
 

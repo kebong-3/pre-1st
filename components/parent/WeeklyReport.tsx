@@ -9,6 +9,7 @@ import { lastDays, localDateKey } from "@/lib/pet";
 import { AREA_LABEL, areaCounts, recommendAreas } from "@/lib/recommend";
 import { nextWeekChecklist, playSummary, weeklyQuestions } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
+import { talesFinished } from "@/lib/stage-tales";
 import { villageReport } from "@/lib/villageBook";
 import { PRACTICE } from "@/lib/practice";
 import { usePracticeWeek } from "./usePractice";
@@ -26,6 +27,8 @@ export default function WeeklyReport() {
   const starsFound = useAppStore((s) => s.starsFound);
   const lettersRead = useAppStore((s) => s.lettersRead);
   const village = villageReport({ garden, errand, starsFound, lettersRead });
+  const storySeen = useAppStore((s) => s.storySeen);
+  const tales = talesFinished(storySeen);
   const pw = usePracticeWeek();
 
   const r = useMemo(() => {
@@ -148,6 +151,24 @@ export default function WeeklyReport() {
             </p>
           )}
           <p className="mt-2 text-sm text-stone-600">마을 놀이는 기다리기·차례 지키기·도와주기를 놀이로 겪어 보는 곳이에요. 많이 했는지보다 아이가 고른 이야기를 들어 주세요.</p>
+        </section>
+      )}
+
+      {tales.length > 0 && (
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold">⭐ 아이가 찾은 처음 별</h2>
+          <p className="mt-1 text-sm text-stone-600">기차 여행 이야기마다 1학년에 처음 해 볼 일이 하나씩 들어 있어요. 집에서는 이렇게 이어 보세요.</p>
+          <ul className="mt-2 flex flex-col gap-3">
+            {tales.slice(0, 3).map((t) => (
+              <li key={t.key} className="rounded-xl bg-amber-50 p-3">
+                <strong>
+                  {t.emoji} {t.title}
+                </strong>
+                <span className="block text-sm text-stone-600">{t.heart}</span>
+                <span className="mt-1 block">{t.home}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

@@ -34,6 +34,7 @@ import NewsSheet from "./NewsSheet";
 import { goNewsBoard } from "./NewsBoard";
 import { goMailbox } from "./Mailbox";
 import DragWalk from "./DragWalk";
+import YardPad from "./YardPad";
 import GateCard from "./GateCard";
 import { useGateUi } from "./gateUi";
 import FoundCard from "./FoundCard";
@@ -299,6 +300,7 @@ export default function VillageScreen() {
 
       </>
       )}
+      {!touring && !talking && !panel && !hiding && !b && !found && <YardPad />}
       {!touring && <PlayToast />}
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <CinemaOverlay />

@@ -4,7 +4,9 @@
  * 떨어져도 다치지 않고, 어디서든 다시 걸을 수 있다(실패·시간 제한 없음).
  */
 import type { CastId } from "./cast";
+import type { PetColor } from "./pet";
 import type { Sfx } from "./sfx";
+import type { Species } from "./species";
 
 /** 모양 하나: [모양, x, y, z, 너비, 높이, 깊이, 색, rx?, ry?, rz?]. 색 앞에 *가 붙으면 스스로 빛난다 */
 export type Shape = "b" | "c" | "s" | "k" | "t" | "h";
@@ -78,8 +80,31 @@ export type Thing = {
 };
 
 export type Npc = { who: CastId | "pet"; x: number; z: number; y?: number; ry?: number; lines: string[]; id?: string };
-export type Pick = { id: string; emoji: string; x: number; y: number; z: number };
+export type Pick = {
+  id: string;
+  emoji: string;
+  x: number;
+  y: number;
+  z: number;
+  /** 그림 대신 진짜 친구가 서 있다(y는 발밑보다 0.6 위) */
+  who?: { species: Species; color: PetColor };
+  /** 나르기(carry): 이 물건의 주인 자리(물건 id 또는 npc:번호)와 이름 */
+  to?: string;
+  toName?: string;
+  /** 줍거나 만났을 때 하는 말 / 건네주었을 때 하는 말 */
+  say?: string;
+  thanks?: string;
+};
+/** 차례대로 하는 일: 그곳에 가서 만진다 */
+export type Step = { to: string; emoji: string; tip: string; who: CastId | "pet"; text: string };
+/**
+ * 이야기마다 노는 법이 다르다.
+ * collect 모아서 가져다주기 · line 친구를 만나 한 줄로 데려가기 · chase 도망가는 것 잡기 · carry 하나씩 주인에게 · steps 차례대로 하기
+ */
+export type QuestKind = "collect" | "line" | "chase" | "carry" | "steps";
 export type Quest = {
+  kind?: QuestKind;
+  steps?: Step[];
   /** 무엇을 모으는지 */
   name: string;
   emoji: string;
@@ -125,6 +150,10 @@ export type Stage = {
   wheel?: { x: number; y: number; z: number; r: number };
   /** 새 나라 이야기: 들어올 때 하는 말들 */
   intro?: { who: CastId | "pet"; text: string }[];
+  /** 찻길: 빨간불에는 기다리고, 초록불이 켜지면 건넌다(건너는 동안은 늘 초록불) */
+  light?: { z: number; hd: number };
+  /** 처음 별 가로등이 서는 자리 */
+  posts?: [number, number][];
   bgm?: "minigame" | "beach" | "dream" | "celebrate";
 };
 

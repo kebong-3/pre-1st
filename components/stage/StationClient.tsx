@@ -1,6 +1,6 @@
 "use client";
 
-/** 새싹 기차역: 차표를 한 장씩 넘겨 보고 떠난다. 다섯 나라에 도장을 다 찍으면 별빛 도장 */
+/** 새싹 기차역: 차표를 한 장씩 넘겨 보고 떠난다. 나라마다 처음 별이 세 개씩 숨어 있다 */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,12 +9,14 @@ import MyPet from "@/components/game/MyPet";
 import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
 import { playSfx } from "@/lib/sfx";
-import { LANDS, landKey } from "@/lib/stage-lands";
+import { isLandId, landKey, STAR_LANDS, starsFound, talesDone } from "@/lib/land-stars";
+import { LANDS } from "@/lib/stage-lands";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { speakAs, stopSpeaking } from "@/lib/tts";
 
 const ALL = landKey("all");
-/** 차표: 다섯 나라 + 썰매 언덕 */
+const ALL_STARS = landKey("stars");
+/** 차표: 여섯 나라 + 썰매 언덕 */
 const TICKETS = [...LANDS.map((l) => ({ ...l, href: `/land/${l.id}` })), { id: "sled", name: "썰매 언덕", emoji: "🛷", tease: "친구를 태우고 씽씽!", color: "#4DABF7", href: "/sled" }];
 const been = (seen: string[], id: string) => (id === "sled" ? seen.some((k) => k.startsWith("sled:")) : seen.includes(landKey(id)));
 
@@ -28,20 +30,22 @@ export default function StationClient() {
   const [dir, setDir] = useState(1);
   const [leaving, setLeaving] = useState(false);
   const land = TICKETS[i];
-  const stamps = LANDS.filter((l) => hydrated && seen.includes(landKey(l.id))).length;
-  const all = stamps === LANDS.length;
-  const hello = all ? "땡! 다섯 나라 도장을 모두 모았어! 너는 진짜 탐험가야!" : "땡! 새싹 기차역이야. 어느 나라로 떠나 볼까?";
+  const all = hydrated && LANDS.every((l) => seen.includes(landKey(l.id)));
+  const stars = hydrated ? starsFound(seen) : 0;
+  const full = stars === STAR_LANDS.length;
+  const hello = full ? "땡그랑! 처음 별을 모두 찾았어! 학교 가는 길이 반짝반짝해!" : stars ? "땡! 나라마다 처음 별이 세 개! 또 찾아볼까?" : "땡! 새싹 기차역이야. 어느 나라로 떠나 볼까?";
 
   useEffect(() => {
     playBgm("tour");
     if (!hydrated) return;
     const t = setTimeout(() => speakAs("ttaeng", hello), 600);
     if (all && finishFun(ALL)) playSfx("fanfare");
+    if (full && finishFun(ALL_STARS)) playSfx("fanfare");
     return () => {
       clearTimeout(t);
       stopSpeaking();
     };
-  }, [hydrated, hello, all, finishFun]);
+  }, [hydrated, hello, all, full, finishFun]);
 
   const turn = (d: number) => {
     playSfx("page");
@@ -88,7 +92,16 @@ export default function StationClient() {
             </motion.span>
             <h2 className="font-display rounded-2xl bg-white/95 px-2 py-1 text-2xl break-keep text-slate-800">{land.name}</h2>
             <p className="font-display mt-2 rounded-2xl bg-black/25 px-2 py-1 text-lg break-keep">{land.tease}</p>
-            {hydrated && been(seen, land.id) && (
+            {isLandId(land.id) && (
+              <p className="mt-2 text-3xl" role="img" aria-label={`찾은 처음 별 ${hydrated ? talesDone(seen, land.id).filter(Boolean).length : 0}개`}>
+                {talesDone(hydrated ? seen : [], land.id).map((ok, k) => (
+                  <span key={k} className={ok ? "" : "opacity-35 grayscale"}>
+                    ⭐
+                  </span>
+                ))}
+              </p>
+            )}
+            {hydrated && !isLandId(land.id) && been(seen, land.id) && (
               <span className="font-display absolute -top-4 -right-4 grid size-20 rotate-12 place-items-center rounded-full border-4 border-red-500 bg-white text-lg leading-none text-red-500">다녀왔어!</span>
             )}
           </motion.section>
@@ -99,7 +112,7 @@ export default function StationClient() {
           </button>
         ))}
       </div>
-      <p className="text-center text-2xl" role="img" aria-label={`도장 ${stamps}개`}>
+      <p className="text-center text-2xl" role="img" aria-label={`찾은 처음 별 ${stars}개`}>
         {TICKETS.map((l) => (
           <span key={l.id} className={`mx-1 inline-block ${hydrated && been(seen, l.id) ? "" : "opacity-30 grayscale"} ${l.id === land.id ? "scale-125" : ""}`}>
             {l.emoji}
