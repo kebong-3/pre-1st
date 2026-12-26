@@ -4,10 +4,12 @@ import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { speakAs } from "@/lib/tts";
 import { blocked, dist, findPath, type Vec2 } from "@/lib/village";
-import { flyFromSwing, idleYard, inYard, resetYard, stepYard, toVillage, toYard, yardBusy, yardOn, YARD_WAY, type YardEvent } from "@/lib/yard";
+import { flyFromSwing, idleYard, inYard, popJet, resetYard, stepYard, toVillage, toYard, yardBusy, yardOn, YARD_WAY, type YardEvent } from "@/lib/yard";
 import { endTravel, player, useYardUi, walkTo } from "./playerState";
 import { beginPlay, praisePlay, rides } from "./playUi";
 
+/** 구름 종이 마지막으로 울린 때(그림이 흔들린다) */
+export const bellRung = { at: -9999 };
 let quiet = 0;
 function cry(text: string) {
   const now = performance.now();
@@ -26,6 +28,24 @@ function react(list: YardEvent[]) {
     } else if (e === "slide") {
       playSfx("slide");
       beginPlay("slide", false);
+    } else if (e === "bigslide") {
+      playSfx("slide");
+      cry("출발! 크아앙!");
+      beginPlay("bigslide", false);
+    } else if (e === "bigwhee") praisePlay("bigslide");
+    else if (e === "mush") {
+      playSfx("boing");
+      beginPlay("mush", false);
+    } else if (e === "mushtop") {
+      playSfx("boing");
+      praisePlay("mush");
+    } else if (e === "jet") {
+      playSfx("sparkle");
+      beginPlay("jets", false);
+    } else if (e === "bell") {
+      playSfx("bell");
+      bellRung.at = performance.now();
+      praisePlay("bell", undefined, false);
     } else if (e === "whee") praisePlay("slide");
     else if (e === "fling") {
       playSfx("whoosh");
@@ -69,6 +89,10 @@ export function yardFrame(kx: number, kz: number, dt: number): boolean {
   } else if (player.path.length || !(busy || pressed)) {
     // 땅에서는 마을 걷기 그대로
     idleYard(y, dt);
+    if (popJet(y)) {
+      react(["jet"]);
+      return true;
+    }
     y.b.y = 0;
     return false;
   }

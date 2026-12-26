@@ -189,7 +189,7 @@ function borderTrees(): Tree[] {
     if (p[1] > RIVER.z0 - 1.5) continue; // 시냇물·바닷가 쪽은 비운다
     if (nearBuilding(p, 2.2)) continue;
     if (out.some((t) => dist(t.pos, p) < 3)) continue;
-    if (inReserved(p[0], p[1], 1)) continue;
+    if (inSpots(p[0], p[1], 1)) continue;
     out.push({ id: `t-b-${i}`, pos: p, kind: rnd() < 0.45 ? "pine" : "round", scale: 0.85 + rnd() * 0.5 });
   }
   // 마을 안쪽 그늘 나무
@@ -272,7 +272,18 @@ export function onPier(x: number, z: number) {
 /** 놀이터 가운데(학교 동쪽 빈터) */
 export const PLAYGROUND: Vec2 = at(11.8, -19.2);
 /** 놀이터 통나무 디딤돌(놀이터 가운데 기준 x, z, 반지름, 높이): 폴짝폴짝 미끄럼틀 꼭대기로 */
-export const STUMPS: [number, number, number, number][] = [[4.3, -1.2, 0.7, 0.45], [5.4, -2.8, 0.7, 0.95], [4.1, -4, 0.7, 1.4]];
+export const STUMPS: [number, number, number, number][] = [[5, -0.9, 0.7, 0.45], [6.2, -2.6, 0.7, 0.95], [4.9, -4, 0.7, 1.4]];
+/** 놀이터 전체(북서쪽으로 넓힌 큰 놀이터): 이 안에서는 직접 뛰고 오를 수 있다 */
+export const YARD = { pos: off(PLAYGROUND, -2.5, -2.5), r: 11 };
+/** 큰 놀이 기구 자리(놀이터 가운데 기준) */
+export const BIG = {
+  tower: [-6, -10.6] as Vec2,
+  mush: [[-9.5, -1.5, 0.5, 10], [-11.3, -4.5, 1.3, 10.5], [-10, -7.7, 2.1, 11]] as [number, number, number, number][],
+  lift: [5.7, -5.9] as Vec2,
+  bell: [5.4, -8.2] as Vec2,
+  balls: [-8.6, 3.6] as Vec2,
+  jets: [[-3.6, 6], [-2.4, 6], [-4.8, 6], [-3.6, 4.8], [-3.6, 7.2]] as Vec2[],
+};
 export const PLAY = {
   swing: off(PLAYGROUND, -1.5, -2.1),
   slide: off(PLAYGROUND, 1.8, -0.4),
@@ -448,6 +459,7 @@ export function onDream(x: number, z: number): boolean {
 }
 
 export const RESERVED: { pos: Vec2; r: number }[] = [
+  // 예전 놀이터 자리(숲 나무의 차례가 바뀌지 않게 그대로 둔다. 넓힌 자리는 YARD)
   { pos: off(PLAYGROUND, 0, 0.4), r: 7.4 },
   { pos: MUSIC.pos, r: MUSIC.r + 0.6 },
   { pos: FIELD.pos, r: 8.6 },
@@ -462,11 +474,14 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
 ];
 /** 문 둘레에는 덤불·바위를 놓지 않는다(나무 자리는 그대로) */
 const nearGate = (p: Vec2, pad: number) => GATES.some((g) => dist(p, g.pos) < g.r + pad || dist(p, gateStand(g)) < 1.4 + pad);
-export function inReserved(x: number, z: number, pad = 0) {
+function inSpots(x: number, z: number, pad = 0) {
   return RESERVED.some((q) => Math.hypot(x - q.pos[0], z - q.pos[1]) < q.r + pad);
 }
 
-export const TREES: Tree[] = [...ORCHARD, ...borderTrees()];
+const inBigYard = (x: number, z: number, pad = 0) => Math.hypot(x - YARD.pos[0], z - YARD.pos[1]) < YARD.r + pad;
+export const inReserved = (x: number, z: number, pad = 0) => inSpots(x, z, pad) || inBigYard(x, z, pad);
+
+export const TREES: Tree[] = [...ORCHARD, ...borderTrees()].filter((t) => !inBigYard(t.pos[0], t.pos[1], 1));
 export const TREE_R = 0.75;
 
 export type ObstacleKind = "boulder" | "bush" | "palm" | "bench" | "stump" | "umbrella" | "sandcastle" | "play";
@@ -519,6 +534,12 @@ function makeScenery(): Obstacle[] {
     play("slide-mid", [PLAY.slide[0], PLAY.slide[1]], 0.45),
     play("slide-step", [PLAY.slide[0], PLAY.slide[1] - 2.85], 0.6),
     ...STUMPS.map((s, i) => play(`stump-${i}`, off(PLAYGROUND, s[0], s[1]), s[2])),
+    // 큰 놀이터: 용 미끄럼틀(계단·탑·긴 판), 버섯, 종 받침
+    ...[0, 1, 2, 3, 4].map((i) => play(`yard-step-${i}`, off(PLAYGROUND, BIG.tower[0], -5.3 - i * 1), 0.75)),
+    play("yard-tower", off(PLAYGROUND, ...BIG.tower), 1.3),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => play(`yard-chute-${i}`, off(PLAYGROUND, -4.3 + i * 0.88, BIG.tower[1]), 0.6)),
+    ...BIG.mush.map(([x, z], i) => play(`yard-mush-${i}`, off(PLAYGROUND, x, z), 0.95)),
+    play("yard-bell", off(PLAYGROUND, ...BIG.bell), 1.15),
     play("slide-end", [PLAY.slide[0], PLAY.slide[1] + 1.2], 0.4),
     play("trampoline", PLAY.trampoline, 1),
     // 시소 받침·뺑뺑이 판·비눗방울 받침대·꽃섬 꽃밭·연 말뚝
@@ -585,7 +606,7 @@ export function blocked(x: number, z: number, extra = 0): boolean {
   return false;
 }
 
-const YARD_TOYS = /^(swing|slide|stump|trampoline|seesaw|spin)/;
+const YARD_TOYS = /^(yard-|swing|slide|stump|trampoline|seesaw|spin)/;
 /** 놀이터 안에서 놀이 기구 말고 다른 것에 막혔는지(기구 위로는 직접 올라갈 수 있다) */
 export function blockedOutside(x: number, z: number): boolean {
   return baseBlocked(x, z, PLAYER_R) || SCENERY.some((o) => !YARD_TOYS.test(o.id) && Math.hypot(x - o.pos[0], z - o.pos[1]) < o.r + PLAYER_R);
@@ -744,6 +765,17 @@ export function findPath(from: Vec2, to: Vec2): Vec2[] {
   };
   gScore[s] = 0;
   push(h(s), s);
+  // 물건에 바짝 붙어 서 있으면 칸으로는 갇힌 것처럼 보일 수 있다: 곧장 보이는 둘레 칸에서도 출발한다
+  const si = s % N;
+  const sj = Math.floor(s / N);
+  for (let dj = -2; dj <= 2; dj++)
+    for (let di = -2; di <= 2; di++) {
+      const c = si + di + (sj + dj) * N;
+      if ((!di && !dj) || si + di < 0 || si + di >= N || c < 0 || c >= N * N || g[c]) continue;
+      if (!lineClear(from, [toWorld(si + di), toWorld(sj + dj)])) continue;
+      gScore[c] = Math.hypot(di, dj);
+      push(gScore[c] + h(c), c);
+    }
   let best = s;
   while (heap.length) {
     const [, c] = pop();

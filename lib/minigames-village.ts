@@ -11,7 +11,7 @@ import { PLAY, type Vec2 } from "./village";
 
 /* ---------- 놀이 목록 ---------- */
 
-export type PlayId = "soccer" | "xylo" | "swing" | "seesaw" | "spin" | "slide" | "bounce" | "bubble" | "stones" | "flower" | "kite";
+export type PlayId = "soccer" | "xylo" | "swing" | "seesaw" | "spin" | "slide" | "bounce" | "bigslide" | "mush" | "bell" | "balls" | "jets" | "bubble" | "stones" | "flower" | "kite";
 
 export type PlayInfo = { id: PlayId; emoji: string; name: string; where: string; how: string; praise: string };
 
@@ -23,6 +23,11 @@ export const PLAYS: PlayInfo[] = [
   { id: "spin", emoji: "🎠", name: "뺑뺑이", where: "신나는 놀이터", how: "판에 올라가서 '빙글'을 눌러 봐. 점점 빨라져!", praise: "빙글빙글! 어지러워도 재밌다!" },
   { id: "slide", emoji: "🎢", name: "미끄럼틀", where: "신나는 놀이터", how: "계단으로 걸어 올라가서 슈웅 내려와!", praise: "슈우웅! 신난다!" },
   { id: "bounce", emoji: "🤸", name: "트램펄린", where: "신나는 놀이터", how: "올라서면 퐁퐁! '더 높이'를 누르면 하늘까지!", praise: "퐁퐁! 하늘까지 닿겠다!" },
+  { id: "bigslide", emoji: "🐉", name: "용 미끄럼틀", where: "신나는 놀이터", how: "무지개 계단을 올라가서 용 등을 타고 슈우웅!", praise: "크아앙! 용보다 빨랐어!" },
+  { id: "mush", emoji: "🍄", name: "버섯 퐁퐁", where: "신나는 놀이터", how: "버섯을 밟으면 퐁! 다음 버섯으로 날아가 봐.", praise: "버섯 세 개를 다 밟았어! 퐁퐁퐁!" },
+  { id: "bell", emoji: "🔔", name: "구름 종", where: "신나는 놀이터", how: "통나무를 폴짝폴짝! 구름을 타고 올라가서 종을 울려 봐.", praise: "댕댕! 온 마을에 종소리가 들려!" },
+  { id: "balls", emoji: "🔴", name: "볼풀", where: "신나는 놀이터", how: "알록달록 공 속으로 풍덩! 마구 헤치고 다녀 봐.", praise: "공이 데굴데굴! 신난다!" },
+  { id: "jets", emoji: "⛲", name: "반짝 분수", where: "신나는 놀이터", how: "반짝이가 솟을 때 올라서면 위로 휙!", praise: "반짝이 타고 붕 떴다!" },
   { id: "bubble", emoji: "🫧", name: "비눗방울", where: "음악 언덕", how: "날아가는 비눗방울을 톡 눌러서 터뜨려 봐!", praise: "비눗방울을 다 터뜨렸어! 퐁퐁퐁!" },
   { id: "stones", emoji: "🪨", name: "징검다리", where: "바람 꽃섬 가는 길", how: "징검다리를 건너면 깡총깡총 뛰어가!", praise: "깡총깡총! 무사히 건넜어!" },
   { id: "flower", emoji: "🌷", name: "꽃에 물 주기", where: "바람 꽃섬", how: "꽃봉오리를 톡 누르면 물을 줘. 두 번 주면 활짝!", praise: "꽃밭이 활짝 피었어! 고마워!" },

@@ -36,6 +36,7 @@ export function hideSpot(r: Region): Vec2 {
   // 놀이 구역(운동장·음악 언덕)은 한가운데가 놀이 자리라 가장자리 구석에
   if (r.id === "field") return [FIELD.pos[0] - 5.6, FIELD.pos[1] - FIELD.half[1] - 1.1];
   if (r.id === "music") return [MUSIC.pos[0] - 3.4, MUSIC.pos[1] + 4.6];
+  if (r.id === "playground") return [r.center[0] + 7.8, r.center[1] - 0.8];
   if (r.id === "beach") return beachSpot();
   const k0 = (r.id.charCodeAt(0) * 37 + r.id.length * 11) % 360;
   for (const k of [0.62, 0.5, 0.75, 0.4, 0.85])

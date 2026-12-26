@@ -317,7 +317,7 @@ function PlaySign() {
         <Toon color="#8D5B3B" />
       </mesh>
       <mesh position={[0, 1.55, 0]} userData={{ sign: true }}>
-        <planeGeometry args={[1.9, 0.6]} />
+        <planeGeometry args={[2.9, 0.92]} />
         <meshBasicMaterial map={tex} transparent toneMapped={false} />
       </mesh>
     </group>

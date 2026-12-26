@@ -220,7 +220,7 @@ export function PlayToast() {
   const show = praise ? { key: `p${praise.at}`, text: praise.text, icon: "🌟", cls: "bg-amber-50 ring-amber-300" } : intro && !panel ? { key: `i${intro.id}`, text: intro.text, icon: "💡", cls: "bg-white ring-sky-200" } : null;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[23%] z-30 flex justify-center px-3">
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {show && (
           <motion.div
             key={show.key}

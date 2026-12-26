@@ -40,6 +40,7 @@ import {
 import { actPose, isRide, seesawPoseAt, spinPoseAt, swingPoseAt } from "@/lib/playthings";
 import { stepSeesaw, stepSpin, stepSwing, swingAngleOf, watchStuck } from "@/lib/minigames-village";
 import { beginPlay, praisePlay, rides, usePlayUi } from "./playUi";
+import BigPlay from "./BigPlay";
 import PlayPark from "./PlayPark";
 import { ambienceMix, shoreOf, startAmbience } from "@/lib/ambience";
 import { precipOf } from "@/lib/season";
@@ -140,6 +141,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Critters night={night} evening={part === "evening"} weather={weather} reduce={reduce} />
       <Gather part={part} reduce={reduce} />
       <Playthings night={night} reduce={reduce} />
+      <BigPlay reduce={reduce} />
       <PlayPark night={night} reduce={reduce} />
       <Garden reduce={reduce} />
       <Winter reduce={reduce} />

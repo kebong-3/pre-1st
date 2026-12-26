@@ -23,7 +23,7 @@ export const REGIONS: Region[] = [
   { id: "plaza", emoji: "⛲", name: "새싹 광장", line: "마을 한가운데야. 분수가 퐁퐁!", center: FOUNTAIN.pos, r: 9, sign: false },
   { id: "home", emoji: "🏠", name: "우리 집 마당", line: "우리 집이야. 언제든 쉬러 와!", center: bpos("home"), r: 7.5, sign: false },
   { id: "school", emoji: "🏫", name: "학교 언덕", line: "새싹 초등학교가 있는 언덕이야. 두근두근!", center: bpos("school"), r: 11, sign: true },
-  { id: "playground", emoji: "🛝", name: "신나는 놀이터", line: "그네, 시소, 뺑뺑이가 있어!", center: PLAYGROUND, r: 8.5, sign: false },
+  { id: "playground", emoji: "🛝", name: "신나는 놀이터", line: "용 미끄럼틀도 있고, 구름도 탈 수 있어!", center: PLAYGROUND, r: 10, sign: false },
   { id: "garden", emoji: "🌻", name: "학교 텃밭", line: "씨앗을 심고 물을 주는 곳이야.", center: GARDEN.pos, r: 6, sign: true },
   { id: "library", emoji: "📚", name: "책 읽는 숲길", line: "조용한 숲속 도서관이야. 쉿!", center: bpos("library"), r: 8.5, sign: true },
   { id: "radio", emoji: "📻", name: "방송국 언덕", line: "펫 라디오가 나오는 곳이야.", center: bpos("radio"), r: 8.5, sign: true },
