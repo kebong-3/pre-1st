@@ -1,3 +1,4 @@
+import { WEEK_BY_ID } from "./school-week";
 import { dayflows, radioEpisodes, scenarioById, storybooks } from "./content";
 import { LIFE_BY_ID, type LifeId } from "./life";
 import { CHAPTERS } from "./story";
@@ -76,7 +77,7 @@ export function playTitle(a: { kind: string; id: string }): string | null {
       return CHAPTERS.find((c) => c.id === a.id)?.title ?? null;
     }
     case "day":
-      return dayflows.find((d) => d.id === a.id)?.title ?? null;
+      return dayflows.find((d) => d.id === a.id)?.title ?? WEEK_BY_ID.get(a.id)?.title ?? null;
     case "book":
       return storybooks.find((b) => b.id === a.id)?.title ?? null;
     case "radio":

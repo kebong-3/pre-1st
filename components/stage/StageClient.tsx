@@ -44,7 +44,7 @@ const GOAL_LINES: { who: Who; text: string }[] = [
   { who: "popo", text: "삐약삐약! 다섯 골! 최고로 신난다!" },
 ];
 
-export default function StageClient({ st, land, onNext }: { st: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void }) {
+export default function StageClient({ st, land, onNext, onFinish, back }: { st: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void; /** 이야기가 끝나면 상 화면 대신 부른다(학교 한 주) */ onFinish?: () => void; /** 왼쪽 위 돌아가기 */ back?: { emoji: string; label: string; go: () => void } }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const pet = useAppStore((s) => s.pet);
@@ -88,7 +88,7 @@ export default function StageClient({ st, land, onNext }: { st: Stage; land: boo
   useEffect(() => {
     const list = timers.current;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __stage?: Sim }).__stage = simRef.current;
-    playSfx(land ? "whistle" : "door");
+    playSfx(st.id.startsWith("week-") ? "bell" : land ? "whistle" : "door");
     playBgm(st.bgm ?? "school");
     const seen = useAppStore.getState().storySeen;
     const introKey = `intro-${st.id}`;
@@ -180,8 +180,8 @@ export default function StageClient({ st, land, onNext }: { st: Stage; land: boo
           setCount(progressOf(s));
           const it = st.quest.items[e.i];
           if (it.say) {
-            speakOut("friend", it.say, 2600);
-            if (e.left === 0) later(2700, () => speakOut("pet", `모두 모였다! ${st.quest.toName}까지 출발!`, 5000));
+            speakOut(it.who || kind === "line" ? "friend" : "pet", it.say, 2600);
+            if (e.left === 0) later(2700, () => speakOut("pet", kind === "line" ? `모두 모였다! ${st.quest.toName}까지 출발!` : `다 모았다! 이제 ${st.quest.toName} 쪽으로 가자!`, 5000));
           } else if (e.left === 0) {
             playSfx("treasure");
             speakOut("pet", `다 모았다! 이제 ${st.quest.toName} 쪽으로 가자!`, 5000);
@@ -264,6 +264,7 @@ export default function StageClient({ st, land, onNext }: { st: Stage; land: boo
     setTalk(null);
     stopSpeaking();
     if (talk.end) {
+      if (onFinish) return onFinish();
       const star = finishFun(doneKey);
       playSfx(star ? "find" : "yay");
       setReward(star ? "star" : "again");
@@ -343,16 +344,22 @@ export default function StageClient({ st, land, onNext }: { st: Stage; land: boo
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto flex max-w-lg items-start justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))]">
         <Link
           href={land ? "/land" : "/"}
-          onClick={() => {
+          onClick={(e) => {
+            if (back) {
+              e.preventDefault();
+              playSfx("page");
+              back.go();
+              return;
+            }
             forgetInside();
             playSfx("door");
           }}
           className="chunky font-display pointer-events-auto inline-flex min-h-16 items-center gap-1.5 rounded-[22px] bg-white px-4 text-xl whitespace-nowrap text-slate-700 [--chunky:#e2e8f0]"
         >
           <span aria-hidden className="text-2xl">
-            {land ? "🚂" : "🚪"}
+            {back?.emoji ?? (land ? "🚂" : "🚪")}
           </span>
-          {land ? "기차역" : "나가기"}
+          {back?.label ?? (land ? "기차역" : "나가기")}
         </Link>
         <div className="flex flex-col items-end gap-2">
           {total > 0 && (

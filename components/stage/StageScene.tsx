@@ -117,6 +117,11 @@ function emojiTexture(e: string, glow = false) {
     g.fillRect(0, 0, 128, 128);
   }
   g.font = `${glow ? 74 : 96}px 'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif`;
+  if (/^[ㄱ-ㅎ0-9]$/.test(e)) {
+    // 글자·숫자 카드는 또렷한 큰 글씨로
+    g.fillStyle = "#5F3DC4";
+    g.font = "900 84px 'Jua','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+  }
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText(e, 64, 70);

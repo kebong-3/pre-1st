@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { INSIDE_IDS, INSIDES } from "@/lib/inside";
 import { kindOf, startSimulation, tick } from "@/components/stage/sim";
 import { TALES } from "@/lib/land-stars";
+import { periodStage, SCHOOL_WEEK } from "@/lib/school-week";
 import { taleStage } from "@/lib/stage-tales";
 import { allSolids, floorUnder, inBounds, moveBody, reachOf, route, shoot, standOf, startBall, startBody, stepSoccer, topOf, wallAt, type Stage } from "@/lib/stage";
 import { LAND_IDS, LANDS, landStage } from "@/lib/stage-lands";
 import { roomStage } from "@/lib/stage-rooms";
 
-const all: [string, Stage][] = [...INSIDE_IDS.map((id): [string, Stage] => [`실내 ${id}`, roomStage(id)]), ...LAND_IDS.flatMap((id) => Array.from({ length: TALES }, (_, n): [string, Stage] => [`나라 ${id} ${n + 1}편`, taleStage(id, n)]))];
+const all: [string, Stage][] = [...INSIDE_IDS.map((id): [string, Stage] => [`실내 ${id}`, roomStage(id)]), ...LAND_IDS.flatMap((id) => Array.from({ length: TALES }, (_, n): [string, Stage] => [`나라 ${id} ${n + 1}편`, taleStage(id, n)])), ...SCHOOL_WEEK.flatMap((d) => d.periods.map((p, n): [string, Stage] => [`${d.day} ${p.title}`, periodStage(d, n)]))];
 
 describe.each(all)("%s", (_, st) => {
   const solids = allSolids(st);

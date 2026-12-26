@@ -9,6 +9,7 @@ import { lastDays, localDateKey } from "@/lib/pet";
 import { AREA_LABEL, areaCounts, recommendAreas } from "@/lib/recommend";
 import { nextWeekChecklist, playSummary, weeklyQuestions } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
+import { SCHOOL_WEEK } from "@/lib/school-week";
 import { talesFinished } from "@/lib/stage-tales";
 import { villageReport } from "@/lib/villageBook";
 import { PRACTICE } from "@/lib/practice";
@@ -29,6 +30,8 @@ export default function WeeklyReport() {
   const village = villageReport({ garden, errand, starsFound, lettersRead });
   const storySeen = useAppStore((s) => s.storySeen);
   const tales = talesFinished(storySeen);
+  const daysDone = useAppStore((s) => s.daysDone);
+  const weekDone = SCHOOL_WEEK.filter((d) => daysDone.includes(d.id));
   const pw = usePracticeWeek();
 
   const r = useMemo(() => {
@@ -151,6 +154,24 @@ export default function WeeklyReport() {
             </p>
           )}
           <p className="mt-2 text-sm text-stone-600">마을 놀이는 기다리기·차례 지키기·도와주기를 놀이로 겪어 보는 곳이에요. 많이 했는지보다 아이가 고른 이야기를 들어 주세요.</p>
+        </section>
+      )}
+
+      {weekDone.length > 0 && (
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold">🏫 걸어서 보낸 학교 한 주</h2>
+          <p className="mt-1 text-sm text-stone-600">아이가 새싹 초등학교 안을 직접 걸어 다니며 보낸 날이에요. 집에서는 이렇게 이어 보세요.</p>
+          <ul className="mt-2 flex flex-col gap-3">
+            {weekDone.map((d) => (
+              <li key={d.id} className="rounded-xl bg-sky-50 p-3">
+                <strong>
+                  {d.emoji} {d.day} · {d.title}
+                </strong>
+                <span className="block text-sm text-stone-600">{d.heart}</span>
+                <span className="mt-1 block">{d.home}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

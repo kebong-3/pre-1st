@@ -25,6 +25,7 @@ export const OFFLINE_ROUTES: string[] = [
   "/room",
   "/sled",
   "/land",
+  "/week",
   "/parent",
   "/parent/checklist",
   "/parent/profile",

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import GameShell from "@/components/game/GameShell";
 import MyPet from "@/components/game/MyPet";
@@ -12,6 +13,7 @@ import { BigButton, Card, Speakable } from "@/components/ui";
 import { dayflows, minigameById, scenarioById } from "@/lib/content";
 import { eul } from "@/lib/josa";
 import { PLACE_META, resumeIndex, scenesFor } from "@/lib/day";
+import { isWeekId } from "@/lib/school-week";
 import { stageFromXp, XP, type Pet as PetData } from "@/lib/pet";
 import { stopSpeaking } from "@/lib/tts";
 import { useAppStore, useHydrated } from "@/lib/store";
@@ -71,8 +73,17 @@ export default function DayClient() {
         <div className="flex flex-1 flex-col items-center gap-5">
           <Speakable as="h1" text="🗓️ 어떤 하루를 보낼까?" speakText="어떤 하루를 보낼까? 하나를 골라 봐." className="font-display text-3xl text-slate-700" />
           {pet && <MyPet mood="happy" size={130} />}
+          <Link href="/week" onClick={() => stopSpeaking()} className="chunky btn-shine flex min-h-28 w-full items-center gap-3 rounded-[28px] bg-gradient-to-b from-amber-300 to-orange-400 p-4 text-white [--chunky:#d9771c]">
+            <span className="text-6xl" aria-hidden>
+              🏫
+            </span>
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="font-display text-outline text-2xl">걸어 다니는 학교 한 주</span>
+              <span className="font-display w-fit rounded-full bg-white/90 px-3 text-lg text-orange-800">{isWeekId(dayProgress?.dayId) ? "▶ 하던 곳부터" : "월화수목금, 직접 걸어가자!"}</span>
+            </span>
+          </Link>
           <ul className="flex w-full flex-col gap-3">
-            {dayflows.slice(0, 3).map((f) => {
+            {dayflows.slice(0, 2).map((f) => {
               const resume = dayProgress?.dayId === f.id && resumeIndex(f, profile, dayProgress.sceneId) > 0;
               const done = daysDone.includes(f.id);
               return (
