@@ -199,7 +199,7 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
         <>
           {/* 장면 */}
           {/* touch-none: 그림(SVG) 안의 물건은 touch-action이 안 먹는 브라우저가 있어, 장면 전체에서 스크롤로 손가락을 빼앗기지 않게 한다 */}
-          <div className={`relative mx-auto min-h-0 w-full max-w-lg flex-1 touch-none select-none ${helping ? "pointer-events-none" : ""}`}>
+          <div onContextMenu={(e) => e.preventDefault()} className={`relative mx-auto min-h-0 w-full max-w-lg flex-1 touch-none select-none [-webkit-touch-callout:none] ${helping ? "pointer-events-none" : ""}`}>
             <HintDelayScale.Provider value={replay ? 2 : 1}>
               <AssistContext.Provider value={assistValue}>
                 <div className="absolute inset-0">{children}</div>

@@ -168,7 +168,7 @@ function Reader({ book, onClose }: { book: Storybook; onClose: () => void }) {
             swipe.current = null;
             if (!s || s.id !== e.pointerId) return;
             const dx = e.clientX - s.x;
-            if (Math.abs(dx) > 60) turn(dx < 0 ? 1 : -1);
+            if (Math.abs(dx) > 40) turn(dx < 0 ? 1 : -1);
           }}
           onPointerCancel={() => {
             swipe.current = null;

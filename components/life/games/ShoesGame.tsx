@@ -82,7 +82,7 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
   const canOff = (side: Side) => !off[side] && ((s === 1 && !off.L && !off.R) || s === 2);
 
   function takeOff(side: Side, p: SvgDragInfo) {
-    if (Math.hypot(p.dx, p.dy) < 45) return;
+    if (Math.hypot(p.dx, p.dy) < 20) return;
     setOff((o) => ({ ...o, [side]: true }));
     playSfx("pop");
     flow.next();
@@ -105,8 +105,8 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
   }
 
   // 운동화 벗기: 톡 한 번이면 쏙(끌어도 됨)
-  const sneakerL = useDragItem(svg, !canOff("L"), (p) => takeOff("L", p), { dx: 0, dy: 60 });
-  const sneakerR = useDragItem(svg, !canOff("R"), (p) => takeOff("R", p), { dx: 0, dy: 60 });
+  const sneakerL = useDragItem(svg, !canOff("L"), (p) => takeOff("L", p), () => ({ dx: 0, dy: 60 }));
+  const sneakerR = useDragItem(svg, !canOff("R"), (p) => takeOff("R", p), () => ({ dx: 0, dy: 60 }));
   const pair = useDragItem(svg, s !== 3 || inCubby, (p) => {
     const i = cubbyAt(p);
     if (i === cub.mineAt) {
@@ -358,7 +358,7 @@ export default function ShoesGame({ onAgain }: { onAgain: () => void }) {
 type DragItem = ReturnType<typeof useDragItem>;
 
 /** 끌다가 놓으면 onDrop. 받아들이지 않으면 제자리로 '통' 돌아간다 */
-function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, onDrop: (p: SvgDragInfo) => void, tap: "pick" | { dx: number; dy: number } = "pick") {
+function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, onDrop: (p: SvgDragInfo) => void, tap: "pick" | (() => { dx: number; dy: number }) = "pick") {
   const [off, setOff] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const h = useSvgDrag(svg, {
@@ -369,6 +369,10 @@ function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, on
       playSfx("tick");
     },
     onMove: ({ dx, dy }) => setOff({ x: dx, y: dy }),
+    onCancel: () => {
+      setDragging(false);
+      setOff({ x: 0, y: 0 });
+    },
     onEnd: (p) => {
       setDragging(false);
       setOff({ x: 0, y: 0 });

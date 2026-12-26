@@ -33,6 +33,7 @@ import LetterCard from "./LetterCard";
 import NewsSheet from "./NewsSheet";
 import { goNewsBoard } from "./NewsBoard";
 import { goMailbox } from "./Mailbox";
+import DragWalk from "./DragWalk";
 import GateCard from "./GateCard";
 import { useGateUi } from "./gateUi";
 import FoundCard from "./FoundCard";
@@ -151,13 +152,13 @@ export default function VillageScreen() {
     );
   }
 
-  const hint = !walked ? "👆 땅을 톡 누르면 펫이 걸어가!" : !foundAny ? "🍎 열매 달린 나무나 ✨ 반짝이는 걸 톡 눌러 봐!" : (seasonHint ?? "");
+  const hint = !walked ? "👆 화면을 끌거나 땅을 톡! 펫이 걸어가!" : !foundAny ? "🍎 열매 달린 나무나 ✨ 반짝이는 걸 톡 눌러 봐!" : (seasonHint ?? "");
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-sky-200">
-      <div className="absolute inset-0">
+      <DragWalk>
         <VillageCanvas part={part} reduce={reduce} />
-      </div>
+      </DragWalk>
 
       {!touring && (
       <>
@@ -173,11 +174,12 @@ export default function VillageScreen() {
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 px-3">
-        <div className="pointer-events-auto mx-auto max-w-md">
+        {/* 카드·단추만 손가락을 받고, 사이 빈 곳은 마을로 통과시킨다 */}
+        <div className="mx-auto max-w-md [&>*]:pointer-events-auto">
           <TravelPill />
           <AnimatePresence>
             {hint && !b && !gate && !found && !panel && !hiding && (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-2 flex items-center justify-center gap-2">
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none! mb-2 flex items-center justify-center gap-2 [&>button]:pointer-events-auto">
                 <p className="font-display rounded-full bg-white px-4 py-2 text-base leading-snug text-slate-700 shadow-lg">{hint}</p>
                 <SpeakButton text={hint} />
               </motion.div>
@@ -254,7 +256,7 @@ export default function VillageScreen() {
                 </div>
               </motion.div>
             ) : (
-              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="flex items-end justify-between">
+              <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="pointer-events-none! flex items-end justify-between [&>*]:pointer-events-auto">
                 {/* 바로 놀고 싶을 때: 새 나라로 가는 기차(썰매도 여기서), 마을 숨바꼭질 */}
                 <Link href="/land" onClick={() => playSfx("whistle")} className={`${PLAY_NOW} from-rose-400 to-red-500 [--chunky:#b02a37]`}>
                   <span className="text-4xl" aria-hidden>

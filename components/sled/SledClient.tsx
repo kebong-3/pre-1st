@@ -58,7 +58,7 @@ export default function SledClient() {
   const [first, setFirst] = useState(false);
   const [guide, setGuide] = useState(true);
   const run = useRef<SledRun>({ sim: startSim(), running: false, endAt: 0 });
-  const drag = useRef<{ x: number; y: number; moved: number } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; moved: number } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = useCallback((ms: number, fn: () => void) => void timers.current.push(setTimeout(fn, ms)), []);
   const hopK = RIDES.find((r) => r.id === ride)!.hop;
@@ -201,11 +201,12 @@ export default function SledClient() {
           data-testid="sled-pad"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture?.(e.pointerId);
-            drag.current = { x: e.clientX, y: e.clientY, moved: 0 };
+            // 나중에 닿은 손가락이 이어받는다(두 손가락이 번갈아 끌어 썰매가 튀지 않게)
+            drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
           }}
           onPointerMove={(e) => {
             const d = drag.current;
-            if (!d) return;
+            if (!d || d.id !== e.pointerId) return;
             const dx = e.clientX - d.x;
             d.moved += Math.abs(dx);
             d.x = e.clientX;
@@ -213,8 +214,9 @@ export default function SledClient() {
             steer(run.current.sim, (dx / Math.min(520, window.innerWidth)) * 11);
             if (d.moved > 40) setGuide(false);
           }}
-          onPointerUp={() => {
-            if (drag.current && drag.current.moved < 12 && hop(run.current.sim, hopK)) playSfx("jump");
+          onPointerUp={(e) => {
+            if (drag.current?.id !== e.pointerId) return;
+            if (drag.current.moved < 12 && hop(run.current.sim, hopK)) playSfx("jump");
             drag.current = null;
           }}
           onPointerCancel={() => (drag.current = null)}

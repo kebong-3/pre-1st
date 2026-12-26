@@ -12,8 +12,8 @@ const ENOUGH = 0.7;
  */
 export default function TraceCanvas({ glyph, done, onDone }: { glyph: string; done: boolean; onDone: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  /** 지금 긋고 있는 손가락 하나만 따라간다(다른 손가락은 무시) */
-  const drawing = useRef<{ x: number; y: number; id: number } | null>(null);
+  /** 닿은 손가락마다 따로 긋는다(손바닥이 먼저 닿아도 손가락 글씨가 그려진다) */
+  const drawing = useRef(new Map<number, { x: number; y: number }>());
   const [length, setLength] = useState(0);
   const [size, setSize] = useState(280);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -39,16 +39,17 @@ export default function TraceCanvas({ glyph, done, onDone }: { glyph: string; do
   };
 
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (done || drawing.current) return;
+    if (done) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // 일부 브라우저·합성 이벤트에서는 캡처 불가: 그려지는 데는 문제없음
     }
-    drawing.current = { ...pos(e), id: e.pointerId };
+    drawing.current.set(e.pointerId, pos(e));
   };
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current || e.pointerId !== drawing.current.id) return;
+    const from = drawing.current.get(e.pointerId);
+    if (!from) return;
     const ctx = canvasRef.current?.getContext("2d");
     const p = pos(e);
     if (ctx) {
@@ -57,16 +58,16 @@ export default function TraceCanvas({ glyph, done, onDone }: { glyph: string; do
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
-      ctx.moveTo(drawing.current.x, drawing.current.y);
+      ctx.moveTo(from.x, from.y);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
     }
-    const d = Math.hypot(p.x - drawing.current.x, p.y - drawing.current.y);
+    const d = Math.hypot(p.x - from.x, p.y - from.y);
     setLength((l) => l + d);
-    drawing.current = { ...p, id: e.pointerId };
+    drawing.current.set(e.pointerId, p);
   };
   const onUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (drawing.current && e.pointerId === drawing.current.id) drawing.current = null;
+    drawing.current.delete(e.pointerId);
   };
 
   const clear = () => {

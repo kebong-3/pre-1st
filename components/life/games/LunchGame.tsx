@@ -522,6 +522,10 @@ function SvgDraggable({
       playSfx("tick");
     },
     onMove: ({ dx, dy }) => setOff({ x: dx, y: dy }),
+    onCancel: () => {
+      setActive(false);
+      setOff({ x: 0, y: 0 });
+    },
     onEnd: (p) => {
       setActive(false);
       setOff({ x: 0, y: 0 });

@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { SvgHint, TargetGlow, inRect, shuffled, useSvgDrag, type SvgDragInfo } from "../kit";
+import { SvgHint, SwipeArea, TargetGlow, inRect, shuffled, useSvgDrag, useSvgSwipe, type SvgDragInfo } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/tts";
@@ -232,21 +232,22 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
   };
 
   /* 4 지퍼 */
-  const pushZip = (x: number) => {
-    if (s !== 4 || zip >= 1) return;
-    const t = Math.max(zip, Math.min(1, (x - ZIP_X0) / (ZIP_X1 - ZIP_X0)));
-    if (Math.floor(t * 4) > Math.floor(zip * 4)) playSfx("tick");
-    if (t >= 0.92) {
-      setZip(1);
+  const zipTick = useRef(0);
+  const zipSwipe = useSvgSwipe(svg, {
+    dir: "right",
+    length: ZIP_X1 - ZIP_X0,
+    disabled: s !== 4 || zip >= 1,
+    tapAt: [[ZIP_X0 - 50, ZIP_Y - 60, ZIP_X1 - ZIP_X0 + 110, 130]],
+    onProgress: (t) => {
+      const q = Math.floor(t * 4);
+      if (q > zipTick.current) playSfx("tick");
+      zipTick.current = q;
+      setZip(t);
+    },
+    onDone: () => {
       playSfx("whoosh");
       flow.next();
-    } else setZip(t);
-  };
-  const zipDrag = useSvgDrag(svg, {
-    disabled: s !== 4 || zip >= 1,
-    onMove: ({ x }) => pushZip(x),
-    onEnd: ({ x }) => pushZip(x),
-    tap: { dx: ZIP_X1 - ZIP_X0, dy: 0 },
+    },
   });
 
   /* 5 현관 */
@@ -502,9 +503,6 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
         {s === 4 && (
           <>
             <BagArt open={false} zip={zip} has={inBag} round={round} />
-            <g {...zipDrag} role="slider" aria-label="지퍼 닫기" aria-valuenow={Math.round(zip * 100)}>
-              <rect x={ZIP_X0 + zip * (ZIP_X1 - ZIP_X0) - 38} y={ZIP_Y - 36} width={76} height={80} fill="transparent" />
-            </g>
             {zip < 1 && (
               <g transform={`translate(${ZIP_X1 + 22} ${ZIP_Y - 26})`}>
                 <motion.text textAnchor="middle" fontSize={28} animate={{ x: [0, 10, 0] }} transition={{ duration: 1, repeat: Infinity }}>
@@ -550,6 +548,7 @@ export default function BagGame({ onAgain }: { onAgain: () => void }) {
         {s === 3 && <TargetGlow rect={SIDE} pad={6} />}
         {s === 5 && !atDoor && <TargetGlow rect={DOOR} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={progress} delay={s === 0 ? 4 : 5} />}
+        <SwipeArea swipe={zipSwipe} label="지퍼 닫기" />
       </svg>
       {s === 0 && <PetFace className="absolute bottom-1 left-2 z-20" size={84} mood={noteOpen ? "cheer" : "happy"} />}
       {s === 5 && atDoor && <PetFace className="absolute right-3 bottom-1 z-20" size={96} mood="cheer" />}
@@ -589,6 +588,10 @@ function SvgDraggable({
       playSfx("tick");
     },
     onMove: ({ dx, dy }) => setOff({ x: dx, y: dy }),
+    onCancel: () => {
+      setActive(false);
+      setOff({ x: 0, y: 0 });
+    },
     onEnd: (p) => {
       setActive(false);
       setOff({ x: 0, y: 0 });

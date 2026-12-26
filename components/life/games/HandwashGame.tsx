@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { Meter, RubArea, SvgHint, TargetGlow, inRect, useSvgDrag } from "../kit";
+import { Meter, RubArea, SvgHint, SwipeArea, TargetGlow, inRect, useSvgDrag, useSvgSwipe } from "../kit";
 import Pet, { type PetMood } from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import { LIFE_BY_ID } from "@/lib/life";
@@ -50,18 +50,15 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
 
   const rubT = rub.step === s ? rub.t : 0;
 
-  const latchDrag = useSvgDrag(svg, {
+  const latchSwipe = useSvgSwipe(svg, {
+    dir: "right",
+    length: 45,
     disabled: s !== 1 || latch >= 1,
-    tap: { dx: 45, dy: 0 },
-    onMove: ({ dx }) => setLatch(Math.max(0, Math.min(1, dx / 45))),
-    onEnd: ({ dx }) => {
-      if (dx / 45 > 0.65) {
-        setLatch(1);
-        playSfx("tick");
-        flow.next();
-      } else {
-        setLatch(0);
-      }
+    tapAt: [[200, 160, 180, 160]],
+    onProgress: setLatch,
+    onDone: () => {
+      playSfx("tick");
+      flow.next();
     },
   });
 
@@ -70,6 +67,7 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
     tap: "pick",
     onStart: () => playSfx("tick"),
     onMove: ({ dx, dy }) => setTowel({ x: dx, y: dy }),
+    onCancel: () => setTowel({ x: 0, y: 0 }),
     onEnd: (p) => {
       if (inRect(p, HANDS, 50)) {
         setDried(true);
@@ -178,7 +176,7 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
       <svg ref={svg} viewBox="0 0 400 470" className="h-full w-full" preserveAspectRatio="xMidYMid meet" role="img" aria-label="학교 화장실과 세면대">
         <motion.g key={scene} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
           {scene === "hall" && <Hallway open={doorOpen} onDoor={openDoor} />}
-          {scene === "stall" && <Stall step={s} latch={latch} latchDrag={latchDrag} flushed={flushed} onFlush={flush} />}
+          {scene === "stall" && <Stall step={s} latch={latch} flushed={flushed} onFlush={flush} />}
           {scene === "sink" && (
             <Sink
               step={s}
@@ -200,6 +198,7 @@ export default function HandwashGame({ onAgain }: { onAgain: () => void }) {
 
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}-${water}-${rinsed}-${nudge}`} delay={s === 0 ? 6 : 5} />}
         {s === 7 && rinsed && !dried && <TargetGlow rect={HANDS} />}
+        <SwipeArea swipe={latchSwipe} label="걸쇠 밀기" />
       </svg>
 
       {rubbing && (
@@ -299,7 +298,7 @@ function Hallway({ open, onDoor }: { open: boolean; onDoor: () => void }) {
 
 /* ---------------- 1·2. 칸 안: 걸쇠와 물 내리기(안쪽 모습은 그리지 않음) ---------------- */
 
-function Stall({ step, latch, latchDrag, flushed, onFlush }: { step: number; latch: number; latchDrag: DragH; flushed: boolean; onFlush: () => void }) {
+function Stall({ step, latch, flushed, onFlush }: { step: number; latch: number; flushed: boolean; onFlush: () => void }) {
   const locked = latch >= 1;
   return (
     <g>
@@ -322,10 +321,9 @@ function Stall({ step, latch, latchDrag, flushed, onFlush }: { step: number; lat
       <rect x={336} y={218} width={30} height={30} rx={6} fill="#868E96" />
       <rect x={342} y={225} width={18} height={16} rx={4} fill="#495057" />
       <rect x={232} y={214} width={82} height={38} rx={10} fill="#ADB5BD" stroke="#868E96" strokeWidth={3} />
-      <g {...latchDrag} transform={`translate(${latch * 45} 0)`}>
+      <g transform={`translate(${latch * 45} 0)`}>
         <rect x={240} y={225} width={64} height={16} rx={8} fill="#DEE2E6" stroke="#868E96" strokeWidth={3} />
         <circle cx={262} cy={233} r={15} fill="#FFD43B" stroke="#F59F00" strokeWidth={4} />
-        {step === 1 && <rect x={210} y={180} width={110} height={110} fill="transparent" />}
       </g>
       {step === 1 && (
         <g transform="translate(300 290)">

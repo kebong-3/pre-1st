@@ -43,3 +43,14 @@ describe("펫 상호작용", () => {
     expect(st().hearts).toBe(5);
   });
 });
+
+describe("한 방향 밀기", () => {
+  it("조금만 밀어도, 비스듬히 밀어도 되고 반대로 밀면 음수", async () => {
+    const { swipeAmount, SWIPE_END, SWIPE_NOW } = await import("@/lib/pointer");
+    expect(swipeAmount("left", 60, { dx: -30, dy: 25 })).toBeGreaterThan(SWIPE_END);
+    expect(swipeAmount("left", 60, { dx: -200, dy: 0 })).toBeGreaterThan(SWIPE_NOW);
+    expect(swipeAmount("up", 80, { dx: 10, dy: -40 })).toBeGreaterThan(SWIPE_END);
+    expect(swipeAmount("right", 60, { dx: -40, dy: 0 })).toBeLessThan(0);
+    expect(swipeAmount("down", 60, { dx: 0, dy: 60 })).toBe(1);
+  });
+});

@@ -958,8 +958,9 @@ function Player() {
     const dt = Math.min(rawDt, 0.25);
     const step = (player.travel?.speed ?? WALK_SPEED) * dt;
     const k = player.keys;
-    const kx = (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
-    const kz = (k.has("ArrowDown") || k.has("KeyS") ? 1 : 0) - (k.has("ArrowUp") || k.has("KeyW") ? 1 : 0);
+    const [sx, sz] = player.stick ?? [0, 0];
+    const kx = sx + (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
+    const kz = sz + (k.has("ArrowDown") || k.has("KeyS") ? 1 : 0) - (k.has("ArrowUp") || k.has("KeyW") ? 1 : 0);
     const prev = player.pos;
     if (kx || kz) {
       player.path = [];

@@ -346,6 +346,10 @@ function useDragItem(svg: RefObject<SVGSVGElement | null>, disabled: boolean, on
       playSfx("tick");
     },
     onMove: ({ dx, dy }) => setOff({ x: dx, y: dy }),
+    onCancel: () => {
+      setDragging(false);
+      setOff({ x: 0, y: 0 });
+    },
     onEnd: (p) => {
       setDragging(false);
       setOff({ x: 0, y: 0 });

@@ -32,7 +32,7 @@ body {
   .star-pop { animation: none; }
 }
 
-button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* base 층에 둔다: 층 밖에 두면 touch-none 같은 클래스를 덮어써서 끌기가 스크롤로 빼앗긴다 */ @layer base { button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; } }
 
 @media print {
   @page { margin: 14mm; }

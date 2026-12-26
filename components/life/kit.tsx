@@ -8,7 +8,7 @@
  */
 
 import { motion, useReducedMotion } from "motion/react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * 도움 손가락이 나오기까지 기다리는 시간 배율.
@@ -30,199 +30,12 @@ export const useShowTarget = () => {
   const a = useAssist();
   return a.level >= 2 || a.misses >= 2;
 };
+import { SWIPE_END, SWIPE_NOW, swipeAmount, trackPointer, type Point, type SwipeDir } from "@/lib/pointer";
 import { playSfx } from "@/lib/sfx";
-
-/* ---------------- 끌어다 놓기 ---------------- */
-
-type DragProps = {
-  /** 어디에 놓였는지 판단: data-drop 값(없으면 null)을 받아 받아들일지 돌려준다 */
-  onDrop: (target: string | null) => boolean;
-  children: ReactNode;
-  className?: string;
-  style?: CSSProperties;
-  disabled?: boolean;
-  label: string;
-  /** 끄는 중 */
-  onDragStart?: () => void;
-  /** 끄는 중 손가락 위치(화면 좌표) */
-  onMove?: (x: number, y: number) => void;
-};
-
-/** 손가락으로 끌어 data-drop 칸에 놓는 물건. 받아들여지지 않으면 제자리로 돌아간다 */
-export function Draggable({ onDrop, children, className = "", style, disabled, label, onDragStart, onMove }: DragProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; sx: number; sy: number } | null>(null);
-  const [off, setOff] = useState({ x: 0, y: 0 });
-  const [active, setActive] = useState(false);
-
-  const end = (e: React.PointerEvent) => {
-    if (!drag.current || drag.current.id !== e.pointerId) return;
-    drag.current = null;
-    setActive(false);
-    // 끄는 물건 밑에 있는 칸 찾기
-    const el = ref.current;
-    if (el) el.style.pointerEvents = "none";
-    const under = document.elementFromPoint(e.clientX, e.clientY);
-    if (el) el.style.pointerEvents = "";
-    const zone = under?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? null;
-    const ok = onDrop(zone);
-    setOff({ x: 0, y: 0 });
-    if (!ok && zone) playSfx("boing");
-  };
-
-  return (
-    <div
-      ref={ref}
-      role="button"
-      aria-label={label}
-      aria-disabled={disabled}
-      className={`touch-none select-none ${disabled ? "" : "cursor-grab"} ${className}`}
-      style={{
-        ...style,
-        transform: `translate(${off.x}px, ${off.y}px) scale(${active ? 1.12 : 1})`,
-        transition: active ? "none" : "transform .35s cubic-bezier(.3,1.6,.5,1)",
-        zIndex: active ? 60 : style?.zIndex,
-        filter: active ? "drop-shadow(0 12px 14px rgba(0,0,0,.25))" : undefined,
-      }}
-      onPointerDown={(e) => {
-        if (disabled || drag.current) return;
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          /* 캡처가 안 되는 환경도 있다 */
-        }
-        drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY };
-        setActive(true);
-        playSfx("tick");
-        onDragStart?.();
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d || d.id !== e.pointerId) return;
-        setOff({ x: e.clientX - d.sx, y: e.clientY - d.sy });
-        onMove?.(e.clientX, e.clientY);
-      }}
-      onPointerUp={end}
-      onPointerCancel={end}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** 놓는 칸 */
-export function DropZone({ id, children, className = "", style, glow = false }: { id: string; children?: ReactNode; className?: string; style?: CSSProperties; glow?: boolean }) {
-  return (
-    <div data-drop={id} className={`${className} ${glow ? "drop-glow" : ""}`} style={style}>
-      {children}
-    </div>
-  );
-}
-
-/* ---------------- 한 방향으로 쭉 밀기 ---------------- */
-
-/**
- * 손잡이를 정해진 방향으로 밀면 0→1로 차오른다(지퍼·날개 펴기·당기기).
- * 손을 떼도 진행은 남는다(실패 없음). 1이 되면 onDone.
- */
-export function SlideHandle({
-  dir,
-  length,
-  onProgress,
-  onDone,
-  children,
-  label,
-  className = "",
-  style,
-}: {
-  dir: "left" | "right" | "up" | "down";
-  length: number;
-  onProgress?: (t: number) => void;
-  onDone: () => void;
-  children: ReactNode;
-  label: string;
-  className?: string;
-  style?: CSSProperties;
-}) {
-  const st = useRef<{ id: number; sx: number; sy: number; base: number } | null>(null);
-  const [t, setT] = useState(0);
-  const done = useRef(false);
-  /** 톡으로도 조금씩(세 번이면 끝) */
-  const bump = () => {
-    if (done.current) return;
-    const n = Math.min(1, t + 0.34);
-    setT(n);
-    onProgress?.(n);
-    playSfx("tick");
-    if (n >= 1) {
-      done.current = true;
-      onDone();
-    }
-  };
-  const v = (dx: number, dy: number) => (dir === "left" ? -dx : dir === "right" ? dx : dir === "up" ? -dy : dy);
-  const tx = dir === "left" ? -t * length : dir === "right" ? t * length : 0;
-  const ty = dir === "up" ? -t * length : dir === "down" ? t * length : 0;
-  return (
-    <div
-      role="slider"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(t * 100)}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (done.current) return;
-        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(e.key)) {
-          const n = Math.min(1, t + 0.34);
-          setT(n);
-          onProgress?.(n);
-          if (n >= 1) {
-            done.current = true;
-            onDone();
-          }
-        }
-      }}
-      className={`absolute touch-none select-none ${className}`}
-      style={{ ...style, transform: `translate(${tx}px, ${ty}px)` }}
-      onPointerDown={(e) => {
-        if (done.current || st.current) return;
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          /* noop */
-        }
-        st.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, base: t };
-      }}
-      onPointerMove={(e) => {
-        const s = st.current;
-        if (!s || s.id !== e.pointerId || done.current) return;
-        const n = Math.max(0, Math.min(1, s.base + v(e.clientX - s.sx, e.clientY - s.sy) / length));
-        setT(n);
-        onProgress?.(n);
-        if (n >= 0.92) {
-          done.current = true;
-          setT(1);
-          onProgress?.(1);
-          st.current = null;
-          onDone();
-        }
-      }}
-      onPointerUp={(e) => {
-        const s = st.current;
-        if (s?.id !== e.pointerId) return;
-        st.current = null;
-        if (Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < 10) bump();
-      }}
-      onPointerCancel={() => (st.current = null)}
-    >
-      {children}
-    </div>
-  );
-}
 
 /* ---------------- 꾹 누르고 있기 ---------------- */
 
-/** 누르고 있는 동안 차오른다(떼면 멈춤, 줄어들지 않음). 다 차면 onDone */
+/** 누르고 있는 동안 차오른다(떼면 멈춤, 줄어들지 않음). 꾹 누르기 어려우면 톡톡 두드려도 찬다. 다 차면 onDone */
 export function HoldButton({
   seconds = 1.6,
   onDone,
@@ -240,6 +53,7 @@ export function HoldButton({
 }) {
   const [t, setT] = useState(0);
   const holding = useRef(false);
+  const downAt = useRef(0);
   const tRef = useRef(0);
   const raf = useRef<number | null>(null);
   const finished = useRef(false);
@@ -275,10 +89,20 @@ export function HoldButton({
   const start = () => {
     if (finished.current || holding.current) return;
     holding.current = true;
+    downAt.current = performance.now();
     loop();
   };
   const stop = () => {
+    if (!holding.current) return;
     holding.current = false;
+    if (finished.current || performance.now() - downAt.current > 300) return;
+    tRef.current = Math.min(1, tRef.current + 0.1);
+    setT(tRef.current);
+    cb.current.onProgress?.(tRef.current);
+    if (tRef.current >= 0.999) {
+      finished.current = true;
+      cb.current.onDone();
+    }
   };
 
   return (
@@ -326,7 +150,8 @@ export function RubArea({
   className?: string;
   label: string;
 }) {
-  const p = useRef<{ id: number; x: number; y: number; moved: number } | null>(null);
+  /** 두 손으로 같이 문질러도 된다: 닿은 손가락마다 따로 */
+  const fingers = useRef(new Map<number, { x: number; y: number; moved: number }>());
   const total = useRef(0);
   const done = useRef(false);
   const lastSfx = useRef(0);
@@ -347,19 +172,18 @@ export function RubArea({
         }
       }}
       onPointerDown={(e) => {
-        if (p.current) return;
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
           /* noop */
         }
-        p.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+        fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 });
       }}
       onPointerMove={(e) => {
-        const s = p.current;
-        if (!s || s.id !== e.pointerId || done.current) return;
+        const s = fingers.current.get(e.pointerId);
+        if (!s || done.current) return;
         const d = Math.hypot(e.clientX - s.x, e.clientY - s.y);
-        p.current = { ...s, x: e.clientX, y: e.clientY, moved: s.moved + d };
+        fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: s.moved + d });
         total.current += Math.min(d, 60);
         const t = Math.min(1, total.current / need);
         onProgress?.(t);
@@ -374,9 +198,9 @@ export function RubArea({
         }
       }}
       onPointerUp={(e) => {
-        const s = p.current;
-        if (s?.id !== e.pointerId) return;
-        p.current = null;
+        const s = fingers.current.get(e.pointerId);
+        fingers.current.delete(e.pointerId);
+        if (!s) return;
         // 문지르기가 어려우면 톡톡 두드려도 조금씩 찬다(여섯 번이면 끝)
         if (s.moved < 10 && !done.current) {
           total.current += need / 6;
@@ -389,7 +213,7 @@ export function RubArea({
           }
         }
       }}
-      onPointerCancel={() => (p.current = null)}
+      onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
     >
       {children}
     </div>
@@ -490,10 +314,11 @@ const TAP_MOVE = 9;
 
 /**
  * SVG 좌표(viewBox 단위)로 끄는 손잡이. 처음 닿은 손가락 하나만.
+ * 손가락은 창 전체에서 따라간다(trackPointer): 끄는 도중 손잡이가 사라지거나 꺼져도 onEnd가 꼭 불린다.
  * 끌기가 어려운 아이를 위해 톡으로도 된다(tap):
- * - "pick": 물건을 톡 → 들어 올림 → 놓을 곳을 톡 → 그 자리로 옮겨 놓음(물건을 다시 톡 하면 내려놓기)
- * - { dx, dy }: 톡 한 번이면 그만큼 끈 것으로 친다(고개 돌리기·날개 펴기 같은 한 방향 밀기)
- * - 없으면 예전처럼 톡도 onEnd(거의 0만큼 움직임)로 간다
+ * - "pick": 물건을 톡 → 들어 올림 → 놓을 곳을 톡 → 그 자리로 옮겨 놓음(들어 올린 물건을 바로 끌어도 된다)
+ * - 함수: 톡 한 자리를 받아, 그만큼 끈 것으로 칠 값을 돌려준다(null이면 그냥 톡)
+ * onCancel: 전화·화면 전환 등으로 끊겼을 때 조용히 제자리(없으면 onEnd)
  */
 export function useSvgDrag(
   svg: React.RefObject<SVGSVGElement | null>,
@@ -501,97 +326,183 @@ export function useSvgDrag(
     onStart?: (p: SvgDragInfo) => void;
     onMove?: (p: SvgDragInfo) => void;
     onEnd?: (p: SvgDragInfo) => void;
+    onCancel?: () => void;
     disabled?: boolean;
-    tap?: "pick" | { dx: number; dy: number };
+    tap?: "pick" | ((p: { x: number; y: number }) => { dx: number; dy: number } | null);
   },
 ) {
-  const st = useRef<{ id: number; sx: number; sy: number; moved: number } | null>(null);
+  const st = useRef<{ sx: number; sy: number; moved: number; last: SvgDragInfo; stop: () => void } | null>(null);
   const latest = useRef(h);
   useEffect(() => {
     latest.current = h;
   });
   /** 톡으로 들고 있는 동안: 다음 톡을 기다리는 리스너 정리 함수 */
   const held = useRef<(() => void) | null>(null);
-  useEffect(() => () => held.current?.(), []);
+  useEffect(
+    () => () => {
+      held.current?.();
+      st.current?.stop();
+      st.current = null;
+    },
+    [],
+  );
   const toSvg = (cx: number, cy: number) => {
     const m = svg.current?.getScreenCTM();
     if (!m) return { x: cx, y: cy };
     const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   };
-  const info = (e: { clientX: number; clientY: number }): SvgDragInfo => {
-    const p = toSvg(e.clientX, e.clientY);
-    const s = st.current ?? { sx: p.x, sy: p.y };
-    return { dx: p.x - s.sx, dy: p.y - s.sy, x: p.x, y: p.y };
+  const giveUp = (last: SvgDragInfo) => {
+    if (latest.current.onCancel) latest.current.onCancel();
+    else latest.current.onEnd?.(last);
   };
   /** 들고 있다가 다음 톡에 놓는다 */
   const hold = (el: Element, sx: number, sy: number) => {
     held.current?.();
     const onDown = (ev: PointerEvent) => {
+      const t = ev.target as Element;
+      // 들고 있는 물건을 다시 만졌다: 그대로 이어서 끌 수 있게 넘긴다
+      if (el.contains(t)) return;
       cleanup();
+      const back = { dx: 0, dy: 0, x: sx, y: sy };
+      // 다른 물건을 만졌거나 장면 밖을 눌렀다: 조용히 내려놓고, 그 손가락은 원래 일을 하게 둔다
+      if (t.closest?.("[data-drag]") || !svg.current?.contains(t)) {
+        giveUp(back);
+        return;
+      }
       ev.stopPropagation();
       ev.preventDefault();
       const p = toSvg(ev.clientX, ev.clientY);
-      const inSvg = svg.current?.contains(ev.target as Node) ?? false;
-      const onItem = el.contains(ev.target as Node);
-      // 물건을 다시 톡 하거나 장면 밖을 누르면 제자리에 내려놓기
-      const i = onItem || !inSvg ? { dx: 0, dy: 0, x: sx, y: sy } : { dx: p.x - sx, dy: p.y - sy, x: p.x, y: p.y };
+      const i = { dx: p.x - sx, dy: p.y - sy, x: p.x, y: p.y };
       latest.current.onMove?.(i);
       latest.current.onEnd?.(i);
     };
     const cleanup = () => {
+      clearTimeout(timer);
       document.removeEventListener("pointerdown", onDown, true);
       held.current = null;
     };
     // 지금 이 톡이 끝난 다음부터 받는다
-    setTimeout(() => document.addEventListener("pointerdown", onDown, true), 0);
+    const timer = setTimeout(() => document.addEventListener("pointerdown", onDown, true), 0);
     held.current = cleanup;
+  };
+  const begin = (e: React.PointerEvent<SVGElement>) => {
+    if (h.disabled) return;
+    if (st.current) {
+      // 두 번째 손가락은 무시. 다만 새로 닿은 첫 손가락이면 앞의 것은 놓친 신호이므로 새로 시작한다
+      if (!e.isPrimary) return;
+      st.current.stop();
+      st.current = null;
+    }
+    const wasHeld = held.current !== null;
+    held.current?.();
+    const el = e.currentTarget;
+    const p = toSvg(e.clientX, e.clientY);
+    const info = (q: Point): SvgDragInfo => {
+      const v = toSvg(q.clientX, q.clientY);
+      return { dx: v.x - p.x, dy: v.y - p.y, x: v.x, y: v.y };
+    };
+    const first: SvgDragInfo = { dx: 0, dy: 0, x: p.x, y: p.y };
+    const me = {
+      sx: p.x,
+      sy: p.y,
+      moved: 0,
+      last: first,
+      stop: trackPointer(e.pointerId, {
+        move: (q) => {
+          const i = info(q);
+          me.last = i;
+          me.moved = Math.max(me.moved, Math.hypot(i.dx, i.dy));
+          latest.current.onMove?.(i);
+        },
+        up: (q) => {
+          const i = info(q);
+          st.current = null;
+          const c = latest.current;
+          if (Math.max(me.moved, Math.hypot(i.dx, i.dy)) < TAP_MOVE) {
+            if (c.tap === "pick") {
+              // 들고 있던 물건을 또 톡 하면 내려놓기
+              if (wasHeld) giveUp(first);
+              else hold(el, me.sx, me.sy);
+              return;
+            }
+            const g = c.tap?.(p);
+            if (g) {
+              const t = { ...g, x: p.x + g.dx, y: p.y + g.dy };
+              c.onMove?.(t);
+              latest.current.onEnd?.(t);
+              return;
+            }
+          }
+          c.onEnd?.(i);
+        },
+        cancel: () => {
+          st.current = null;
+          giveUp(me.last);
+        },
+      }),
+    };
+    st.current = me;
+    latest.current.onStart?.(first);
   };
   return {
     style: { touchAction: "none" as const, cursor: h.disabled ? "default" : "grab" },
-    onPointerDown: (e: React.PointerEvent<SVGElement>) => {
-      if (h.disabled || st.current) return;
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        /* noop */
-      }
-      const p = toSvg(e.clientX, e.clientY);
-      st.current = { id: e.pointerId, sx: p.x, sy: p.y, moved: 0 };
-      h.onStart?.(info(e));
-    },
-    onPointerMove: (e: React.PointerEvent<SVGElement>) => {
-      if (!st.current || st.current.id !== e.pointerId) return;
-      const i = info(e);
-      st.current.moved = Math.max(st.current.moved, Math.hypot(i.dx, i.dy));
-      h.onMove?.(i);
-    },
-    onPointerUp: (e: React.PointerEvent<SVGElement>) => {
-      const s = st.current;
-      if (!s || s.id !== e.pointerId) return;
-      const i = info(e);
-      st.current = null;
-      const tapped = Math.max(s.moved, Math.hypot(i.dx, i.dy)) < TAP_MOVE;
-      if (tapped && h.tap === "pick") {
-        hold(e.currentTarget, s.sx, s.sy);
-        return;
-      }
-      if (tapped && h.tap && h.tap !== "pick") {
-        const g = h.tap;
-        const t = { dx: g.dx, dy: g.dy, x: s.sx + g.dx, y: s.sy + g.dy };
-        h.onMove?.(t);
-        h.onEnd?.(t);
-        return;
-      }
-      h.onEnd?.(i);
-    },
-    onPointerCancel: (e: React.PointerEvent<SVGElement>) => {
-      if (!st.current || st.current.id !== e.pointerId) return;
-      const i = info(e);
-      st.current = null;
-      h.onEnd?.(i);
-    },
+    "data-drag": h.disabled ? undefined : "",
+    onPointerDown: begin,
   };
+}
+
+/* ---------------- SVG 장면에서 한 방향으로 밀기 ---------------- */
+
+type Box = [number, number, number, number];
+
+/**
+ * 고개 돌리기·손 들기·날개 펴기·지퍼처럼 한쪽으로 미는 동작.
+ * 화면 아무 데서나 밀어도 되고, 충분히 밀면 손을 떼지 않아도 바로 된다. tapAt 자리를 톡 해도 된다.
+ * 돌려준 값을 <SwipeArea>에 넣는다(장면의 맨 위에 그릴 것).
+ */
+export function useSvgSwipe(
+  svg: React.RefObject<SVGSVGElement | null>,
+  h: { dir: SwipeDir; length: number; disabled: boolean; tapAt: Box[]; onProgress: (t: number) => void; onDone: () => void; onWrong?: () => void },
+) {
+  const finished = useRef(false);
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    h.onProgress(1);
+    h.onDone();
+  };
+  const end = (d: { dx: number; dy: number }) => {
+    if (finished.current) return;
+    const v = swipeAmount(h.dir, h.length, d);
+    if (v >= SWIPE_END) finish();
+    else {
+      h.onProgress(0);
+      if (v <= -0.6) h.onWrong?.();
+    }
+  };
+  const drag = useSvgDrag(svg, {
+    disabled: h.disabled,
+    tap: (p) => (h.tapAt.some((r) => inRect(p, r, 0)) ? { dx: h.dir === "left" ? -h.length : h.dir === "right" ? h.length : 0, dy: h.dir === "up" ? -h.length : h.dir === "down" ? h.length : 0 } : null),
+    onStart: () => {
+      finished.current = false;
+    },
+    onMove: (d) => {
+      if (finished.current) return;
+      const v = swipeAmount(h.dir, h.length, d);
+      if (v >= SWIPE_NOW) finish();
+      else h.onProgress(Math.max(0, v));
+    },
+    onEnd: end,
+  });
+  return { ...drag, disabled: h.disabled };
+}
+
+/** 밀기를 받는 투명한 판: 장면 전체(옆 여백까지)를 덮는다 */
+export function SwipeArea({ swipe, label }: { swipe: ReturnType<typeof useSvgSwipe>; label: string }) {
+  const { disabled, ...drag } = swipe;
+  if (disabled) return null;
+  return <rect x={-600} y={-600} width={1600} height={1700} fill="transparent" role="button" aria-label={label} {...drag} />;
 }
 
 /** 목표 자리 반짝(두 번 엉뚱한 곳에 놓았거나 도움 2번째) */
@@ -643,6 +554,7 @@ export function SvgHint({ from, to, delay = 6, resetKey }: { from: [number, numb
   return (
     <motion.g
       pointerEvents="none"
+      data-hint={[fx, fy, tx, ty].join()}
       initial={{ opacity: 0, x: fx, y: fy }}
       animate={
         reduce ? { opacity: 1, x: fx, y: fy } : to ? { opacity: [0, 1, 1, 0], x: [fx, fx, tx, tx], y: [fy, fy, ty, ty] } : { opacity: 1, scale: [1, 0.85, 1] }

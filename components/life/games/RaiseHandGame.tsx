@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { SvgHint, shuffled, useSvgDrag } from "../kit";
+import { SvgHint, SwipeArea, shuffled, useSvgSwipe } from "../kit";
 import Pet, { type PetMood } from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import { CHARACTERS, CLASSMATES } from "@/lib/cast";
@@ -100,19 +100,15 @@ export default function RaiseHandGame({ onAgain }: { onAgain: () => void }) {
     else later(go, maxMs);
   }
 
-  const armDrag = useSvgDrag(svg, {
+  const armSwipe = useSvgSwipe(svg, {
+    dir: "up",
+    length: 80,
     disabled: (s !== 0 && s !== 2) || armV >= 1,
-    tap: { dx: 0, dy: -80 },
-    // 끄는 중에는 0.95까지만: 1이 되면 drag가 비활성화되어 onEnd가 안 불린다
-    onMove: ({ dy }) => setRaise({ step: s, v: Math.max(0, Math.min(0.95, -dy / 80)) }),
-    onEnd: ({ dy }) => {
-      if (-dy / 80 > 0.65) {
-        setRaise({ step: s, v: 1 });
-        playSfx("jump");
-        finishStep(s);
-      } else {
-        setRaise({ step: s, v: 0 });
-      }
+    tapAt: [[OX - 10, OY - 20, 240 * K + 20, 240 * K + 40]],
+    onProgress: (v) => setRaise({ step: s, v }),
+    onDone: () => {
+      playSfx("jump");
+      finishStep(s);
     },
   });
 
@@ -285,8 +281,9 @@ export default function RaiseHandGame({ onAgain }: { onAgain: () => void }) {
           </g>
         )}
 
-        {(s === 0 || s === 2) && armV < 1 && <ArmHandle v={armV} drag={armDrag} />}
+        {(s === 0 || s === 2) && armV < 1 && <ArmHandle v={armV} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}`} delay={5} />}
+        <SwipeArea swipe={armSwipe} label="손 들기" />
       </svg>
 
       {ask && !answered && (
@@ -359,11 +356,11 @@ function Arm({ v, color, dark }: { v: number; color: string; dark: string }) {
   );
 }
 
-function ArmHandle({ v, drag }: { v: number; drag: ReturnType<typeof useSvgDrag> }) {
+function ArmHandle({ v }: { v: number }) {
   const hx = OX + (205 + 9 * v) * K;
   const hy = OY + (182 - 178 * v) * K;
   return (
-    <g {...drag}>
+    <g pointerEvents="none">
       <circle cx={hx + 10} cy={hy} r={46} fill="transparent" />
       <motion.circle cx={hx + 30} cy={hy - 2} r={22} fill="#fff" stroke="#FFD43B" strokeWidth={4} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.2, repeat: Infinity }} pointerEvents="none" />
       <text x={hx + 30} y={hy + 7} textAnchor="middle" fontSize={22} pointerEvents="none">

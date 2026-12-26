@@ -3,7 +3,7 @@
 import { animate, motion, useMotionValue, type MotionValue } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { HoldButton, SvgHint, useSvgDrag } from "../kit";
+import { HoldButton, SvgHint, SwipeArea, useSvgSwipe } from "../kit";
 import Pet, { type PetMood } from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import { CHARACTERS } from "@/lib/cast";
@@ -25,6 +25,8 @@ const OY = FEET_Y - 214 * K;
 const CROSS_DY = 292;
 /** 걷기 시작·끝 위치(발자국 기준) */
 const WALK_FROM = -260;
+/** 펫을 톡 하는 자리 */
+const PET_BOX: [number, number, number, number] = [130, 290, 150, 150];
 const WALK_TO = 130;
 const WALK_SPEED = 55;
 
@@ -101,41 +103,30 @@ export default function CrosswalkGame({ onAgain }: { onAgain: () => void }) {
     }, 4200);
   }
 
-  /* 2·3. 고개 돌리기 */
-  const lookDrag = useSvgDrag(svg, {
+  /* 2·3. 고개 돌리기: 화면 아무 데서나 밀기. 펫이나 차를 톡 해도 된다 */
+  const lookSwipe = useSvgSwipe(svg, {
+    dir: s === 2 ? "left" : "right",
+    length: 60,
     disabled: (s !== 2 && s !== 3) || Math.abs(lookV) >= 1,
-    // 톡 한 번이면 그쪽으로 고개를 돌린다
-    tap: { dx: s === 2 ? -60 : 60, dy: 0 },
-    onMove: ({ dx }) => {
-      const v = s === 2 ? Math.max(-1, Math.min(0, dx / 60)) : Math.max(0, Math.min(1, dx / 60));
-      setLook({ step: s, v });
+    tapAt: [PET_BOX, s === 2 ? [10, 220, 125, 112] : [265, 135, 125, 90]],
+    onProgress: (t) => setLook({ step: s, v: s === 2 ? -t : t }),
+    onDone: () => {
+      playSfx("ding");
+      finishStep(s);
     },
-    onEnd: ({ dx }) => {
-      const v = dx / 60;
-      if ((s === 2 && v <= -0.65) || (s === 3 && v >= 0.65)) {
-        setLook({ step: s, v: s === 2 ? -1 : 1 });
-        playSfx("ding");
-        finishStep(s);
-      } else {
-        setLook({ step: s, v: 0 });
-        if ((s === 2 && v >= 0.65) || (s === 3 && v <= -0.65)) flow.miss(s === 2 ? "먼저 왼쪽을 봐야 해. 왼쪽으로 고개를 돌려 볼까?" : "이번에는 오른쪽을 볼 차례야.");
-      }
-    },
+    onWrong: () => flow.miss(s === 2 ? "먼저 왼쪽을 봐야 해. 왼쪽으로 고개를 돌려 볼까?" : "이번에는 오른쪽을 볼 차례야."),
   });
 
   /* 4. 손 들기 */
-  const armDrag = useSvgDrag(svg, {
+  const armSwipe = useSvgSwipe(svg, {
+    dir: "up",
+    length: 80,
     disabled: s !== 4 || raiseV >= 1,
-    tap: { dx: 0, dy: -80 },
-    onMove: ({ dy }) => setRaise({ step: 4, v: Math.max(0, Math.min(1, -dy / 80)) }),
-    onEnd: ({ dy }) => {
-      if (-dy / 80 > 0.65) {
-        setRaise({ step: 4, v: 1 });
-        playSfx("jump");
-        finishStep(4);
-      } else {
-        setRaise({ step: 4, v: 0 });
-      }
+    tapAt: [PET_BOX],
+    onProgress: (v) => setRaise({ step: 4, v }),
+    onDone: () => {
+      playSfx("jump");
+      finishStep(4);
     },
   });
 
@@ -276,10 +267,9 @@ export default function CrosswalkGame({ onAgain }: { onAgain: () => void }) {
               </g>
             </g>
             {s >= 4 && <Arm v={raiseV} color={pal.base} dark={pal.dark} />}
-            {s === 4 && raiseV < 1 && <ArmHandle v={raiseV} drag={armDrag} />}
+            {s === 4 && raiseV < 1 && <ArmHandle v={raiseV} />}
             {(s === 2 || s === 3) && Math.abs(lookV) < 1 && (
-              <g {...lookDrag}>
-                <circle cx={headX} cy={headY} r={58} fill="transparent" />
+              <g pointerEvents="none">
                 <g transform={`translate(${headX + (s === 2 ? -56 : 56)} ${headY - 34})`} pointerEvents="none">
                   <motion.text x={0} y={0} textAnchor="middle" fontSize={30} animate={{ x: s === 2 ? [0, -12, 0] : [0, 12, 0] }} transition={{ duration: 1, repeat: Infinity }}>
                     {s === 2 ? "⬅️" : "➡️"}
@@ -299,6 +289,8 @@ export default function CrosswalkGame({ onAgain }: { onAgain: () => void }) {
         {arrived && <Bubble x={236} y={118} w={156} lines={["잘 건넜어요!"]} tail={[330, 100]} />}
 
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}`} delay={5} />}
+        <SwipeArea swipe={lookSwipe} label={s === 2 ? "왼쪽 보기" : "오른쪽 보기"} />
+        <SwipeArea swipe={armSwipe} label="손 들기" />
       </svg>
 
       {s === 0 && !stopped && (
@@ -381,12 +373,11 @@ function Arm({ v, color, dark }: { v: number; color: string; dark: string }) {
   );
 }
 
-function ArmHandle({ v, drag }: { v: number; drag: ReturnType<typeof useSvgDrag> }) {
+function ArmHandle({ v }: { v: number }) {
   const hx = OX + (205 + 9 * v) * K;
   const hy = OY + (182 - 178 * v) * K;
   return (
-    <g {...drag}>
-      <circle cx={hx} cy={hy} r={42} fill="transparent" />
+    <g pointerEvents="none">
       <motion.circle cx={hx + 26} cy={hy - 4} r={20} fill="#fff" stroke="#FFD43B" strokeWidth={4} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.2, repeat: Infinity }} pointerEvents="none" />
       <text x={hx + 26} y={hy + 4} textAnchor="middle" fontSize={20} pointerEvents="none">
         ✋

@@ -3,13 +3,16 @@
 import { motion } from "motion/react";
 import { useMemo, useRef, useState } from "react";
 import LifeShell, { useLifeSteps } from "../LifeShell";
-import { HoldButton, Meter, SvgHint, TargetGlow, inRect, useSvgDrag } from "../kit";
+import { HoldButton, Meter, SvgHint, SwipeArea, TargetGlow, inRect, useSvgDrag, useSvgSwipe } from "../kit";
 import { LIFE_BY_ID } from "@/lib/life";
 import { playSfx } from "@/lib/sfx";
 import { PetFace } from "./common";
 
 const game = LIFE_BY_ID.get("milk")!;
 const BASKET: [number, number, number, number] = [250, 330, 130, 90];
+
+/** 날개·입을 톡 하는 자리(우유팩 윗부분) */
+const CARTON_TAP: [number, number, number, number][] = [[90, 120, 220, 160]];
 
 /**
  * 우유팩 열기(학교 200mL 지붕 모양 팩).
@@ -30,51 +33,46 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [inBasket, setInBasket] = useState(false);
 
-  const wingLDrag = useSvgDrag(svg, {
-    disabled: s !== 1,
-    tap: { dx: -70, dy: 0 },
-    onMove: ({ dx }) => setWingL((w) => Math.max(w, Math.min(1, -dx / 70))),
-    onEnd: ({ dx }) => {
-      const t = Math.max(wingL, Math.min(1, -dx / 70));
-      if (t > 0.7) {
-        setWingL(1);
-        playSfx("pop");
-        flow.next();
-      }
+  const wingLSwipe = useSvgSwipe(svg, {
+    dir: "left",
+    length: 70,
+    disabled: s !== 1 || wingL >= 1,
+    tapAt: CARTON_TAP,
+    onProgress: setWingL,
+    onDone: () => {
+      playSfx("pop");
+      flow.next();
     },
   });
-  const wingRDrag = useSvgDrag(svg, {
-    disabled: s !== 2,
-    tap: { dx: 70, dy: 0 },
-    onMove: ({ dx }) => setWingR((w) => Math.max(w, Math.min(1, dx / 70))),
-    onEnd: ({ dx }) => {
-      const t = Math.max(wingR, Math.min(1, dx / 70));
-      if (t > 0.7) {
-        setWingR(1);
-        playSfx("pop");
-        flow.next();
-      }
+  const wingRSwipe = useSvgSwipe(svg, {
+    dir: "right",
+    length: 70,
+    disabled: s !== 2 || wingR >= 1,
+    tapAt: CARTON_TAP,
+    onProgress: setWingR,
+    onDone: () => {
+      playSfx("pop");
+      flow.next();
     },
   });
-  const spoutDrag = useSvgDrag(svg, {
-    disabled: s !== 3,
-    tap: { dx: 0, dy: 60 },
-    onMove: ({ dy }) => setSpout((v) => Math.max(v, Math.min(1, dy / 60))),
-    onEnd: ({ dy }) => {
-      const t = Math.max(spout, Math.min(1, dy / 60));
-      if (t > 0.7) {
-        setSpout(1);
-        playSfx("jump");
-        flow.next();
-      }
+  const spoutSwipe = useSvgSwipe(svg, {
+    dir: "down",
+    length: 60,
+    disabled: s !== 3 || spout >= 1,
+    tapAt: CARTON_TAP,
+    onProgress: setSpout,
+    onDone: () => {
+      playSfx("jump");
+      flow.next();
     },
   });
   const cartonDrag = useSvgDrag(svg, {
     disabled: s !== 6 || inBasket,
     tap: "pick",
     onMove: ({ dx, dy }) => setPos({ x: dx, y: dy }),
+    onCancel: () => setPos({ x: 0, y: 0 }),
     onEnd: (p) => {
-      if (inRect(p, BASKET, 55)) {
+      if (inRect(p, BASKET, 35)) {
         setInBasket(true);
         playSfx("drum");
         flow.next();
@@ -127,7 +125,7 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
     if (s === 2) return { from: [222, 190], to: [290, 190] };
     if (s === 3) return { from: [200, 200], to: [200, 260] };
     if (s === 5) return { from: [200, 300] };
-    if (s === 6) return { from: [200, 300], to: [315, 370] };
+    if (s === 6) return { from: [200, 352], to: [315, 370] };
     return null;
   }, [s, side]);
 
@@ -157,6 +155,8 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
 
         {!inBasket && (
           <g transform={`translate(${pos.x} ${pos.y})`} {...(s === 6 ? cartonDrag : {})}>
+            {/* 납작해진 우유갑은 얇아서, 둘레까지 넉넉히 잡히게 */}
+            {s === 6 && <rect x={95} y={250} width={210} height={150} fill="transparent" />}
             <motion.g
               key={endView ? "end" : "side"}
               initial={{ scaleX: 0.2, opacity: 0 }}
@@ -171,13 +171,16 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
                 if (n >= 3) flow.next();
               }}
             >
-              {endView ? <CartonEnd wingL={wingL} wingR={wingR} spout={spout} wingLDrag={wingLDrag} wingRDrag={wingRDrag} spoutDrag={spoutDrag} step={s} /> : <CartonSide side={side} wrong={wrongTap} onTap={tapSide} />}
+              {endView ? <CartonEnd wingL={wingL} wingR={wingR} spout={spout} step={s} /> : <CartonSide side={side} wrong={wrongTap} onTap={tapSide} />}
             </motion.g>
           </g>
         )}
 
         {s === 6 && !inBasket && <TargetGlow rect={BASKET} />}
         {hint && <SvgHint from={hint.from} to={hint.to} resetKey={`${s}-${wrongTap}`} delay={s === 0 ? 7 : 5} />}
+        <SwipeArea swipe={wingLSwipe} label="왼쪽 날개 펴기" />
+        <SwipeArea swipe={wingRSwipe} label="오른쪽 날개 펴기" />
+        <SwipeArea swipe={spoutSwipe} label="입 꺼내기" />
       </svg>
 
       {/* 마시기 */}
@@ -207,8 +210,6 @@ export default function MilkGame({ onAgain }: { onAgain: () => void }) {
     </LifeShell>
   );
 }
-
-type DragH = ReturnType<typeof useSvgDrag>;
 
 /** 옆에서 본 우유팩: 지붕 양 끝 중 '여는 곳' 쪽을 톡 */
 function CartonSide({ side, wrong, onTap }: { side: number; wrong: number; onTap: (s: number) => void }) {
@@ -243,7 +244,7 @@ function CartonSide({ side, wrong, onTap }: { side: number; wrong: number; onTap
 }
 
 /** 여는 쪽에서 본 우유팩: 날개 두 개, 가운데 세모(입) */
-function CartonEnd({ wingL, wingR, spout, wingLDrag, wingRDrag, spoutDrag, step }: { wingL: number; wingR: number; spout: number; wingLDrag: DragH; wingRDrag: DragH; spoutDrag: DragH; step: number }) {
+function CartonEnd({ wingL, wingR, spout, step }: { wingL: number; wingR: number; spout: number; step: number }) {
   return (
     <g>
       <rect x={135} y={220} width={130} height={160} rx={6} fill="#fff" stroke="#CED4DA" strokeWidth={3} />
@@ -256,12 +257,11 @@ function CartonEnd({ wingL, wingR, spout, wingLDrag, wingRDrag, spoutDrag, step 
       <rect x={193} y={128} width={14} height={26} fill="#E9ECEF" stroke="#CED4DA" strokeWidth={3} />
       {/* 가운데 세모(접혀 들어간 면): 밀면 앞으로 나와 입이 된다 */}
       {spout < 1 ? (
-        <g {...spoutDrag} transform={`translate(0 ${spout * 18})`}>
+        <g transform={`translate(0 ${spout * 18})`}>
           <polygon points="152,220 248,220 200,165" fill="#FFF3BF" stroke="#FAB005" strokeWidth={3} />
           <text x={200} y={210} textAnchor="middle" fontSize={14} fill="#E8590C" fontFamily="var(--font-display)">
             여는 곳
           </text>
-          {step === 3 && <rect x={140} y={150} width={120} height={110} fill="transparent" />}
         </g>
       ) : (
         <motion.g initial={{ scale: 0.4 }} animate={{ scale: 1 }} style={{ originX: "200px", originY: "220px" }}>
@@ -270,16 +270,14 @@ function CartonEnd({ wingL, wingR, spout, wingLDrag, wingRDrag, spoutDrag, step 
         </motion.g>
       )}
       {/* 왼쪽 날개 */}
-      <g transform={`rotate(${-wingL * 55} 135 220)`} {...wingLDrag}>
+      <g transform={`rotate(${-wingL * 55} 135 220)`}>
         <polygon points="135,220 200,220 200,150" fill="#D0EBFF" stroke="#4DABF7" strokeWidth={3} />
         <line x1={150} y1={214} x2={196} y2={165} stroke="#74C0FC" strokeWidth={2} strokeDasharray="5 4" />
-        {step === 1 && <rect x={110} y={140} width={95} height={95} fill="transparent" />}
       </g>
       {/* 오른쪽 날개 */}
-      <g transform={`rotate(${wingR * 55} 265 220)`} {...wingRDrag}>
+      <g transform={`rotate(${wingR * 55} 265 220)`}>
         <polygon points="265,220 200,220 200,150" fill="#D0EBFF" stroke="#4DABF7" strokeWidth={3} />
         <line x1={250} y1={214} x2={204} y2={165} stroke="#74C0FC" strokeWidth={2} strokeDasharray="5 4" />
-        {step === 2 && <rect x={195} y={140} width={95} height={95} fill="transparent" />}
       </g>
       {/* 화살표 안내 */}
       {step === 1 && <Arrow x={95} y={200} dir={-1} />}

@@ -231,7 +231,7 @@ export default function StageClient({ st, land }: { st: Stage; land: boolean }) 
   };
 
   const down = (e: React.PointerEvent) => {
-    if (drag.current || talk || reward) return;
+    if ((drag.current && !e.isPrimary) || talk || reward) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {

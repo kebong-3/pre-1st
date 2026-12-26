@@ -15,6 +15,8 @@ export const player = {
   /** 땅을 톡 한 곳 표시 */
   marker: null as null | { pos: Vec2; at: number },
   keys: new Set<string>(),
+  /** 화면을 끌어 걷는 방향(-1~1), 안 끌면 null */
+  stick: null as null | Vec2,
   /** 그네·미끄럼틀·트램펄린 타는 중(끝나면 exit 자리로) */
   act: null as Act | null,
   /** 제자리 폴짝(낙엽 더미 등) 시작 시각 */

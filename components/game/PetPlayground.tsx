@@ -61,7 +61,7 @@ export default function PetPlayground() {
   const fxId = useRef(0);
   const count = useRef<Record<string, number>>({});
   const tickle = useRef({ n: 0, at: 0 });
-  const press = useRef<{ id: number; x: number; lastX: number; moved: number; hold: ReturnType<typeof setTimeout>; done: boolean } | null>(null);
+  const press = useRef<{ id: number; x: number; lastX: number; lastY: number; moved: number; hold: ReturnType<typeof setTimeout>; done: boolean } | null>(null);
 
   const later = (ms: number, fn: () => void) => {
     timers.current.push(setTimeout(fn, ms));
@@ -205,7 +205,10 @@ export default function PetPlayground() {
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (press.current) return; // 두 번째 손가락은 무시
+    if (press.current) {
+      if (!e.isPrimary) return; // 두 번째 손가락은 무시
+      clearTimeout(press.current.hold);
+    }
     const id = e.pointerId;
     const hold = setTimeout(() => {
       const p = press.current;
@@ -216,13 +219,14 @@ export default function PetPlayground() {
       spawn("heart", "💞", 4);
       playSfx("sparkle");
     }, HOLD_MS);
-    press.current = { id, x: e.clientX, lastX: e.clientX, moved: 0, hold, done: false };
+    press.current = { id, x: e.clientX, lastX: e.clientX, lastY: e.clientY, moved: 0, hold, done: false };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const p = press.current;
     if (!p || p.id !== e.pointerId || p.done) return;
-    p.moved += Math.abs(e.clientX - p.lastX);
+    p.moved += Math.hypot(e.clientX - p.lastX, e.clientY - p.lastY);
     p.lastX = e.clientX;
+    p.lastY = e.clientY;
     if (p.moved > 14) clearTimeout(p.hold);
     if (p.moved > RUB_PX && stage > 0 && moodRef.current !== "sleeping") {
       p.done = true;
@@ -300,8 +304,8 @@ export default function PetPlayground() {
               if (e.detail === 0) tap(0.3); // 키보드
             }}
             onContextMenu={(e) => e.preventDefault()}
-            className="relative block touch-pan-y rounded-full select-none [-webkit-touch-callout:none]"
-            aria-label={`${pet.name}${hasBatchim(pet.name) ? "이랑" : "랑"} 놀기: 머리를 톡, 배를 톡톡, 길게 누르면 꼭 안기, 옆으로 문지르면 쓰다듬기`}
+            className="relative block touch-none rounded-full select-none [-webkit-touch-callout:none]"
+            aria-label={`${pet.name}${hasBatchim(pet.name) ? "이랑" : "랑"} 놀기: 머리를 톡, 배를 톡톡, 길게 누르면 꼭 안기, 문지르면 쓰다듬기`}
           >
             <Pet color={pet.color} species={pet.species} stage={stage} mood={mood} size={250} look={look} gaze={gaze} backdrop={stage > 0} />
           </button>
