@@ -23,49 +23,10 @@ ink.onBeforeCompile = (s) => {
 };
 ink.customProgramCacheKey = () => "outline-ink-v1";
 
+/** 외곽선 재질: bake.tsx가 구운 외곽선 그물에 입힌다 */
+export const INK_LINE = ink;
+
 /** 느린 기기(품질 2)에서는 외곽선을 끈다 */
 export function setOutlineLevel(level: number) {
   ink.visible = level < 2;
-}
-
-const noRaycast = () => {};
-/** 눈·코처럼 아주 작은 조각은 외곽선을 붙이지 않는다(얼굴이 뭉개지지 않게) */
-const MIN_RADIUS = 0.09;
-
-/** root 아래 메시마다 외곽선 껍데기를 한 번씩 붙인다. 이미 붙었거나 맞지 않는 메시는 건너뛴다 */
-export function attachOutlines(root: THREE.Object3D) {
-  root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh) || o.userData.isOutline) return;
-    const shell = o.userData.outline as THREE.Mesh | null | undefined;
-    if (shell) {
-      if (shell.geometry !== o.geometry) shell.geometry = o.geometry;
-      return;
-    }
-    if (shell === null) return;
-    const mat = o.material as THREE.Material | THREE.Material[];
-    const geo = o.geometry as THREE.BufferGeometry;
-    if (
-      Array.isArray(mat) ||
-      mat.transparent ||
-      mat.side === THREE.DoubleSide ||
-      !geo.attributes.normal
-    ) {
-      o.userData.outline = null;
-      return;
-    }
-    if (!geo.boundingSphere) geo.computeBoundingSphere();
-    const s = o.scale;
-    if (
-      (geo.boundingSphere?.radius ?? 0) * Math.max(s.x, s.y, s.z) <
-      MIN_RADIUS
-    ) {
-      o.userData.outline = null;
-      return;
-    }
-    const m = new THREE.Mesh(geo, ink);
-    m.userData.isOutline = true;
-    m.raycast = noRaycast;
-    o.add(m);
-    o.userData.outline = m;
-  });
 }

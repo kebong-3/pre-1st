@@ -844,6 +844,8 @@ export default function StageScene({ st, simRef, apiRef, onEvents, reduce, rest 
       onCreated={(s) => {
         s.gl.toneMapping = THREE.NeutralToneMapping;
         s.gl.toneMappingExposure = 1.02;
+        s.gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __r3f: typeof s }).__r3f = s;
       }}
     >
       <color attach="background" args={[sky.bg]} />

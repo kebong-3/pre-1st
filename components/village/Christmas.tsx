@@ -18,6 +18,7 @@ import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { SEASON } from "./seasonNow";
 import { Glow } from "./glow";
+import Still from "./Still";
 import { Toon } from "./toon";
 
 /** 오늘 몇 번 눌렀는지·마지막으로 반짝인 때(React 상태 아님: 매 프레임 읽는다) */
@@ -88,6 +89,7 @@ function starShape() {
   return s;
 }
 
+const spot = new THREE.Matrix4();
 export default function Christmas({ night, reduce }: { night: boolean; reduce: boolean }) {
   const phase = useMemo(() => xmasPhase(localDateKey()), []);
   const dressed = phase !== "none";
@@ -96,7 +98,7 @@ export default function Christmas({ night, reduce }: { night: boolean; reduce: b
   const star = useMemo(() => new THREE.ExtrudeGeometry(starShape(), { depth: 0.08, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 1 }), []);
   const bulbs = useMemo(() => Array.from({ length: 18 }, (_, i) => ({ p: spiral((i + 0.5) / 18, 0.12), c: BULB[i % BULB.length] })), []);
   const balls = useMemo(() => Array.from({ length: 9 }, (_, i) => ({ p: spiral((i + 0.2) / 9.4, 0.02).add(new THREE.Vector3(0, -0.16, 0)), c: ["#E8505B", "#FFC93C", "#4DABF7"][i % 3] })), []);
-  const lights = useRef<THREE.Group>(null);
+  const lights = useRef<THREE.InstancedMesh>(null);
   const starRef = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
 
@@ -105,11 +107,15 @@ export default function Christmas({ night, reduce }: { night: boolean; reduce: b
     const k = tree.at > 0 ? (performance.now() - tree.at) / 1200 : 1;
     const burst = k < 1 ? 1 - k : 0;
     if (lights.current && dressed) {
-      lights.current.children.forEach((c, i) => {
+      const L = lights.current;
+      bulbs.forEach((b, i) => {
         // 천천히 차례로 깜빡(움직임 줄이기면 그대로 켜 둠), 누르면 한꺼번에 반짝
         const on = reduce ? 1 : 0.7 + 0.3 * Math.sin(t * 2.4 + i * 1.7);
-        c.scale.setScalar(on + burst * 0.8);
+        L.setMatrixAt(i, spot.makeScale(on + burst * 0.8, on + burst * 0.8, on + burst * 0.8).setPosition(b.p));
+        if (!L.instanceColor || !L.userData.painted) L.setColorAt(i, new THREE.Color(b.c));
       });
+      L.userData.painted = true;
+      L.instanceMatrix.needsUpdate = true;
     }
     if (starRef.current) {
       starRef.current.rotation.y = reduce ? 0 : t * 0.6;
@@ -142,6 +148,7 @@ export default function Christmas({ night, reduce }: { night: boolean; reduce: b
         <Toon color="#7A4F2E" />
       </mesh>
       <group ref={body}>
+        <Still>
         {TIERS.map((s) => (
           <group key={s.y}>
             <mesh castShadow position={[0, s.y, 0]}>
@@ -168,15 +175,14 @@ export default function Christmas({ night, reduce }: { night: boolean; reduce: b
                 <Toon color={b.c} />
               </mesh>
             ))}
-            <group ref={lights}>
-              {bulbs.map((b, i) => (
-                <mesh key={i} position={b.p}>
-                  <sphereGeometry args={[0.075, 8, 6]} />
-                  <meshBasicMaterial color={b.c} toneMapped={false} />
-                </mesh>
-              ))}
-            </group>
           </>
+        )}
+        </Still>
+        {dressed && (
+          <instancedMesh ref={lights} args={[undefined, undefined, bulbs.length]} frustumCulled={false}>
+            <sphereGeometry args={[0.095, 8, 6]} />
+            <meshBasicMaterial toneMapped={false} />
+          </instancedMesh>
         )}
       </group>
       {dressed && (

@@ -1,15 +1,17 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useContext, useRef } from "react";
 import * as THREE from "three";
 import type { PetLook } from "@/lib/decor";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 import type { Species } from "@/lib/species";
-import { attachOutlines } from "./outline";
+import { bake, bakedMaterial, type Baked } from "./bake";
+import { INK_LINE } from "./outline";
 import { SelfGlow, Toon } from "./toon";
 
 const INK = "#3B2F5C";
+const noRaycast = () => {};
 const GOLD = "#FFC93C";
 const BAG: Record<string, string> = { dots: "#4DABF7", stripes: "#FF922B", stars: "#845EF7", hearts: "#F06595", rainbow: "#FF6B6B" };
 
@@ -26,21 +28,52 @@ export type Pet3DProps = {
   joy?: () => number;
 };
 
+type Pieces = { body: Baked | null; eyes: Baked | null; tail: Baked | null; foot: Baked | null };
+const pieceCache = new Map<string, Pieces>();
+
+/** 따로 움직이는 네 부분(몸·눈·꼬리·발)을 저마다 한 덩어리로 굽는다. 같은 모습이면 다 같이 쓴다 */
+function petPieces(species: Species, color: PetColor, stage: Stage, look?: PetLook): Pieces {
+  const key = JSON.stringify([species, color, stage, look ?? null]);
+  let got = pieceCache.get(key);
+  if (!got) {
+    const p = PALETTES[color];
+    got =
+      stage === 0
+        ? { body: bake(eggShape(p), p.light), eyes: null, tail: null, foot: null }
+        : {
+            body: bake(bodyShape(species, stage, look, p), p.base),
+            eyes: bake(eyeShape()),
+            tail: bake(<Tail species={species} stage={stage} p={p} />),
+            foot: bake(footShape(species, p)),
+          };
+    pieceCache.set(key, got);
+  }
+  return got;
+}
+
+/** 구운 조각 하나 + 외곽선. 그림자는 몸만 */
+function Piece({ of, shadow = false }: { of: Baked | null; shadow?: boolean }) {
+  const glow = useContext(SelfGlow);
+  if (!of) return null;
+  return (
+    <>
+      <mesh geometry={of.solid} material={bakedMaterial(glow)} castShadow={shadow} />
+      {of.line && <mesh geometry={of.line} material={INK_LINE} raycast={noRaycast} />}
+    </>
+  );
+}
+
 /** 3D 펫: 2D 펫과 같은 동물·색·꾸미기를 둥근 기본 도형으로 조립 */
 function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pet3DProps) {
-  const p = PALETTES[color];
-  const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  const footL = useRef<THREE.Mesh>(null);
-  const footR = useRef<THREE.Mesh>(null);
+  const footL = useRef<THREE.Group>(null);
+  const footR = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
-  const frames = useRef(0);
+  const pieces = petPieces(species, color, stage, look);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + phase;
-    // 꾸미기가 바뀌어 새 조각이 생겨도 외곽선이 따라붙게 가끔 다시 살핀다
-    if (root.current && frames.current++ % 30 === 0) attachOutlines(root.current);
     const moving = isMoving?.() ?? false;
     const j = joy?.() ?? 0;
     if (body.current) {
@@ -63,12 +96,31 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
     if (tail.current) tail.current.rotation.y = Math.sin(t * (species === "puppy" ? 14 : 3)) * (species === "puppy" ? 0.5 : 0.25);
   });
 
-  const scale = stage <= 1 ? 0.8 : stage === 2 ? 0.9 : 1;
+  const scale = stage === 1 ? 0.8 : stage === 2 ? 0.9 : 1;
+  return (
+    <group scale={scale}>
+      <group ref={body}>
+        <Piece of={pieces.body} shadow />
+        <group ref={eyes} position={[0, 0.74, 0.47]}>
+          <Piece of={pieces.eyes} />
+        </group>
+        <group ref={tail} position={[0, 0.42, -0.48]}>
+          <Piece of={pieces.tail} />
+        </group>
+      </group>
+      <group ref={footL} position={[-0.22, 0.08, 0.12]}>
+        <Piece of={pieces.foot} />
+      </group>
+      <group ref={footR} position={[0.22, 0.08, 0.12]}>
+        <Piece of={pieces.foot} />
+      </group>
+    </group>
+  );
+}
 
-  if (stage === 0) {
-    return (
-      <group ref={root}>
-        <group ref={body}>
+function eggShape(p: Pal) {
+  return (
+    <>
           <mesh castShadow position={[0, 0.62, 0]} scale={[0.8, 1, 0.8]}>
             <sphereGeometry args={[0.6, 32, 24]} />
             <Toon color={p.light} />
@@ -83,32 +135,13 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
               <Toon color={p.eggSpot} />
             </mesh>
           ))}
-        </group>
-      </group>
-    );
-  }
+    </>
+  );
+}
 
-  const hasHat = Boolean(look?.hat) || stage >= 3;
-  const hat = look?.hat ?? { shape: "cap" as const, top: "#FFD43B", rim: "#FFB000" };
-  const covers = hasHat && ["cap", "beanie", "straw", "crown", "detective", "chef", "nurse", "nightcap", undefined].includes(hat.shape);
-  const hasBag = Boolean(look?.bag) || stage >= 3;
-  const headTop = 1.14;
-
+function eyeShape() {
   return (
-    <group ref={root} scale={scale}>
-      <group ref={body}>
-        {/* 몸 */}
-        <mesh castShadow position={[0, 0.62, 0]} scale={[1, 0.95, 0.92]}>
-          <sphereGeometry args={[0.55, 32, 24]} />
-          <Toon color={p.base} />
-        </mesh>
-        <mesh position={[0, 0.5, 0.3]} scale={[1, 1, 0.55]}>
-          <sphereGeometry args={[0.36, 24, 16]} />
-          <Toon color={p.belly} />
-        </mesh>
-
-        {/* 얼굴 */}
-        <group ref={eyes} position={[0, 0.74, 0.47]}>
+    <>
           {[-0.19, 0.19].map((x) => (
             <group key={x} position={[x, 0, 0]}>
               <mesh>
@@ -121,7 +154,39 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
               </mesh>
             </group>
           ))}
-        </group>
+    </>
+  );
+}
+
+function footShape(species: Species, p: Pal) {
+  return (
+    <mesh scale={[1, 0.55, 1.25]}>
+      <sphereGeometry args={[0.15, 12, 10]} />
+      <Toon color={species === "chick" || species === "penguin" ? "#FFA94D" : p.dark} />
+    </mesh>
+  );
+}
+
+function bodyShape(species: Species, stage: Stage, look: PetLook | undefined, p: Pal) {
+  const hasHat = Boolean(look?.hat) || stage >= 3;
+  const hat = look?.hat ?? { shape: "cap" as const, top: "#FFD43B", rim: "#FFB000" };
+  const covers = hasHat && ["cap", "beanie", "straw", "crown", "detective", "chef", "nurse", "nightcap", undefined].includes(hat.shape);
+  const hasBag = Boolean(look?.bag) || stage >= 3;
+  const headTop = 1.14;
+
+  return (
+    <>
+        {/* 몸 */}
+        <mesh castShadow position={[0, 0.62, 0]} scale={[1, 0.95, 0.92]}>
+          <sphereGeometry args={[0.55, 32, 24]} />
+          <Toon color={p.base} />
+        </mesh>
+        <mesh position={[0, 0.5, 0.3]} scale={[1, 1, 0.55]}>
+          <sphereGeometry args={[0.36, 24, 16]} />
+          <Toon color={p.belly} />
+        </mesh>
+
+        {/* 얼굴 */}
         {[-0.33, 0.33].map((x) => (
           <mesh key={x} position={[x, 0.6, 0.39]} scale={[1, 0.6, 0.35]}>
             <sphereGeometry args={[0.09, 12, 8]} />
@@ -199,10 +264,6 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
           ),
         )}
 
-        {/* 꼬리 */}
-        <group ref={tail} position={[0, 0.42, -0.48]}>
-          <Tail species={species} stage={stage} p={p} />
-        </group>
 
         {/* 등 뿔(공룡) */}
         {species === "dino" &&
@@ -311,19 +372,7 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
             ))}
           </group>
         )}
-      </group>
-
-      {/* 발 */}
-      {[
-        [-0.22, footL],
-        [0.22, footR],
-      ].map(([x, ref]) => (
-        <mesh key={String(x)} ref={ref as React.RefObject<THREE.Mesh>} castShadow position={[x as number, 0.08, 0.12]} scale={[1, 0.55, 1.25]}>
-          <sphereGeometry args={[0.15, 12, 10]} />
-          <Toon color={species === "chick" || species === "penguin" ? "#FFA94D" : p.dark} />
-        </mesh>
-      ))}
-    </group>
+    </>
   );
 }
 
@@ -593,7 +642,7 @@ function Ears({ species, stage, p, covered }: { species: Species; stage: Stage; 
 
 function Tail({ species, stage, p }: { species: Species; stage: Stage; p: Pal }) {
   const big = stage >= 2;
-  const curve = useMemo(() => new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.15, -0.3), new THREE.Vector3(0, 0.5, -0.4), new THREE.Vector3(0, big ? 0.8 : 0.6, -0.3)]), [big]);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.15, -0.3), new THREE.Vector3(0, 0.5, -0.4), new THREE.Vector3(0, big ? 0.8 : 0.6, -0.3)]);
   switch (species) {
     case "cat":
       return (

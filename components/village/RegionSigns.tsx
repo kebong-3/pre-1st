@@ -2,6 +2,7 @@
 /** 지역 입구 나무 팻말: "📚 책 읽는 숲길" — 넓은 마을에서 어디로 가는지 알 수 있게 */
 import { useMemo } from "react";
 import { REGION_SIGNS } from "@/lib/regions";
+import Still from "./Still";
 import { labelTexture, Toon } from "./toon";
 
 function RegionSign({ label, pos, face }: { label: string; pos: [number, number]; face: number }) {
@@ -31,10 +32,10 @@ function RegionSign({ label, pos, face }: { label: string; pos: [number, number]
 
 export default function RegionSigns() {
   return (
-    <>
+    <Still>
       {REGION_SIGNS.map((s) => (
         <RegionSign key={s.id} label={s.label} pos={s.pos} face={s.face} />
       ))}
-    </>
+    </Still>
   );
 }

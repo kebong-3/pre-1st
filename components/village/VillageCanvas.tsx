@@ -20,6 +20,8 @@ export default function VillageCanvas({ part, reduce }: { part: DayPart; reduce:
         // ACES는 하늘·눈을 회색빛으로 바래게 해서, 색을 살리는 Neutral 톤매핑을 쓴다
         st.gl.toneMapping = THREE.NeutralToneMapping;
         st.gl.toneMappingExposure = 0.92;
+        // 배포판에서는 셰이더 검사를 건너뛴다(처음 들어올 때 멈칫하는 시간을 줄임)
+        st.gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
         if (process.env.NODE_ENV !== "production") (window as unknown as { __r3f: typeof st }).__r3f = st;
       }}
     >

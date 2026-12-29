@@ -31,12 +31,15 @@ import { ACT_TAPS, goThen, HitArea, tapper } from "./Playthings";
 import { player } from "./playerState";
 import { beginPlay, praisePlay, rides } from "./playUi";
 import { onGroundTap } from "./Scenery";
+import Still from "./Still";
 import { labelTexture, Toon } from "./toon";
 
 export default function PlayPark({ night, reduce }: { night: boolean; reduce: boolean }) {
   return (
     <>
-      <Field />
+      <Still>
+        <Field />
+      </Still>
       <Seesaw />
       <Spinner />
       <MusicNotes reduce={reduce} />

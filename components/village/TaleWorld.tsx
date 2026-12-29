@@ -21,6 +21,7 @@ import { player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import { walkToNpc } from "./StoryWorld";
 import { talePosNow, useTaleOpen, useTalePos } from "./taleState";
+import Still from "./Still";
 import { labelTexture, Toon } from "./toon";
 
 /** 오두막 문이 섬 가운데(광장)를 보도록 */
@@ -491,6 +492,7 @@ function Cottage({ night, reduce, open, pounding, pouches, letter }: { night: bo
         <boxGeometry args={[3.4, 3, 3]} />
         <meshBasicMaterial />
       </mesh>
+      <Still key={`${night}${open}${pounding}${pouches}${letter}`}>
       {/* 돌 받침 */}
       <mesh receiveShadow position={[0, 0.12, 0]}>
         <boxGeometry args={[3, 0.24, 2.6]} />
@@ -529,7 +531,7 @@ function Cottage({ night, reduce, open, pounding, pouches, letter }: { night: bo
         <boxGeometry args={[0.42, 0.1, 0.42]} />
         <Toon color={SNOW} />
       </mesh>
-      <group ref={smoke} position={[0.75, 3.35, -0.45]}>
+      <group ref={smoke} userData={{ live: true }} position={[0.75, 3.35, -0.45]}>
         {[0, 1, 2, 3].map((i) => (
           <mesh key={i}>
             <sphereGeometry args={[1, 10, 8]} />
@@ -567,7 +569,7 @@ function Cottage({ night, reduce, open, pounding, pouches, letter }: { night: bo
           <cylinderGeometry args={[0.2, 0.2, 0.02, 12]} />
           <Toon color={SNOW} />
         </mesh>
-        <group ref={pestle} position={[0.05, 0.82, 0]} rotation={[0, 0, -0.35]}>
+        <group ref={pestle} userData={{ live: true }} position={[0.05, 0.82, 0]} rotation={[0, 0, -0.35]}>
           <mesh>
             <capsuleGeometry args={[0.06, 0.6, 4, 8]} />
             <Toon color="#D9A877" />
@@ -630,6 +632,7 @@ function Cottage({ night, reduce, open, pounding, pouches, letter }: { night: bo
           <LightPool position={[-0.4, 0.03, 2.1]} color="#FFC078" size={3} />
         </>
       )}
+      </Still>
     </group>
   );
 }

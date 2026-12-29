@@ -21,6 +21,7 @@ import { player } from "./playerState";
 import { onGroundTap } from "./Scenery";
 import { useStoryUi } from "./storyUi";
 import { useTalePos } from "./taleState";
+import Still from "./Still";
 import { labelTexture, Toon } from "./toon";
 
 const RAINBOW = ["#FF6B6B", "#FFA94D", "#FFE066", "#8CE99A", "#74C0FC", "#5C7CFA", "#B197FC"];
@@ -53,12 +54,16 @@ export default function DreamIsle({ night, reduce }: { night: boolean; reduce: b
   return (
     <group>
       <IsleGround />
-      <BlossomTrees />
-      <Flowers />
-      {open ? <RainbowBridge /> : <BridgeWork />}
-      <Gate open={open} />
-      <TreeHouse night={night} open={open} />
-      <RainbowSlide />
+      <Still key={String(open)}>
+        <BlossomTrees />
+        <Flowers />
+        {open ? <RainbowBridge /> : <BridgeWork />}
+        <Gate open={open} />
+      </Still>
+      <Still key={`h${night}${open}`}>
+        <TreeHouse night={night} open={open} />
+        <RainbowSlide />
+      </Still>
       <BigSwing open={open} />
       <Sandbox open={open} />
       {open && <Bunting reduce={reduce} />}

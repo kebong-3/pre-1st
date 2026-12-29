@@ -42,6 +42,7 @@ export default function SledScene(props: Props) {
       onCreated={(st) => {
         st.gl.toneMapping = THREE.NeutralToneMapping;
         st.gl.toneMappingExposure = 1.05;
+        st.gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
       }}
     >
       <fog attach="fog" args={[sky.fog, 34, 120]} />

@@ -49,6 +49,7 @@ import { useNatureUi } from "./natureUi";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { beginPlay, praisePlay, resetRides, rides, usePlayUi } from "./playUi";
 import { climbOn } from "./yardPlay";
+import Still from "./Still";
 import { labelTexture, Toon } from "./toon";
 
 /* ---------- 공통 ---------- */
@@ -149,7 +150,9 @@ export default function Playthings({ night, reduce }: { night: boolean; reduce: 
   return (
     <>
       <Swing />
-      <Slide />
+      <Still>
+        <Slide />
+      </Still>
       <Trampoline />
       <PlaySign />
       <Xylophone reduce={reduce} />

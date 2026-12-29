@@ -30,6 +30,7 @@ import {
 } from "@/lib/village";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { PAL } from "./seasonNow";
+import Still from "./Still";
 import { Toon } from "./toon";
 
 export function onGroundTap(e: ThreeEvent<MouseEvent>) {
@@ -434,7 +435,8 @@ function Props() {
     <group onClick={onGroundTap}>
       <Bushes list={by("bush")} />
       <Boulders list={by("boulder")} />
-      <Stumps list={by("stump")} />
+      <Still>
+        <Stumps list={by("stump")} />
       {by("palm").map((o) => (
         <Palm key={o.id} o={o} />
       ))}
@@ -447,6 +449,7 @@ function Props() {
       {by("sandcastle").map((o) => (
         <Sandcastle key={o.id} o={o} />
       ))}
+      </Still>
     </group>
   );
 }

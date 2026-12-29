@@ -71,6 +71,7 @@ import { yardBusy, yardFloor } from "@/lib/yard";
 import { endTravel, player, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import Scenery, { onGroundTap } from "./Scenery";
+import Still from "./Still";
 import { labelTexture, setLook, Toon } from "./toon";
 import SkyDome, { type SkyColors } from "./SkyDome";
 import HideSeek from "./HideSeek";
@@ -274,7 +275,9 @@ function Island() {
       <mesh geometry={river} position={[0, 0.02, 0]} onClick={onGroundTap}>
         <meshToonMaterial color="#6CCBF5" />
       </mesh>
-      <Bridge />
+      <Still>
+        <Bridge />
+      </Still>
     </group>
   );
 }
@@ -323,7 +326,7 @@ function Plaza({ night, reduce }: { night: boolean; reduce: boolean }) {
   });
   const [fx, fz] = FOUNTAIN.pos;
   return (
-    <group>
+    <Still key={String(night)}>
       {PATHS.map(([a, b], i) => {
         const len = dist(a, b);
         const ang = Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -356,7 +359,7 @@ function Plaza({ night, reduce }: { night: boolean; reduce: boolean }) {
           <sphereGeometry args={[0.35, 16, 12]} />
           <meshToonMaterial color="#A5D8FF" />
         </mesh>
-        <group ref={drops}>
+        <group ref={drops} userData={{ live: true }}>
           {Array.from({ length: 6 }, (_, i) => (
             <mesh key={i}>
               <sphereGeometry args={[0.1, 8, 6]} />
@@ -387,7 +390,7 @@ function Plaza({ night, reduce }: { night: boolean; reduce: boolean }) {
           )}
         </group>
       ))}
-    </group>
+    </Still>
   );
 }
 
@@ -432,6 +435,7 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
   if (b.kind === "shelter") {
     return (
       <group position={[b.pos[0], 0, b.pos[1]]} onClick={onTap}>
+        <Still>
         {[-w / 2 + 0.3, w / 2 - 0.3].map((x) =>
           [-d / 2 + 0.3, d / 2 - 0.3].map((z) => (
             <mesh key={`${x}${z}`} castShadow position={[x, h / 2, z]}>
@@ -463,6 +467,7 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
             <Toon color="#20C997" />
           </mesh>
         </group>
+        </Still>
         <Sign tex={sign} y={h + 1.1} z={d / 2} />
       </group>
     );
@@ -470,6 +475,7 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
 
   return (
     <group ref={group} position={[b.pos[0], 0, b.pos[1]]} onClick={onTap}>
+      <Still key={String(night)} own>
       {/* 벽 */}
       <mesh castShadow receiveShadow position={[0, h / 2, 0]}>
         <boxGeometry args={[w, h, d]} />
@@ -538,7 +544,9 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
             <boxGeometry args={[0.08, 0.4, 0.04]} />
             <Toon color="#3B2F5C" />
           </mesh>
-          <Flag x={w / 2 + 1.2} z={front + 0.5} />
+          <group userData={{ live: true }}>
+            <Flag x={w / 2 + 1.2} z={front + 0.5} />
+          </group>
         </group>
       )}
       {b.id === "radio" && (
@@ -611,6 +619,7 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
           ))}
         </group>
       )}
+      </Still>
       <Sign tex={sign} y={Math.min(h * 0.55 + 1.35, h - 0.55)} z={front + 0.08} />
     </group>
   );

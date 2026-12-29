@@ -27,6 +27,7 @@ import Pet3D from "./Pet3D";
 import { player, useVillageUi, walkTo } from "./playerState";
 import { emoteTexture } from "./PetEmote";
 import { useStoryUi } from "./storyUi";
+import Still from "./Still";
 import { labelTexture, Toon } from "./toon";
 
 const NPC_IDS = VILLAGE_IDS;
@@ -127,8 +128,16 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
       ))}
       <Bell leaves={pos.leaves} night={night} reduce={reduce} />
       {flags.has("mailbox") && <Mailbox />}
-      {flags.has("sprout-road") && <SproutRoad />}
-      {flags.has("crosswalk") && <Crosswalk />}
+      {flags.has("sprout-road") && (
+        <Still>
+          <SproutRoad />
+        </Still>
+      )}
+      {flags.has("crosswalk") && (
+        <Still>
+          <Crosswalk />
+        </Still>
+      )}
       {flags.has("school-door") && <WelcomeMat />}
       {flags.has("class-windows") && <ClassLights night={night} />}
       {flags.has("bubbles") && <Bubbles reduce={reduce} />}
