@@ -10,7 +10,7 @@
  * 실패·시간 제한 없음. 고르기에서 다른 걸 골라도 다정한 설명 뒤 "다시 골라 볼까?".
  * 1부를 다 했거나 새해(1월)가 되면 열린다. 날짜로 잠그는 건 이것뿐이고, 열린 뒤엔 언제든 이어서·다시 할 수 있다.
  */
-import type { CastId } from "./cast";
+import type { CastId, VillageId } from "./cast";
 import { at, DREAM, off, type Vec2 } from "./village";
 
 export type TaleLine = { who: CastId | "pet"; text: string };
@@ -35,7 +35,7 @@ export type TaleBeat =
 export type TaleItemModel = "tuft" | "bowl" | "herb" | "rice" | "crayon" | "yarn" | "kit" | "letter" | "star";
 
 export type TaleStep =
-  | { kind: "talk"; npc: CastId; hint: string; lines: TaleLine[] }
+  | { kind: "talk"; npc: VillageId; hint: string; lines: TaleLine[] }
   | {
       kind: "fetch";
       hint: string;
@@ -51,7 +51,7 @@ export type TaleStep =
       kind: "deliver";
       hint: string;
       item: { emoji: string; name: string };
-      npcs: CastId[];
+      npcs: VillageId[];
       /** 받은 이웃이 하는 말(npcs와 같은 차례) */
       thanks: string[];
       done: TaleLine[];
@@ -919,7 +919,7 @@ export function sceneAfter(p: TalePos): boolean {
  * 마을에 나와 있는 2부 이웃.
  * 방아 할머니는 2부가 열리면, 호떡이는 2장 장면(눈더미에서 나오는 장면)이 끝난 뒤부터.
  */
-export function taleNpcVisible(id: CastId, open: boolean, taleDone: string[], taleStep = 0): boolean {
+export function taleNpcVisible(id: VillageId, open: boolean, taleDone: string[], taleStep = 0): boolean {
   if (id === "bangah") return open;
   if (id === "hotteok") return taleDone.includes("t2") || (open && nextTale(taleDone)?.id === "t2" && taleStep >= 3);
   return true;

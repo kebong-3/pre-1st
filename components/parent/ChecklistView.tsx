@@ -8,6 +8,7 @@ import { CATEGORY_LABELS_CHECKLIST } from "./labels";
 import { PHASE_META, PHASE_ORDER } from "@/lib/profile";
 import { useAppStore } from "@/lib/store";
 import { XP } from "@/lib/pet";
+import { gameForCheck, leafOut, playHref } from "@/lib/palm-tree";
 import { PRACTICE, practiceFor } from "@/lib/practice";
 import { usePracticeWeek } from "./usePractice";
 
@@ -17,6 +18,7 @@ export default function ChecklistView() {
   const toggle = useAppStore((s) => s.toggleChecklist);
   const xpIds = useAppStore((s) => s.checklistXpIds);
   const pet = useAppStore((s) => s.pet);
+  const lifeDone = useAppStore((s) => s.lifeDone);
 
   const items = useMemo(() => checklist.filter((c) => matchesConditions(c.conditions, profile)), [profile]);
   /** 이번 주 놀이에서 여러 번 막힌 영역(보호자 화면에만) */
@@ -75,6 +77,7 @@ export default function ChecklistView() {
               {list.map((c) => {
                 const done = doneIds.includes(c.id);
                 const linked = c.linkedScenarioId ? scenarioById.get(c.linkedScenarioId) : undefined;
+                const game = gameForCheck(c.id);
                 const pa = done ? null : practiceFor(c.id, practice);
                 return (
                   <li key={c.id} className={`checklist-item rounded-2xl bg-white p-4 shadow-sm ${done ? "opacity-70" : ""}`}>
@@ -113,6 +116,15 @@ export default function ChecklistView() {
                         )}
                       </span>
                     </label>
+                    {game && (
+                      <Link href={playHref(game.id)} className="mt-3 ml-10 flex min-h-14 items-center gap-2 rounded-xl bg-lime-50 px-3 font-semibold text-lime-900 print:hidden">
+                        <span aria-hidden className="text-2xl">
+                          {game.emoji}
+                        </span>
+                        <span className="flex-1">놀이로 해 보기 · {game.title}</span>
+                        {leafOut(lifeDone, game.id) ? <span className="text-sm">🌿 해 봤어요</span> : <span aria-hidden>▶</span>}
+                      </Link>
+                    )}
                   </li>
                 );
               })}

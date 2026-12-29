@@ -78,8 +78,8 @@ export default function DayClient() {
               🏫
             </span>
             <span className="flex flex-1 flex-col gap-1">
-              <span className="font-display text-outline text-2xl">걸어 다니는 학교 한 주</span>
-              <span className="font-display w-fit rounded-full bg-white/90 px-3 text-lg text-orange-800">{isWeekId(dayProgress?.dayId) ? "▶ 하던 곳부터" : "월화수목금, 직접 걸어가자!"}</span>
+              <span className="font-display text-outline text-2xl">걸어 다니는 학교</span>
+              <span className="font-display w-fit rounded-full bg-white/90 px-3 text-lg text-orange-800">{isWeekId(dayProgress?.dayId) ? "▶ 하던 곳부터" : "첫째 주 · 둘째 주"}</span>
             </span>
           </Link>
           <ul className="flex w-full flex-col gap-3">

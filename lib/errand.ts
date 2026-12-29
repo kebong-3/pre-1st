@@ -6,7 +6,7 @@
  * 제한 시간·실패·점수 없음.
  */
 
-import type { CastId } from "./cast";
+import type { VillageId } from "./cast";
 import { CHARACTERS } from "./cast";
 import { FAVORITE, giftedToday, type Fruit, type GardenState } from "./garden";
 import { iGa } from "./josa";
@@ -16,7 +16,7 @@ import { seeded } from "./village";
 export type FindWhat = "shell" | "bug" | "treasure";
 export type PlayWhat = "goal" | "xylo" | "swing";
 export type ErrandWant = { kind: "fruit"; item: Fruit } | { kind: "find"; what: FindWhat } | { kind: "play"; what: PlayWhat };
-export type Errand = { who: CastId; want: ErrandWant };
+export type Errand = { who: VillageId; want: ErrandWant };
 
 export type ErrandState = {
   /** did·asked·done이 어느 날 것인지 */
@@ -32,7 +32,7 @@ export type ErrandState = {
 export const EMPTY_ERRAND: ErrandState = { day: "", did: [], asked: false, done: false, total: 0 };
 
 /** 포포는 처음 만난 뒤부터 부탁한다(그 전엔 마을에 없을 때가 있다) */
-const ALWAYS: CastId[] = ["bori", "tori", "nuri", "nabi", "ttaeng"];
+const ALWAYS: VillageId[] = ["bori", "tori", "nuri", "nabi", "ttaeng"];
 
 const WANTS: ErrandWant[] = [
   { kind: "fruit", item: "apple" }, // item은 이웃이 좋아하는 과일로 바꾼다
@@ -94,7 +94,7 @@ export function errandShort(e: Errand): string {
 }
 
 /** 보리 선생님은 해요체로 */
-const polite = (who: CastId) => who === "bori";
+const polite = (who: VillageId) => who === "bori";
 
 /** 부탁하는 말 */
 export function askText(e: Errand): string {
@@ -117,7 +117,7 @@ export function askText(e: Errand): string {
   return text[w.what][p ? 1 : 0];
 }
 
-export type ErrandLine = { who: CastId | "pet"; text: string };
+export type ErrandLine = { who: VillageId | "pet"; text: string };
 
 /** 처음 들을 때 / 다시 물을 때 */
 export function askLines(e: Errand, again: boolean): ErrandLine[] {

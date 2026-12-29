@@ -2,12 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import LifeClient from "@/components/life/LifeClient";
-import { LIFE_BY_ID, LIFE_IDS, isLifeId } from "@/lib/life";
+import { LIFE_BY_ID, isLifeId } from "@/lib/life";
 
 type Params = Promise<{ id: string }>;
 
 export function generateStaticParams() {
-  return LIFE_IDS.map((id) => ({ id }));
+  return [...LIFE_BY_ID.keys()].map((id) => ({ id }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

@@ -3,7 +3,9 @@
  * 데이터(Stage)만 바꾸면 새 공간이 된다: 벽·가구·발판·탈것·물건 나르기.
  * 떨어져도 다치지 않고, 어디서든 다시 걸을 수 있다(실패·시간 제한 없음).
  */
+import type { BgmTrack } from "./bgm";
 import type { CastId } from "./cast";
+import type { LifeId } from "./life";
 import type { PetColor } from "./pet";
 import type { Sfx } from "./sfx";
 import type { Species } from "./species";
@@ -96,7 +98,15 @@ export type Pick = {
   thanks?: string;
 };
 /** 차례대로 하는 일: 그곳에 가서 만진다 */
-export type Step = { to: string; emoji: string; tip: string; who: CastId | "pet"; text: string };
+export type Step = {
+  to: string;
+  emoji: string;
+  tip: string;
+  who: CastId | "pet";
+  text: string;
+  /** 이 자리에 닿으면 열리는 손놀이(끝나거나 나오면 그 자리에서 이어진다) */
+  play?: LifeId;
+};
 /**
  * 이야기마다 노는 법이 다르다.
  * collect 모아서 가져다주기 · line 친구를 만나 한 줄로 데려가기 · chase 도망가는 것 잡기 · carry 하나씩 주인에게 · steps 차례대로 하기
@@ -154,7 +164,7 @@ export type Stage = {
   light?: { z: number; hd: number };
   /** 처음 별 가로등이 서는 자리 */
   posts?: [number, number][];
-  bgm?: "minigame" | "beach" | "dream" | "celebrate";
+  bgm?: BgmTrack;
 };
 
 /* ---------- 모양 옮기기 ---------- */

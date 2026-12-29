@@ -11,7 +11,7 @@ import { PLAY, type Vec2 } from "./village";
 
 /* ---------- 놀이 목록 ---------- */
 
-export type PlayId = "soccer" | "xylo" | "swing" | "seesaw" | "spin" | "slide" | "bounce" | "bigslide" | "mush" | "bell" | "balls" | "jets" | "bubble" | "stones" | "flower" | "kite";
+export type PlayId = "soccer" | "xylo" | "swing" | "seesaw" | "spin" | "slide" | "bounce" | "bigslide" | "mush" | "bell" | "balls" | "jets" | "paltag" | "palfreeze" | "palturns" | "bubble" | "stones" | "flower" | "kite";
 
 export type PlayInfo = { id: PlayId; emoji: string; name: string; where: string; how: string; praise: string };
 
@@ -28,6 +28,9 @@ export const PLAYS: PlayInfo[] = [
   { id: "bell", emoji: "🔔", name: "구름 종", where: "신나는 놀이터", how: "통나무를 폴짝폴짝! 구름을 타고 올라가서 종을 울려 봐.", praise: "댕댕! 온 마을에 종소리가 들려!" },
   { id: "balls", emoji: "🔴", name: "볼풀", where: "신나는 놀이터", how: "알록달록 공 속으로 풍덩! 마구 헤치고 다녀 봐.", praise: "공이 데굴데굴! 신난다!" },
   { id: "jets", emoji: "⛲", name: "반짝 분수", where: "신나는 놀이터", how: "반짝이가 솟을 때 올라서면 위로 휙!", praise: "반짝이 타고 붕 떴다!" },
+  { id: "paltag", emoji: "🏃", name: "친구랑 잡기 놀이", where: "신나는 놀이터", how: "친구 셋을 쫓아가서 톡! 다 잡으면 친구들이 술래야.", praise: "하하하! 같이 뛰니까 더 신난다!" },
+  { id: "palfreeze", emoji: "🌺", name: "무궁화 꽃이 피었습니다", where: "신나는 놀이터", how: "노래할 때 살금살금, 돌아보면 얼음! 사각이를 톡 치면 돼.", praise: "멈추기도 가기도 네 마음대로! 멋지다!" },
+  { id: "palturns", emoji: "🐉", name: "차례차례 미끄럼", where: "신나는 놀이터", how: "친구들과 줄을 서서 차례로 용을 타고 슈웅!", praise: "차례로 타니까 네 배로 재밌다!" },
   { id: "bubble", emoji: "🫧", name: "비눗방울", where: "음악 언덕", how: "날아가는 비눗방울을 톡 눌러서 터뜨려 봐!", praise: "비눗방울을 다 터뜨렸어! 퐁퐁퐁!" },
   { id: "stones", emoji: "🪨", name: "징검다리", where: "바람 꽃섬 가는 길", how: "징검다리를 건너면 깡총깡총 뛰어가!", praise: "깡총깡총! 무사히 건넜어!" },
   { id: "flower", emoji: "🌷", name: "꽃에 물 주기", where: "바람 꽃섬", how: "꽃봉오리를 톡 누르면 물을 줘. 두 번 주면 활짝!", praise: "꽃밭이 활짝 피었어! 고마워!" },

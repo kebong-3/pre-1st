@@ -15,7 +15,7 @@ import { addSticker, isDateKey } from "./countdown";
 import { EMPTY_LETTER, LETTER_BY_ID, todayLetter, type Letter, type LetterState } from "./letters";
 import { EMPTY_ERRAND, errandToday, type ErrandState, type PlayWhat } from "./errand";
 import { EMPTY_GARDEN, giveFruit, PLOTS, rainWater as rainGarden, tendPlot as tendGardenPlot, type GiftResult, type GardenState, type TendResult } from "./garden";
-import { CHARACTERS, type CastId } from "./cast";
+import { CHARACTERS, type VillageId } from "./cast";
 import { nextTale, stepTotal, TALE_BY_ID } from "./tale";
 import { FAIRY_BY_ID, type FairyId } from "./fairy";
 import {
@@ -201,7 +201,7 @@ type Actions = {
   /** 마을에서 과일·조개·곤충 등을 찾음. 오늘 이미 가져간 자리면 ok=false */
   collectNature: (spot: Pick<Spot, "id" | "item" | "count">) => { ok: boolean; first: boolean };
   /** 이웃에게 바구니 과일 하나 선물(하루 한 번). 못 주면 null */
-  giftFruit: (id: CastId) => GiftResult | null;
+  giftFruit: (id: VillageId) => GiftResult | null;
   /** 텃밭 칸 돌보기: 심기·물 주기·씨앗 받기 */
   tendPlot: (i: number) => TendResult;
   /** 별자리를 다 이음. 처음이면 true */

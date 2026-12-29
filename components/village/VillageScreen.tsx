@@ -2,6 +2,8 @@
 
 import { HideBar, HideTop } from "./HideHud";
 import { useHideUi } from "./hideUi";
+import { PalBar, PalInvite, PalTop } from "./PalHud";
+import { usePalUi } from "./palUi";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -28,6 +30,7 @@ import CinemaOverlay from "./CinemaOverlay";
 import TreasureCard from "./TreasureCard";
 import { useCinema } from "./cinema";
 import { useRegionNow } from "./regionUi";
+import { SEEK } from "@/lib/yard-pals";
 import StarSky from "./StarSky";
 import LetterCard from "./LetterCard";
 import NewsSheet from "./NewsSheet";
@@ -39,7 +42,7 @@ import GateCard from "./GateCard";
 import { useGateUi } from "./gateUi";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
-import { player, useVillageUi, walkTo } from "./playerState";
+import { player, useVillageUi, useYardUi, walkTo } from "./playerState";
 import { goToBuilding } from "./World";
 import ErrandTracker from "./ErrandTracker";
 import PlayPanel, { PlayToast, TravelPill } from "./PlayPanel";
@@ -84,6 +87,10 @@ export default function VillageScreen() {
   const touring = useCinema((s) => s.shot !== null);
   const panel = usePlayUi((s) => s.panel);
   const hiding = useHideUi((s) => s.on);
+  const pal = usePalUi((s) => s.asking || s.game !== null);
+  const inYardNow = useYardUi((s) => s.pad !== null);
+  const palCard = usePalUi((s) => s.asking !== null || s.cutting || s.mine || s.won);
+  const palGame = usePalUi((s) => s.game !== null);
   const gate = useGateUi((s) => s.near);
   const found = useNatureUi((s) => s.found);
   const foundAny = useAppStore((s) => Object.keys(s.nature.found).length > 0);
@@ -127,8 +134,9 @@ export default function VillageScreen() {
     if (touring) playBgm("tour");
     else if (regionNow === "beach") playBgm("beach");
     else if (regionNow === "dream") playBgm("dream");
+    else if (inYardNow) playBgm("playground");
     else playBgm(part === "night" ? "village-night" : part === "evening" ? "village-evening" : "village-day");
-  }, [part, talking, touring, regionNow]);
+  }, [part, talking, touring, regionNow, inYardNow]);
 
   // 이야기 목표 "○○에 가 보기": 문 앞에 도착하면 진행
   useEffect(() => {
@@ -168,18 +176,20 @@ export default function VillageScreen() {
           <VillageTopBar onMenu={() => setMenuOpen(true)} />
         </div>
         <div className="pointer-events-auto">
-          {!hiding && <QuestTracker />}
+          {!hiding && !palGame && <QuestTracker />}
         </div>
-        <div className="pointer-events-auto">{!hiding && <ErrandTracker />}</div>
+        <div className="pointer-events-auto">{!hiding && !palGame && <ErrandTracker />}</div>
         {hiding && <HideTop />}
+        <PalTop />
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-30 px-3">
         {/* 카드·단추만 손가락을 받고, 사이 빈 곳은 마을로 통과시킨다 */}
         <div className="mx-auto max-w-md [&>*]:pointer-events-auto">
           <TravelPill />
+          {!b && !gate && !found && !panel && !hiding && !pal && !talking && <PalInvite />}
           <AnimatePresence>
-            {hint && !b && !gate && !found && !panel && !hiding && (
+            {hint && !inYardNow && !b && !gate && !found && !panel && !hiding && !pal && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none! mb-2 flex items-center justify-center gap-2 [&>button]:pointer-events-auto">
                 <p className="font-display rounded-full bg-white px-4 py-2 text-base leading-snug text-slate-700 shadow-lg">{hint}</p>
                 <SpeakButton text={hint} />
@@ -193,6 +203,8 @@ export default function VillageScreen() {
               <PlayPanel key="play" />
             ) : hiding ? (
               <HideBar key="hide" />
+            ) : pal ? (
+              <PalBar key="pal" />
             ) : gate && !b && !talking ? (
               <GateCard key={`gate-${gate}`} id={gate} />
             ) : b ? (
@@ -258,26 +270,19 @@ export default function VillageScreen() {
               </motion.div>
             ) : (
               <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="pointer-events-none! flex items-end justify-between [&>*]:pointer-events-auto">
-                {/* 바로 놀고 싶을 때: 새 나라로 가는 기차(썰매도 여기서), 마을 숨바꼭질 */}
+                {/* 바로 놀고 싶을 때: 학교 한 주(둘째 주·손바닥 나무도 여기서), 새 나라로 가는 기차. 숨바꼭질은 지도 안에 */}
+                <Link href="/week" onClick={() => playSfx("bell")} className={`${PLAY_NOW} from-lime-400 to-emerald-600 [--chunky:#2b8a3e]`}>
+                  <span className="text-4xl" aria-hidden>
+                    🏫
+                  </span>
+                  학교 가기
+                </Link>
                 <Link href="/land" onClick={() => playSfx("whistle")} className={`${PLAY_NOW} from-rose-400 to-red-500 [--chunky:#b02a37]`}>
                   <span className="text-4xl" aria-hidden>
                     🚂
                   </span>
                   기차 여행
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    useVillageUi.getState().markWalked();
-                    useHideUi.getState().start();
-                  }}
-                  className={`${PLAY_NOW} from-violet-400 to-purple-600 [--chunky:#5f3dc4]`}
-                >
-                  <span className="text-4xl" aria-hidden>
-                    🙈
-                  </span>
-                  숨바꼭질
-                </button>
                 {/* 화면에는 지도 하나만: 나머지는 ☰ 메뉴 안에 */}
                 <button
                   type="button"
@@ -300,8 +305,8 @@ export default function VillageScreen() {
 
       </>
       )}
-      {!touring && !talking && !panel && !hiding && !b && !found && <YardPad />}
-      {!touring && <PlayToast />}
+      {!touring && !talking && !panel && !hiding && !b && !found && !palCard && <YardPad />}
+      {!touring && !pal && <PlayToast />}
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <CinemaOverlay />
       <TreasureCard />
@@ -326,6 +331,8 @@ const PER = 3;
 /** 지도에 나오는 곳: 건물 다음에 놀이 장소(텃밭·과수원·골대…) */
 type MapSpot = { id: string; emoji: string; label: string; go: () => void };
 const MAP_SPOTS: MapSpot[] = [
+  { id: "hide", emoji: "🙈", label: "숨바꼭질", go: () => useHideUi.getState().start() },
+  { id: "pals", emoji: "🙌", label: "놀이터 친구들", go: () => walkTo(findPath(player.pos, SEEK.from), null, { quick: true }) },
   ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b, true) })),
   ...GATES.map((g) => ({
     id: `gate-${g.id}`,

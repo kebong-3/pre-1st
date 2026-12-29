@@ -7,7 +7,13 @@ import type { Species } from "./species";
  * 이야기 등장인물(모두 이 앱만의 캐릭터, docs/STORY-BIBLE.md).
  * 새 그림 없이 2D·3D 펫 그림(동물 7종·색 6가지·꾸미기)으로 그린다.
  */
-export type CastId = "bori" | "popo" | "tori" | "nuri" | "nabi" | "ttaeng" | "kkokkal" | "hotteok" | "bangah";
+/** 마을에 사는 이웃 */
+export const VILLAGE_IDS = ["bori", "popo", "tori", "nuri", "nabi", "ttaeng", "kkokkal", "hotteok", "bangah"] as const;
+export type VillageId = (typeof VILLAGE_IDS)[number];
+/** 학교 둘째 주에 만나는 식구들: 마을 길에는 서 있지 않고 학교·놀이터에서 만난다 */
+export const SCHOOL_PAL_IDS = ["dahae", "somi", "neuti", "banjjak", "kongi", "sagak", "maekom"] as const;
+export type SchoolPalId = (typeof SCHOOL_PAL_IDS)[number];
+export type CastId = VillageId | SchoolPalId;
 
 export type Character = {
   id: CastId;
@@ -113,6 +119,77 @@ export const CHARACTERS: Record<CastId, Character> = {
     role: "떡을 찧는 토리 선배의 할머니",
     tag: "떡집 할머니",
     idle: ["쿵덕쿵덕, 오늘도 떡을 찧는단다.", "추운 날엔 장갑 꼭 끼고 다니렴.", "고맙다는 말은 언제 들어도 따뜻하구나."],
+  },
+  dahae: {
+    id: "dahae",
+    name: "다해 도깨비",
+    species: "mochi",
+    color: "tangerine",
+    // 노란 뿔
+    look: { hat: { shape: "party", top: "#FFE066", rim: "#E8590C" }, neck: "scarf" },
+    role: "뭐든 대신 해 주고 싶은 도깨비",
+    tag: "백 살 도깨비",
+    idle: ["내가 다 해 줄게! …아차, 같이 하는 거였지.", "뚝딱! 어? 이게 아닌데.", "네가 하는 걸 보면 배가 간질간질해. 신난다!"],
+  },
+  somi: {
+    id: "somi",
+    name: "소미 선생님",
+    species: "koala",
+    color: "snow",
+    look: { hat: { shape: "nurse", rim: "#FF6B8B" } },
+    role: "보건실 선생님",
+    tag: "보건 선생님",
+    idle: ["어디가, 언제부터, 어떻게 아픈지! 셋만 말하면 돼요.", "잘 말했어요. 척척!", "물 마시고, 손 씻고! 좋아요."],
+  },
+  neuti: {
+    id: "neuti",
+    name: "느티 교장 선생님",
+    species: "lion",
+    color: "cocoa",
+    look: { glasses: "round", neck: "bowtie" },
+    role: "새싹 초등학교 교장 선생님",
+    tag: "교장 선생님",
+    idle: ["호호, 천천히 자라는 나무가 뿌리가 깊단다.", "이 나무도 처음엔 잎이 하나였지.", "어서 오렴. 오늘도 와 줘서 고맙구나."],
+  },
+  banjjak: {
+    id: "banjjak",
+    name: "반짝 아저씨",
+    species: "panda",
+    color: "sky",
+    look: { hat: { top: "#51CF66", rim: "#2F9E44" } },
+    role: "학교를 반짝반짝 돌보는 아저씨",
+    tag: "학교 돌봄 아저씨",
+    idle: ["흘리면 닦으면 되지! 허허허.", "으쌰! 바닥이 거울이네.", "걸레는 꾹 짜야 제맛이야."],
+  },
+  kongi: {
+    id: "kongi",
+    name: "콩이",
+    species: "hamster",
+    color: "lemon",
+    look: { hat: { shape: "ribbon", top: "#FF922B", rim: "#E8590C" } },
+    role: "말도 발도 빠른 짝꿍",
+    tag: "빠른 짝꿍",
+    idle: ["있잖아있잖아, 내가 먼저 말해도 돼?", "나 벌써 세 바퀴 돌았다!", "같이 하자! 지금! 당장!"],
+  },
+  sagak: {
+    id: "sagak",
+    name: "사각이",
+    species: "penguin",
+    color: "sky",
+    look: { glasses: "round" },
+    role: "느긋하고 꼼꼼한 친구",
+    tag: "꼼꼼한 친구",
+    idle: ["음… 천천히… 보면… 보여.", "연필 소리… 좋지 않아? 사각사각.", "하나… 둘… 셋. 다 있다."],
+  },
+  maekom: {
+    id: "maekom",
+    name: "매콤이",
+    species: "dino",
+    color: "peach",
+    look: { neck: "kerchief" },
+    role: "재채기하면 불이 뿅 나오는 꼬마 용",
+    tag: "꼬마 용 친구",
+    idle: ["크아앙! 나 하나도 안 매워! …물 좀.", "콧구멍이 뜨끈뜨끈해!", "엄마 용은 떡볶이도 먹는다!"],
   },
 };
 

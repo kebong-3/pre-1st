@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import type { CastId } from "@/lib/cast";
+import type { VillageId } from "@/lib/cast";
 import { idleOf } from "@/lib/cast";
 import { askLines, doneLine, errandMet, errandOf, errandToday, thanksLines } from "@/lib/errand";
 import { localDateKey } from "@/lib/pet";
@@ -20,7 +20,7 @@ const PARTY_LINES = [
 ];
 
 /** gift: 마지막 줄에서 이 이웃에게 과일 선물 버튼을 보여 준다 · go: 마지막 줄에서 이어지는 이야기로 가는 버튼 */
-export type Talk = { lines: Line[]; key?: string; gift?: CastId; go?: { href: string; label: string } };
+export type Talk = { lines: Line[]; key?: string; gift?: VillageId; go?: { href: string; label: string } };
 
 /** 퀘스트가 한 단계 나아갔을 때 위쪽에 잠깐 뜨는 알림 */
 export type QuestToast = { icon: string; title: string; text: string; at: number };
@@ -28,7 +28,7 @@ export type QuestToast = { icon: string; title: string; text: string; at: number
 type StoryUi = {
   talk: Talk | null;
   /** 지금 마주 보고 이야기하는 이웃과 그 자리(대화 카메라가 둘을 담는다) */
-  talkWith: CastId | null;
+  talkWith: VillageId | null;
   talkAt: [number, number] | null;
   open: (t: Talk) => void;
   close: () => void;
@@ -38,7 +38,7 @@ type StoryUi = {
   celebrate: string | null;
   setCelebrate: (id: string | null) => void;
   /** 이웃을 톡 했을 때: 이야기 차례면 이야기, 아니면 평소 인사 */
-  openNpc: (id: CastId) => void;
+  openNpc: (id: VillageId) => void;
 };
 
 let idleTurn = 0;

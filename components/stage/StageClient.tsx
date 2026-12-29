@@ -8,7 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Talk from "@/components/game/Talk";
 import { forgetInside, rememberInside } from "@/components/inside/returnStore";
 import { SpeakButton } from "@/components/ui";
@@ -16,7 +16,7 @@ import { playBgm } from "@/lib/bgm";
 import { CHARACTERS, type CastId } from "@/lib/cast";
 import { insideHref, type InsideId } from "@/lib/inside";
 import { playSfx, type Sfx } from "@/lib/sfx";
-import type { Stage, Thing } from "@/lib/stage";
+import type { Stage, Step, Thing } from "@/lib/stage";
 import { landKey } from "@/lib/land-stars";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { speakAs, stopSpeaking } from "@/lib/tts";
@@ -24,6 +24,9 @@ import { steer, doAct, getOff, kindOf, progressOf, startSimulation, totalOf, wal
 import type { StageApi } from "./StageScene";
 
 const StageScene = dynamic(() => import("./StageScene"), { ssr: false });
+const loadLife = () => import("@/components/life/LifeClient");
+/** 이야기 도중에 겹쳐 여는 손놀이 */
+const LifeClient = dynamic(loadLife, { ssr: false, loading: () => <p className="font-display grid min-h-dvh place-items-center text-2xl text-slate-600">준비하는 중…</p> });
 
 /** friend: 줄 서서 따라오는 이름 없는 친구들 */
 type Who = CastId | "pet" | "friend";
@@ -34,6 +37,8 @@ const WHOOPS: Record<string, string[]> = {
   save: ["어흥! 막았다!", "배로 통!", "꼬리로 막기!"],
   pump: ["더 높이!", "슝!", "구름이 보여!"],
 };
+/** 손놀이를 하다 도중에 나왔을 때 */
+const LATER_OK = ["괜찮아, 하고 싶을 때 또 하자!", "좋아, 나중에 또 해 보자! 이야기는 계속돼.", "그럴 때도 있지! 자, 다음으로 가 보자."];
 const CATCH = ["잡았다! 히히!", "폭! 안았다!", "요 녀석, 간지럽지?", "헥헥, 드디어 잡았다!"];
 /** 골을 넣을 때마다 벌어지는 일 */
 const GOAL_LINES: { who: Who; text: string }[] = [
@@ -44,7 +49,7 @@ const GOAL_LINES: { who: Who; text: string }[] = [
   { who: "popo", text: "삐약삐약! 다섯 골! 최고로 신난다!" },
 ];
 
-export default function StageClient({ st, land, onNext, onFinish, back }: { st: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void; /** 이야기가 끝나면 상 화면 대신 부른다(학교 한 주) */ onFinish?: () => void; /** 왼쪽 위 돌아가기 */ back?: { emoji: string; label: string; go: () => void } }) {
+export default function StageClient({ st, after, land, onNext, onFinish, back }: { st: Stage; /** 이야기가 끝나는 순간부터 보여 줄 모습(물건 모양만 다른 같은 무대) */ after?: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void; /** 이야기가 끝나면 상 화면 대신 부른다(학교 한 주) */ onFinish?: () => void; /** 왼쪽 위 돌아가기 */ back?: { emoji: string; label: string; go: () => void } }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const pet = useAppStore((s) => s.pet);
@@ -63,6 +68,10 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
   const [reward, setReward] = useState<"star" | "again" | null>(null);
   const [guide, setGuide] = useState(true);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  /** 겹쳐 여는 손놀이(ready면 화면이 열려 있다). last면 끝난 뒤 마무리 대화로 이어진다 */
+  const [play, setPlay] = useState<{ step: Step; last: boolean; ready: boolean } | null>(null);
+  const busy = useRef(false);
+  const exits = useRef(0);
   const drag = useRef<{ id: number; x: number; y: number; at: number; moved: boolean } | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const talks = useRef(0);
@@ -72,6 +81,7 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
 
   const later = useCallback((ms: number, fn: () => void) => void timers.current.push(setTimeout(fn, ms)), []);
   const speakOut = useCallback((who: Who, text: string, ms = 4200) => {
+    if (busy.current) return;
     const at = performance.now();
     setSay({ who, text, at });
     speakAs(who === "friend" ? "classmate" : who, text);
@@ -88,9 +98,10 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
   useEffect(() => {
     const list = timers.current;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __stage?: Sim }).__stage = simRef.current;
-    playSfx(st.id.startsWith("week-") ? "bell" : land ? "whistle" : "door");
+    playSfx(/^week\d?-/.test(st.id) ? "bell" : land ? "whistle" : "door");
     playBgm(st.bgm ?? "school");
     const seen = useAppStore.getState().storySeen;
+    if (st.quest.steps?.some((q) => q.play)) void loadLife();
     const introKey = `intro-${st.id}`;
     const t = setTimeout(() => {
       if (st.intro && !seen.includes(introKey) && !seen.includes(landKey(st.id))) {
@@ -147,9 +158,69 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
     [later, router, st.id],
   );
 
+  /** 할 일을 다 했을 때: 꽃가루 → 마무리 대화 */
+  const finale = useCallback(() => {
+    playSfx("fanfare");
+    setDone(true);
+    apiRef.current?.burst("🌸⭐✨🎉💖", 40, true);
+    later(900, () => apiRef.current?.burst("🌸⭐✨🎉💖", 40, true));
+    later(2600, () => {
+      simRef.current.paused = true;
+      setTalk({ lines: st.quest.done, i: 0, end: true });
+    });
+  }, [later, st]);
+
+  /** 걷기를 멈추고 이 자리의 손놀이를 연다 */
+  const openPlay = useCallback(
+    (step: Step, last: boolean) => {
+      const s = simRef.current;
+      s.paused = true;
+      s.path = [];
+      s.goal = null;
+      s.input = { x: 0, z: 0 };
+      busy.current = true;
+      drag.current = null;
+      setStick(null);
+      setSay(null);
+      setPlay({ step, last, ready: false });
+      later(750, () => {
+        stopSpeaking();
+        playSfx("open");
+        setPlay({ step, last, ready: true });
+      });
+    },
+    [later],
+  );
+  /** 손놀이가 끝났거나 도중에 나왔다: 그 단계의 말을 이어서 하고 계속 걷는다 */
+  const closePlay = (finished: boolean) => {
+    if (!play || !busy.current) return;
+    const { step, last } = play;
+    busy.current = false;
+    setPlay(null);
+    const s = simRef.current;
+    s.input = { x: 0, z: 0 };
+    s.jump = false;
+    s.paused = last;
+    playSfx("whoosh");
+    later(60, () => playBgm(st.bgm ?? "school"));
+    if (!finished) later(150, () => speakOut("pet", LATER_OK[exits.current++ % LATER_OK.length], 2600));
+    const wait = finished ? 350 : 2800;
+    later(wait, () => {
+      if (finished) apiRef.current?.burst(`${step.emoji}✨`, 10);
+      speakOut(step.who, step.text, 5200);
+    });
+    if (last)
+      later(wait + 3400, () => {
+        s.paused = false;
+        finale();
+      });
+  };
+
   const handle = useCallback(
     (list: Ev[]) => {
       const s = simRef.current;
+      const at = list.find((e) => e.t === "step");
+      const opens = at?.t === "step" ? st.quest.steps![at.i] : null;
       const pickLine = (k: string) => WHOOPS[k][Math.floor(Math.random() * WHOOPS[k].length)];
       for (const e of list) {
         if (e.t === "jump") playSfx("jump");
@@ -208,7 +279,8 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
           playSfx("ding");
           apiRef.current?.burst(`${q.emoji}✨`, 10);
           setCount(progressOf(s));
-          if (e.i < total - 1) later(q.to.startsWith("npc:") ? 0 : 2300, () => speakOut(q.who, q.text, 5200));
+          if (q.play) openPlay(q, e.i === total - 1);
+          else if (e.i < total - 1) later(q.to.startsWith("npc:") ? 0 : 2300, () => speakOut(q.who, q.text, 5200));
         } else if (e.t === "wait") {
           playSfx("whistle");
           speakOut("nuri", "잠깐, 빨간불이네. 같이 기다리자꾸나.", 3600);
@@ -232,14 +304,8 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
           forgetInside();
           router.push("/");
         } else if (e.t === "questdone") {
-          playSfx("fanfare");
-          setDone(true);
-          apiRef.current?.burst("🌸⭐✨🎉💖", 40, true);
-          later(900, () => apiRef.current?.burst("🌸⭐✨🎉💖", 40, true));
-          later(2600, () => {
-            simRef.current.paused = true;
-            setTalk({ lines: st.quest.done, i: 0, end: true });
-          });
+          // 마지막 자리에 손놀이가 있으면 그것이 끝난 뒤에(closePlay)
+          if (!opens?.play) finale();
         }
       }
       function act(thing: Thing) {
@@ -251,10 +317,10 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
         }
         if (thing.burst) apiRef.current?.burst(thing.burst, 10);
         if (a.t !== "say" && a.t !== "launch" && a.t !== "lamp") setMode(a.t);
-        speakOut(land ? "pet" : st.hello.who, thing.line, 3600);
+        if (!opens?.play) speakOut(land ? "pet" : st.hello.who, thing.line, 3600);
       }
     },
-    [goActivity, land, later, router, speakOut, st, total, kind],
+    [goActivity, land, later, router, speakOut, finale, openPlay, st, total, kind],
   );
 
   const nextTalk = () => {
@@ -275,7 +341,7 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
   };
 
   const down = (e: React.PointerEvent) => {
-    if ((drag.current && !e.isPrimary) || talk || reward) return;
+    if ((drag.current && !e.isPrimary) || talk || reward || play) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -330,9 +396,10 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
   const petName = pet?.name ?? "펫";
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-sky-100 select-none" style={{ touchAction: "none" }}>
+    <>
+    <main className="fixed inset-0 overflow-hidden bg-sky-100 select-none" style={{ touchAction: "none" }} inert={Boolean(play?.ready)}>
       <div className="absolute inset-0" style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
-        {hydrated && <StageScene st={st} simRef={simRef} apiRef={apiRef} onEvents={handle} reduce={reduce} />}
+        {hydrated && <StageScene st={done && after ? after : st} simRef={simRef} apiRef={apiRef} onEvents={handle} reduce={reduce} rest={Boolean(play?.ready)} />}
       </div>
       {stick && (
         <div aria-hidden className="pointer-events-none absolute size-32 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white/70 bg-white/25" style={{ left: stick.x, top: stick.y }}>
@@ -399,7 +466,7 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
       </div>
 
       {/* 아래: 만지기 · 폴짝 */}
-      {!talk && !reward && (
+      {!talk && !reward && !play && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[calc(16px+env(safe-area-inset-bottom))] z-10 mx-auto flex max-w-lg items-end justify-between gap-3 px-3">
           {mode === "walk" && actLabel ? (
             <button type="button" onClick={() => near && handle(doAct(simRef.current, near))} className="chunky font-display btn-shine pointer-events-auto flex min-h-20 min-w-0 flex-1 items-center justify-center gap-2 rounded-[28px] bg-gradient-to-b from-lime-300 to-emerald-500 px-4 text-2xl leading-tight break-keep text-white [--chunky:#2b8a3e]">
@@ -474,5 +541,13 @@ export default function StageClient({ st, land, onNext, onFinish, back }: { st: 
       )}
       {!hydrated && <p className="font-display absolute inset-0 grid place-items-center text-2xl text-slate-600">{st.emoji} 가는 중…</p>}
     </main>
+    {play?.ready && play.step.play && (
+      <div className="fixed inset-0 z-50 bg-amber-50">
+        <Suspense fallback={null}>
+          <LifeClient id={play.step.play} onExit={closePlay} />
+        </Suspense>
+      </div>
+    )}
+    </>
   );
 }

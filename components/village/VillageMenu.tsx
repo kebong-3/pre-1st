@@ -172,7 +172,7 @@ export function VillageMenu({ open, onClose }: { open: boolean; onClose: () => v
       <div className="grid grid-cols-3 gap-2">
         <Big emoji="📒" label="탐험 수첩" href="/notebook" tone="lime" />
         <Big emoji="📖" label="도감" href="/collection" tone="violet" />
-        <Big emoji="🎨" label="꾸미기" href="/closet" tone="amber" />
+        <Big emoji="🌳" label="손바닥 나무" href="/tree" tone="amber" />
       </div>
     );
   else

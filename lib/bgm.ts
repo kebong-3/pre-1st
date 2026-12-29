@@ -1,30 +1,64 @@
 /**
  * 배경음악(Web Audio).
- * 1) 무료 곡 파일(Kevin MacLeod · FreePD, 퍼블릭 도메인 — public/audio/CREDITS.md)을 장면마다 골라 반복한다. 같은 장면도 날마다 곡이 바뀐다.
+ * 1) 곡 파일(퍼블릭 도메인·CC0와 직접 지은 곡 — public/audio/CREDITS.md)을 장면마다 골라 튼다.
+ *    - 한 곡만 맴돌지 않게, 끝나갈 때 같은 장면의 다음 곡으로 겹치며 넘어간다(첫 곡은 날마다 바뀐다).
+ *    - 곡마다 녹음 크기가 달라서, 잰 값(BGM_META)으로 모두 같은 크기로 맞춘다.
+ *    - 잠깐 다른 화면에 다녀오면 듣던 자리부터 이어진다.
+ *    - 누가 말하는 동안에는 살짝 작아졌다가 돌아온다(duckBgm, lib/tts.ts가 부른다).
  * 2) 파일을 못 불러오면 이 파일의 작은 스텝 시퀀서로 만든 창작곡이 대신 울린다.
- * 지원하지 않거나 막혀 있으면 조용히 넘어간다. 서버(SSR)에서는 아무것도 하지 않는다.
+ * 첫 터치 전에는 아무 곡도 내려받지 않는다. 지원하지 않거나 막혀 있으면 조용히 넘어간다. 서버(SSR)에서는 아무것도 하지 않는다.
  */
-export type BgmTrack = "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate" | "ending" | "dream" | "beach" | "tour";
+export type BgmTrack =
+  | "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate" | "ending" | "dream" | "beach" | "tour"
+  /** 급식실·먹기 놀이(폴짝) · 손바닥 나무 아래(포근) · 다해의 소동(튜바와 우당탕) · 금요일 마지막(벅차게) · 놀이터 친구들 */
+  | "lunchroom" | "tree" | "mischief" | "bloom" | "playground";
 
-/** 장면별 곡 파일(public/audio/bgm). 여러 개면 날마다 돌아가며 */
+/** 장면별 곡 파일(public/audio/bgm). 첫 곡은 날마다 돌아가고, 이어서 나머지 곡이 차례로 */
 export const BGM_FILES: Record<BgmTrack, string[]> = {
   "village-day": ["day-ukulele", "day-ukulele2", "day-chicken"],
   "village-evening": ["evening-piano", "evening-garden"],
   "village-night": ["night-stars", "night-peace"],
   school: ["school-slice", "school-fancy"],
-  minigame: ["game-mischief", "game-frolic"],
-  story: ["story-hopeful", "story-dream"],
-  celebrate: ["celebrate"],
+  minigame: ["game-mischief", "play-bunny", "game-frolic"],
+  story: ["story-hopeful", "evening-piano"],
+  celebrate: ["celebrate-justlike"],
   ending: ["ending-graduation"],
   dream: ["dream-rainbows"],
   beach: ["beach-aquarium"],
   tour: ["tour-wonder"],
+  lunchroom: ["lunch-bananas", "lunch-busybody"],
+  tree: ["tree-kalimba", "tree-wisdom"],
+  mischief: ["mischief-tuba", "mischief-managing"],
+  bloom: ["bloom-flight", "bloom-light"],
+  playground: ["play-funshine", "play-bunny"],
 };
+
+/** 파일마다 잰 값: [귀로 느끼는 크기(LUFS), 소리가 시작되는 때(초), 잦아들기 시작하는 때(초)] */
+export const BGM_META: Record<string, readonly [number, number, number]> = {
+  "beach-aquarium": [-20.2, 0.4, 137], "bloom-flight": [-22.8, 0, 104.5], "bloom-light": [-20.9, 0, 95], "celebrate-justlike": [-21.5, 0.4, 94.1],
+  "day-chicken": [-20.8, 0.3, 149.2], "day-ukulele": [-20.2, 0.1, 118.9], "day-ukulele2": [-19.2, 0.2, 131.3], "dream-rainbows": [-18.9, 0.1, 110.1],
+  "ending-graduation": [-20.2, 0, 149.1], "evening-garden": [-19.9, 0.3, 136.1], "evening-piano": [-21.9, 0, 89.4],
+  "game-frolic": [-20, 0, 36.1], "game-mischief": [-19.2, 0, 41.8], "lunch-bananas": [-21.1, 0.1, 99.1], "lunch-busybody": [-21.6, 0, 84.9],
+  "mischief-managing": [-22.2, 0, 102.1], "mischief-tuba": [-20.6, 0, 65.2], "night-peace": [-21.5, 0.7, 68.5], "night-stars": [-20, 0.3, 137.4],
+  "play-bunny": [-21.2, 0, 102.8], "play-funshine": [-21, 0, 98.8], "school-fancy": [-18.6, 0.1, 64.8], "school-slice": [-19.3, 0, 137.4],
+  "story-hopeful": [-18.7, 0.3, 107.1], "tour-wonder": [-19.8, 2, 118.5], "tree-kalimba": [-20.5, 0, 76.2], "tree-wisdom": [-23.9, 0, 111.2],
+  "xmas-deck": [-19.3, 0.2, 105.3], "xmas-wish": [-19.5, 1.8, 84.2],
+};
+
+/** 장면 분위기에 맞춘 작은 차이(dB): 밤·나무 아래·이야기는 조용히, 축하는 조금 크게 */
+const SCENE_DB: Partial<Record<BgmTrack, number>> = { "village-night": -3, "village-evening": -1.5, tree: -1.5, story: -1.5, dream: -1, mischief: -0.5, celebrate: 1, ending: 1, bloom: 1.5 };
+
+/** 이 장면에서 이 곡을 틀 음량(모든 곡을 -20 LUFS로 맞춘 뒤 장면 차이를 더한다) */
+export function bgmGain(name: string, track: BgmTrack): number {
+  const lufs = BGM_META[name]?.[0] ?? -20;
+  return 10 ** ((-20 - lufs + (SCENE_DB[track] ?? 0)) / 20);
+}
 const XMAS_FILES = ["xmas-deck", "xmas-wish"];
 /** 파일이 없을 때 대신 울릴 만든 곡 */
 const SYNTH_OF: Record<BgmTrack, SynthTrack> = {
   "village-day": "village-day", "village-evening": "village-evening", "village-night": "village-night", school: "school", minigame: "minigame",
   story: "story", celebrate: "celebrate", ending: "celebrate", dream: "story", beach: "village-day", tour: "story",
+  lunchroom: "lunchroom", tree: "tree", mischief: "mischief", bloom: "celebrate", playground: "village-day",
 };
 
 /** 오늘 이 장면에 울릴 파일 이름(12월 1~25일 낮에는 이틀에 한 번 캐럴) */
@@ -34,12 +68,24 @@ export function bgmFileFor(track: BgmTrack, date = new Date()): string {
   const list = BGM_FILES[track];
   return list[day % list.length];
 }
-type SynthTrack = "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate";
+
+/** 오늘 이 장면에서 차례로 울릴 곡들(첫 곡 = bgmFileFor) */
+export function bgmPlaylist(track: BgmTrack, date = new Date()): string[] {
+  const first = bgmFileFor(track, date);
+  const list = XMAS_FILES.includes(first) ? XMAS_FILES : BGM_FILES[track];
+  const i = list.indexOf(first);
+  return [...list.slice(i), ...list.slice(0, i)];
+}
+type SynthTrack = "village-day" | "village-evening" | "village-night" | "school" | "minigame" | "story" | "celebrate" | "lunchroom" | "tree" | "mischief";
 const FILE_VOLUME = 0.3;
+/** 누가 말하는 동안의 음악 크기(배) */
+const DUCK = 0.4;
+/** 같은 장면의 다음 곡으로 넘어갈 때 겹치는 시간(초) */
+const OVERLAP = 2.5;
 
 // ───────── 설정 ─────────
 const VOLUME = 0.08; // 전체 음량(읽어주기 목소리가 잘 들리도록 작게)
-const FADE = 1.2; // 곡 전환 크로스페이드(초)
+const FADE = 1.6; // 곡 전환 크로스페이드(초)
 const AHEAD = 0.15; // 미리 예약하는 시간(초)
 const TICK_MS = 25; // 스케줄러 주기
 const MUTE_KEY = "bgm-muted";
@@ -70,6 +116,10 @@ const iii = [4, 7, 11];
 const IV = [5, 9, 12];
 const V = [7, 11, 14];
 const vi = [9, 12, 16];
+// 단조 화음(다해의 소동)
+const i_ = [0, 3, 7];
+const iv_ = [5, 8, 12];
+const VI_ = [8, 12, 15];
 
 // ───────── 곡 데이터 ─────────
 const TRACKS: Record<SynthTrack, TrackDef> = {
@@ -123,6 +173,26 @@ const TRACKS: Record<SynthTrack, TrackDef> = {
       "17:2 21 17 21:2 24:2 | 19:2 16 19 24:4 | 23 21 19 17 14:2 11:2 | 12:2 16 19 24:3 -",
     chords: [I, IV, V, I, IV, I, V, I], bass: "R.F.R.F.", arp: "01210121", perc: "k.x.k.xx",
   },
+  // 급식실: C장조, 폴짝폴짝 뛰는 짧은 음
+  lunchroom: {
+    bpm: 124, spb: 8, root: 60, swing: 0.16, lead: "pluck", leadVol: 0.38,
+    melody: "12 - 12 14 16:2 12:2 | 17 - 16 14 12:2 9:2 | 11 - 11 12 14:2 11:2 | 12 16 14 12 7:2 -:2 |" +
+      "16 - 16 17 19:2 16:2 | 21 19 17 16 14:2 12:2 | 14 - 12 11 9:2 11:2 | 12:2 7:2 12:2 -:2",
+    chords: [I, IV, V, I, I, IV, V, I], bass: "R.F.R.F.", arp: ".1.2.1.2", perc: "k.x.k.xx",
+  },
+  // 손바닥 나무 아래: F장조, 칼림바처럼 듬성듬성 포근하게
+  tree: {
+    bpm: 76, spb: 8, root: 65, lead: "bell", leadVol: 0.3,
+    melody: "12:3 11 7:2 4:2 | 7:4 2:2 -:2 | 9:3 7 5:2 0:2 | 2:6 -:2 | 4:2 7:2 12:3 11 | 9:4 5:2 -:2 | 5:2 4 2 0:2 2:2 | 0:6 -:2",
+    chords: [I, V, IV, V, vi, IV, ii, I], bass: "R...F...", arp: "0.2.1.2.", pad: true,
+  },
+  // 다해의 소동: G단조, 쿵짝쿵짝 튜바에 살금살금 가락
+  mischief: {
+    bpm: 116, spb: 8, root: 55, lead: "soft", leadVol: 0.3,
+    melody: "12 -:1 11 12 15:2 12 - | 10 8 7 5 7:2 -:2 | 8 - 7 8 12:2 8 - | 7 6 7 11 14:2 -:2 |" +
+      "15 - 14 15 19:2 15 - | 20 19 17 15 12:2 -:2 | 14 - 11 7 5 7 8 11 | 12:2 - 0 0:2 -:2",
+    chords: [i_, iv_, iv_, V, i_, VI_, V, i_], bass: "R...F...", arp: "..1...2.", perc: "k.x.k.x.",
+  },
 };
 
 // ───────── 내부 상태 ─────────
@@ -140,8 +210,37 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 /** 파일 곡 음량(저역통과 없이 바로 스피커로) */
 let fileMaster: GainNode | null = null;
-type FilePlayer = { el: HTMLAudioElement; bus: GainNode; stopAt: number | null };
-let files: FilePlayer[] = [];
+/**
+ * 곡 파일을 트는 자리. 셋을 만들어 돌려 쓴다(아이폰은 손으로 만졌을 때 깨운 자리만 나중에 저절로 소리를 낼 수 있어서,
+ * 곡마다 새로 만들지 않고 처음 터치 때 셋을 함께 깨워 둔다).
+ */
+type Slot = {
+  el: HTMLAudioElement;
+  bus: GainNode;
+  /** 틀고 있는 곡(null = 빈자리) */
+  name: string | null;
+  track: BgmTrack | null;
+  /** 줄어들기 시작했으면 다 사라지는 시각 */
+  stopAt: number | null;
+  /** 미리 받아 두기만 하고 기다리는 중 */
+  waiting: boolean;
+  /** 소리가 나기 시작해 음량을 올렸는지 */
+  rolling: boolean;
+  from: number;
+  next: Slot | null;
+  /** 자리를 새로 쓸 때마다 하나씩 커진다(늦게 도착한 정리 예약을 버리기 위해) */
+  gen: number;
+};
+const SLOTS = 3;
+const slots: Slot[] = [];
+let blessed = false;
+/** 소리 없는 아주 짧은 파일(자리 깨우기용) */
+const SILENCE = "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+/** 장면마다 듣던 자리(잠깐 다녀오면 이어서) */
+const resume = new Map<BgmTrack, { name: string; at: number; when: number }>();
+const RESUME_MS = 10 * 60 * 1000;
+let duck: GainNode | null = null;
+let ducked = false;
 const failed = new Set<string>();
 let noise: AudioBuffer | null = null;
 let players: Player[] = [];
@@ -184,11 +283,15 @@ function ensureCtx(): AudioContext | null {
     lp.Q.value = 0.5;
     const g = c.createGain();
     g.gain.value = isBgmMuted() ? 0 : VOLUME;
-    g.connect(lp).connect(c.destination);
+    const dk = c.createGain();
+    dk.gain.value = ducked ? DUCK : 1;
+    dk.connect(c.destination);
+    g.connect(lp).connect(dk);
     const fg = c.createGain();
     fg.gain.value = isBgmMuted() ? 0 : FILE_VOLUME;
-    fg.connect(c.destination);
+    fg.connect(dk);
     ctx = c;
+    duck = dk;
     master = g;
     fileMaster = fg;
     return c;
@@ -374,77 +477,193 @@ function stopTimer() {
   timer = null;
 }
 
-/** 파일 곡 하나 끝내기 */
-function dropFile(p: FilePlayer) {
+/** 자리 비우기 */
+function release(s: Slot) {
+  s.gen++;
+  s.name = null;
+  s.track = null;
+  s.stopAt = null;
+  s.waiting = false;
+  s.rolling = false;
+  s.next = null;
   try {
-    p.el.pause();
-    p.el.removeAttribute("src");
-    p.el.load();
-    p.bus.disconnect();
+    s.el.pause();
+    s.el.removeAttribute("src");
+    s.el.load();
   } catch { /* 조용히 넘어감 */ }
+}
+
+function makeSlot(c: AudioContext, out: AudioNode): Slot {
+  const el = new Audio();
+  el.preload = "auto";
+  const bus = c.createGain();
+  bus.gain.value = 0;
+  c.createMediaElementSource(el).connect(bus).connect(out);
+  const s: Slot = { el, bus, name: null, track: null, stopAt: null, waiting: false, rolling: false, from: 0, next: null, gen: 0 };
+  el.addEventListener("loadedmetadata", () => {
+    if (s.name && s.from > 0.3 && s.from < el.duration - 1) el.currentTime = s.from;
+  });
+  // 정말 소리가 나기 시작할 때 음량을 올린다(내려받는 동안 음량만 먼저 올라가 툭 튀어나오지 않게)
+  el.addEventListener("playing", () => {
+    if (!s.name || !s.track || s.rolling || s.stopAt !== null) return;
+    s.rolling = true;
+    ramp(s.bus, bgmGain(s.name, s.track), FADE);
+  });
+  el.addEventListener("timeupdate", () => follow(s));
+  el.addEventListener("ended", () => {
+    if (s.name && s.stopAt === null) moveOn(s);
+  });
+  el.addEventListener("error", () => {
+    if (s.name && el.error) fail(s);
+  });
+  return s;
+}
+
+/** 지금 음량에서 부드럽게 옮겨 간다 */
+function ramp(g: GainNode, to: number, time: number) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  g.gain.cancelScheduledValues(now);
+  g.gain.setValueAtTime(g.gain.value, now);
+  g.gain.linearRampToValueAtTime(to, now + time);
+}
+
+/** 빈자리(없으면 거의 사라져 가는 자리)를 얻는다 */
+function takeSlot(c: AudioContext): Slot | null {
+  if (!fileMaster || typeof Audio === "undefined") return null;
+  const free = slots.find((s) => s.name === null);
+  if (free) return free;
+  if (slots.length < SLOTS) {
+    const s = makeSlot(c, fileMaster);
+    slots.push(s);
+    return s;
+  }
+  const old = slots.filter((s) => s.stopAt !== null || s.waiting).sort((a, b) => (a.stopAt ?? Infinity) - (b.stopAt ?? Infinity))[0];
+  if (!old) return null;
+  release(old);
+  return old;
+}
+
+/** 곡을 자리에 올린다. waiting이면 받아 두기만 */
+function load(c: AudioContext, track: BgmTrack, name: string, from: number, waiting: boolean): Slot | null {
+  try {
+    const s = takeSlot(c);
+    if (!s) return null;
+    s.gen++;
+    Object.assign(s, { name, track, stopAt: null, waiting, rolling: false, from, next: null });
+    s.bus.gain.cancelScheduledValues(c.currentTime);
+    s.bus.gain.setValueAtTime(0, c.currentTime);
+    s.el.src = `/audio/bgm/${name}.mp3`;
+    if (!waiting) roll(s);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+function roll(s: Slot) {
+  s.waiting = false;
+  if (document.visibilityState === "hidden") return;
+  // 자동 재생 막힘은 실패가 아님(다음 터치에 다시 시도). 파일이 없으면 error 이벤트가 온다
+  void s.el.play().catch(() => undefined);
+}
+
+function fadeSlot(s: Slot, time: number) {
+  if (!ctx || s.stopAt !== null || !s.name) return;
+  if (s.track && !s.waiting && s.rolling) resume.set(s.track, { name: s.name, at: s.el.currentTime, when: Date.now() });
+  s.stopAt = ctx.currentTime + time;
+  ramp(s.bus, 0, time);
+  const gen = s.gen;
+  setTimeout(() => {
+    if (s.gen === gen) release(s);
+  }, time * 1000 + 200);
+}
+
+/** 이 곡 다음에 올 곡(하나뿐이면 같은 곡을 다시) */
+function nextName(s: Slot): string | null {
+  if (!s.track) return null;
+  const list = bgmPlaylist(s.track).filter((n) => !failed.has(n));
+  if (list.length === 0) return null;
+  return list[(list.indexOf(s.name ?? "") + 1) % list.length];
+}
+
+/** 재생 중 가끔 불린다: 끝나기 조금 전에 다음 곡을 받아 두고, 잦아들 때 겹쳐 넘어간다 */
+function follow(s: Slot) {
+  if (!ctx || !s.name || s.stopAt !== null || s.waiting || !Number.isFinite(s.el.duration)) return;
+  const end = Math.min(s.el.duration, BGM_META[s.name]?.[2] ?? s.el.duration);
+  const left = end - s.el.currentTime;
+  if (left < 14 && !s.next && s.track) {
+    const n = nextName(s);
+    if (n) s.next = load(ctx, s.track, n, BGM_META[n]?.[1] ?? 0, true);
+  }
+  if (left < OVERLAP) moveOn(s);
+}
+
+function moveOn(s: Slot) {
+  if (!ctx || !s.track || current !== s.track) return;
+  const n = nextName(s);
+  const track = s.track;
+  const next = s.next?.waiting && s.next.track === track ? s.next : n ? load(ctx, track, n, BGM_META[n]?.[1] ?? 0, true) : null;
+  if (!next) {
+    // 넘어갈 자리가 없으면 처음부터 다시
+    s.el.currentTime = BGM_META[s.name ?? ""]?.[1] ?? 0;
+    roll(s);
+    return;
+  }
+  fadeSlot(s, OVERLAP);
+  resume.delete(track);
+  roll(next);
+}
+
+/** 파일을 못 불러왔을 때: 같은 장면의 다른 곡 → 그것도 없으면 만든 곡 */
+function fail(s: Slot) {
+  const { name, track, stopAt, waiting } = s;
+  if (name) failed.add(name);
+  release(s);
+  if (!ctx || waiting || stopAt !== null || !track || current !== track || desired !== track) return;
+  if (!startFile(ctx, track)) {
+    current = null;
+    startSynth(ctx, track);
+  }
 }
 
 /** 재생 중인 곡 모두 페이드아웃 */
 function fadeOutAll(c: AudioContext, time: number) {
   const now = c.currentTime;
-  for (const p of files) {
-    if (p.stopAt !== null) continue;
-    p.stopAt = now + time;
-    p.bus.gain.cancelScheduledValues(now);
-    p.bus.gain.setValueAtTime(p.bus.gain.value, now);
-    p.bus.gain.linearRampToValueAtTime(0, now + time);
-    setTimeout(() => {
-      dropFile(p);
-      files = files.filter((f) => f !== p);
-    }, time * 1000 + 200);
+  for (const s of slots) {
+    if (s.waiting) release(s);
+    else fadeSlot(s, time);
   }
   for (const p of players) {
     if (p.stopAt !== null) continue;
     p.stopAt = now + time;
-    p.bus.gain.cancelScheduledValues(now);
-    p.bus.gain.setValueAtTime(p.bus.gain.value, now);
-    p.bus.gain.linearRampToValueAtTime(0, now + time);
+    ramp(p.bus, 0, time);
   }
 }
 
-/** 파일 곡 시작. 못 하면 false */
+/** 파일 곡 시작. 못 하면 false. 조금 전에 듣던 장면이면 그 자리부터 */
 function startFile(c: AudioContext, track: BgmTrack): boolean {
-  if (!fileMaster || typeof Audio === "undefined") return false;
-  const name = bgmFileFor(track);
-  if (failed.has(name)) return false;
+  const list = bgmPlaylist(track).filter((n) => !failed.has(n));
+  if (list.length === 0) return false;
+  const back = resume.get(track);
+  const again = back && Date.now() - back.when < RESUME_MS && list.includes(back.name) ? back : null;
+  const name = again?.name ?? list[0];
+  const [, start, end] = BGM_META[name] ?? [0, 0, Infinity];
+  return load(c, track, name, again && again.at < end - 20 ? again.at : start, false) !== null;
+}
+
+/** 손으로 만진 순간 자리 셋을 모두 깨워 둔다(그래야 나중에 저절로 다음 곡으로 넘어갈 수 있다) */
+function blessSlots(c: AudioContext) {
+  if (blessed || !fileMaster || typeof Audio === "undefined" || isBgmMuted()) return;
+  blessed = true;
   try {
-    const el = new Audio(`/audio/bgm/${name}.mp3`);
-    el.loop = true;
-    el.preload = "auto";
-    const src = c.createMediaElementSource(el);
-    const bus = c.createGain();
-    const now = c.currentTime;
-    bus.gain.setValueAtTime(0, now);
-    bus.gain.linearRampToValueAtTime(1, now + FADE);
-    src.connect(bus).connect(fileMaster);
-    const p: FilePlayer = { el, bus, stopAt: null };
-    files.push(p);
-    const fail = () => {
-      if (failed.has(name)) return;
-      failed.add(name);
-      dropFile(p);
-      files = files.filter((f) => f !== p);
-      // 아직 이 곡을 원하면 만든 곡으로 대신
-      if (current === track && desired === track && ctx) {
-        current = null;
-        startSynth(ctx, track);
-      }
-    };
-    el.addEventListener("error", fail);
-    if (document.visibilityState !== "hidden") void el.play().catch(() => {
-      // 자동 재생 막힘은 실패가 아님(다음 터치에 다시 시도)
-      if (el.error) fail();
-    });
-    return true;
-  } catch {
-    failed.add(name);
-    return false;
-  }
+    while (slots.length < SLOTS) slots.push(makeSlot(c, fileMaster));
+    for (const s of slots) {
+      if (s.name) continue;
+      s.el.src = SILENCE;
+      void s.el.play().catch(() => undefined);
+    }
+  } catch { /* 조용히 넘어감 */ }
 }
 
 /** 새 곡 시작(이전 곡과 크로스페이드): 파일 곡 먼저, 안 되면 만든 곡 */
@@ -486,12 +705,12 @@ function onVisibility() {
   try {
     if (document.visibilityState === "hidden") {
       stopTimer();
-      files.forEach((p) => p.el.pause());
+      slots.forEach((s) => s.el.pause());
       void c.suspend().catch(() => undefined);
     } else if (unlocked) {
       void c.resume().catch(() => undefined);
       if (players.length > 0) startTimer();
-      files.filter((p) => p.stopAt === null).forEach((p) => void p.el.play().catch(() => undefined));
+      slots.filter((s) => s.name && s.stopAt === null && !s.waiting).forEach(roll);
     }
   } catch { /* 조용히 넘어감 */ }
 }
@@ -533,6 +752,20 @@ export function stopBgm(): void {
   if (ctx) fadeOutAll(ctx, FADE);
 }
 
+/** 누가 말하는 동안 음악을 살짝 줄인다(true) / 되돌린다(false). 음악이 꺼져 있거나 아직 안 켜졌어도 안전 */
+export function duckBgm(on: boolean): void {
+  if (ducked === on) return;
+  ducked = on;
+  if (!ctx || !duck) return;
+  try {
+    const now = ctx.currentTime;
+    duck.gain.cancelScheduledValues(now);
+    duck.gain.setValueAtTime(duck.gain.value, now);
+    // 줄 때는 금방, 돌아올 때는 천천히
+    duck.gain.setTargetAtTime(on ? DUCK : 1, now, on ? 0.1 : 0.5);
+  } catch { /* 조용히 넘어감 */ }
+}
+
 /** 음소거 설정(localStorage에 저장) */
 export function setBgmMuted(muted: boolean): void {
   if (typeof window === "undefined") return;
@@ -551,9 +784,7 @@ export function setBgmMuted(muted: boolean): void {
       fileMaster.gain.linearRampToValueAtTime(muted ? 0 : FILE_VOLUME, now + 0.2);
     }
     if (muted) {
-      const oldFiles = files;
-      files = [];
-      setTimeout(() => oldFiles.forEach(dropFile), 300);
+      slots.forEach((s) => fadeSlot(s, 0.25));
       // 스케줄러를 멈추고 곡을 비운다(CPU 쓰지 않기)
       stopTimer();
       const old = players;
@@ -590,7 +821,8 @@ export function unlockBgm(): void {
   try {
     if (c.state !== "running" && document.visibilityState !== "hidden") void c.resume().catch(() => undefined);
     // 자동 재생이 막혀 멈춰 있던 파일 곡을 이 터치로 다시
-    files.filter((p) => p.stopAt === null && p.el.paused).forEach((p) => void p.el.play().catch(() => undefined));
+    slots.filter((s) => s.name && s.stopAt === null && !s.waiting && s.el.paused).forEach(roll);
   } catch { /* 조용히 넘어감 */ }
   sync();
+  blessSlots(c);
 }

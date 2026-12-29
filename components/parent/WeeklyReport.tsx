@@ -9,7 +9,7 @@ import { lastDays, localDateKey } from "@/lib/pet";
 import { AREA_LABEL, areaCounts, recommendAreas } from "@/lib/recommend";
 import { nextWeekChecklist, playSummary, weeklyQuestions } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
-import { SCHOOL_WEEK } from "@/lib/school-week";
+import { ALL_SCHOOL_DAYS } from "@/lib/school-week";
 import { talesFinished } from "@/lib/stage-tales";
 import { villageReport } from "@/lib/villageBook";
 import { PRACTICE } from "@/lib/practice";
@@ -31,7 +31,7 @@ export default function WeeklyReport() {
   const storySeen = useAppStore((s) => s.storySeen);
   const tales = talesFinished(storySeen);
   const daysDone = useAppStore((s) => s.daysDone);
-  const weekDone = SCHOOL_WEEK.filter((d) => daysDone.includes(d.id));
+  const weekDone = ALL_SCHOOL_DAYS.filter((d) => daysDone.includes(d.id));
   const pw = usePracticeWeek();
 
   const r = useMemo(() => {

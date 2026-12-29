@@ -74,6 +74,7 @@ import Scenery, { onGroundTap } from "./Scenery";
 import { labelTexture, setLook, Toon } from "./toon";
 import SkyDome, { type SkyColors } from "./SkyDome";
 import HideSeek from "./HideSeek";
+import PalYard from "./PalYard";
 import StoryWorld from "./StoryWorld";
 
 const SKY: Record<DayPart, { bg: string; fog: string; hemiSky: string; hemiGround: string; hemi: number; sun: string; sunI: number; sunPos: [number, number, number] }> = {
@@ -158,6 +159,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <HideSeek reduce={reduce} />
+      <PalYard reduce={reduce} />
       <Player />
       <TapMarker />
       <CameraRig />

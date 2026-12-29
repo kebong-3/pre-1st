@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { LIFE_GAMES } from "@/lib/life";
+import { HAND_GAMES, LIFE_GAMES } from "@/lib/life";
+import { treeReport } from "@/lib/palm-tree";
+import { localDateKey } from "@/lib/pet";
 import { storyPos } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { nextTale, TALE } from "@/lib/tale";
@@ -18,10 +20,12 @@ export default function ParentStoryCard() {
   const taleDone = useAppStore((s) => s.taleDone);
   const taleOpen = useTaleOpen();
   const [open, setOpen] = useState(false);
+  const [leafList, setLeafList] = useState(false);
   const [taleList, setTaleList] = useState(false);
   if (!hydrated) return null;
   const tale = taleOpen ? nextTale(taleDone) : null;
   const pos = storyPos(chapterDone, storyStep);
+  const tree = treeReport(lifeDone, Number(localDateKey().slice(-2)));
   const tried = LIFE_GAMES.filter((g) => (lifeDone[g.id] ?? 0) > 0);
 
   return (
@@ -78,6 +82,33 @@ export default function ParentStoryCard() {
         </div>
       )}
       {tried.length > 0 && <p className="mt-2 text-base text-stone-600">게임에서 연습해 본 것: {tried.map((g) => `${g.emoji} ${g.title}`).join(", ")}</p>}
+      <div className="mt-3 rounded-xl bg-lime-50 p-3 text-base leading-relaxed text-stone-700">
+        <p>
+          <b>🌳 학교 둘째 주 「손바닥 나무」</b> · 무엇이든 대신 해 주던 다해 도깨비가 옆에서 기다리는 법을 배우는 이야기예요. 아이가 제 손으로 해 본 일마다 잎이 한 장 돋아요.
+        </p>
+        {tree.tried.length > 0 && <p className="mt-2">손으로 해 본 것: {tree.tried.map((g) => `${g.emoji} ${g.title}`).join(", ")}</p>}
+        {tree.home && (
+          <p className="mt-2">
+            <b>집에서 해 볼 한 가지</b> · {tree.home.emoji} {tree.home.parentTip}
+          </p>
+        )}
+        <button type="button" onClick={() => setLeafList(!leafList)} className="mt-2 min-h-14 w-full rounded-xl bg-white px-3 text-left text-base font-bold text-stone-700" aria-expanded={leafList}>
+          손놀이마다 집에서 진짜로 해 보기 {leafList ? "▲" : "▼"}
+        </button>
+        {leafList && (
+          <ul className="mt-2 flex flex-col gap-2">
+            {HAND_GAMES.map((g) => (
+              <li key={g.id} className="rounded-xl border border-lime-200 bg-white p-3">
+                <b>
+                  {g.emoji} {g.title}
+                </b>{" "}
+                — {g.parentTip}
+                {g.vary && <span className="mt-1 block text-stone-500">※ {g.vary}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <button type="button" onClick={() => setOpen(!open)} className="mt-3 min-h-12 w-full rounded-xl bg-stone-100 px-3 text-left text-base font-bold text-stone-700" aria-expanded={open}>
         생활 놀이 8가지 · 집에서 진짜로 연습하는 법 {open ? "▲" : "▼"}
       </button>

@@ -823,9 +823,9 @@ function Lights({ st, simRef, sunRef }: { st: Stage; simRef: Ref<Sim>; sunRef: R
   );
 }
 
-export type StageSceneProps = { st: Stage; simRef: Ref<Sim>; apiRef: Ref<StageApi | null>; onEvents: (e: Ev[]) => void; reduce: boolean };
+export type StageSceneProps = { st: Stage; simRef: Ref<Sim>; apiRef: Ref<StageApi | null>; onEvents: (e: Ev[]) => void; reduce: boolean; /** 위에 다른 화면이 겹쳐 있으면 그리기를 쉰다 */ rest?: boolean };
 
-export default function StageScene({ st, simRef, apiRef, onEvents, reduce }: StageSceneProps) {
+export default function StageScene({ st, simRef, apiRef, onEvents, reduce, rest = false }: StageSceneProps) {
   const sky = SKY[st.mode];
   const burstRef = useRef<StageApi["burst"]>(() => {});
   const sunRef = useRef<THREE.DirectionalLight | null>(null);
@@ -835,6 +835,7 @@ export default function StageScene({ st, simRef, apiRef, onEvents, reduce }: Sta
   return (
     <Canvas
       shadows
+      frameloop={rest ? "never" : "always"}
       dpr={[1, 1.5]}
       camera={{ fov: 52, near: 0.3, far: 190, position: [0, 9, 20] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}

@@ -1,11 +1,14 @@
 /**
  * 짧은 효과음(Web Audio).
- * 무료(CC0) 소리 파일(public/audio/sfx, 출처는 public/audio/CREDITS.md)이 있으면 그것을, 아직 못 불러왔거나 실패하면 직접 만든 소리를 낸다.
- * 모든 소리는 하나의 마스터 음량 + 부드러운 압축기를 거쳐서 갑자기 큰 소리가 나지 않는다.
- * 만든 소리는 날카로운 사각파·톱니파 대신 사인파·삼각파·걸러 낸 잡음을 쓰고, 시작과 끝을 부드럽게 해 "틱" 하는 잡음이 없게 한다.
- * 같은 소리를 연달아 내면 음높이를 조금씩 바꿔 단조롭지 않게 한다.
+ * 소리는 세 갈래에서 온다:
+ *  1) 소리 공장(lib/foley.ts): 손놀이·톡·칭찬·발소리. 처음 낼 때 한 번 그려 두고, 부를 때마다 결이 조금 다른 변주를 돌려 쓴다.
+ *  2) 작은 파일(public/audio/sfx): 문·책장·동전·상자(CC0, 출처는 public/audio/CREDITS.md)와 미리 그려 둔 가락(찾기~팡파르).
+ *  3) 이 파일의 즉석 소리(RECIPES): 나머지. 파일을 못 불러왔을 때도 이쪽이나 1)이 대신한다.
+ * 모두 한 방에서 나는 것처럼 같은 짧은 울림을 지나고, 압축기와 둥근 천장을 거쳐서 여러 소리가 겹쳐도 찢어지지 않는다.
  * 지원하지 않거나 막혀 있으면 조용히 넘어간다.
  */
+import { babbleSec, renderBabble } from "./babble";
+import { FOLEY_SR, renderFoley, type FoleyName } from "./foley";
 import { BEACH_Z, FOUNTAIN, nearPath, onPier, PLAZA_R, RIVER } from "./village";
 import type { VoiceCue } from "./voices";
 
@@ -15,13 +18,25 @@ export type Sfx =
   | "door" | "page" | "coin" | "chest" | "find" | "yay" | "discover" | "treasure" | "fanfare" | "levelup" | "open" | "close"
   // 마을·놀이·건물 안 소리(공용 이름: 놀이와 건물 안에서도 이 이름으로 부른다)
   | "step" | "arrive" | "kick" | "goal" | "cheer" | "whistle" | "xylo" | "swing" | "slide" | "bounce" | "bell" | "squeak"
-  | "bubble" | "rustle" | "click" | "shelf" | "chalk" | "knock" | "clap" | "pour" | "zip";
+  | "bubble" | "rustle" | "click" | "shelf" | "chalk" | "knock" | "clap" | "pour" | "zip"
+  // 손으로 해 보는 놀이(뜯기·짜기·아삭·후루룩·싹둑·쓱쓱·돌돌·닦기·물 내리기·불·꺼억·뚝딱·식판·꿀꺽)
+  | "peel" | "squirt" | "crunch" | "slurp" | "snip" | "scribble" | "sharpen" | "wipe" | "flush" | "fire" | "burp" | "magic" | "tray" | "gulp";
 
-/** 파일로 내는 소리와 음량 */
+/** 파일로 내는 소리와 음량(모두 재서 비슷한 크기로 맞췄다) */
 const SAMPLES: Partial<Record<Sfx, number>> = {
-  pop: 0.45, tick: 0.3, ding: 0.42, chime: 0.42, open: 0.4, close: 0.4,
-  door: 0.5, page: 0.5, coin: 0.42, chest: 0.5, find: 0.42, yay: 0.42, discover: 0.4, treasure: 0.4, fanfare: 0.36, levelup: 0.36,
+  door: 0.26, page: 0.72, coin: 0.42, chest: 0.26,
+  find: 0.4, yay: 0.4, discover: 0.4, treasure: 0.4, fanfare: 0.4, levelup: 0.4,
 };
+
+/** 소리 공장에서 그리는 소리와 변주 개수(파일로 미리 그려 둔 가락은 파일이 없을 때만) */
+const FOLEY_VARIANTS: Partial<Record<Sfx, number>> = {
+  peel: 4, squirt: 4, crunch: 4, slurp: 4, snip: 4, scribble: 4, sharpen: 4, wipe: 4, flush: 2, fire: 3, burp: 3, magic: 3, tray: 4, gulp: 4,
+  pop: 6, tick: 3, click: 3, open: 1, close: 1, ding: 4, chime: 4, sparkle: 3, arrive: 3, nom: 3,
+  find: 1, yay: 1, discover: 1, treasure: 1, levelup: 1, fanfare: 1,
+};
+
+/** note(0~7)를 주면 조금씩 높아지는 손놀이 소리: 끝에 가까워질수록 note를 올리면 "다 돼 간다"가 들린다 */
+const RISING: ReadonlySet<Sfx> = new Set<Sfx>(["peel", "squirt", "crunch", "slurp", "snip", "scribble", "sharpen", "wipe", "gulp", "pop"]);
 
 /* ---------- 순수 함수(테스트용) ---------- */
 
@@ -39,11 +54,12 @@ export function xyloHz(note: number): number {
  * 음계가 정해진 소리(실로폰·피아노·노래)는 흔들지 않는다.
  */
 export const PITCH_SPREAD: Record<Sfx, number> = {
-  pop: 0.06, ding: 0.03, boing: 0.06, tick: 0.04, splash: 0.08, chime: 0.02, drum: 0.05, piano: 0, nom: 0.06, sparkle: 0.04, crack: 0.08,
-  jump: 0.05, song: 0, whoosh: 0.08, door: 0.04, page: 0.08, coin: 0.03, chest: 0.03, find: 0.03, yay: 0.03, discover: 0.02, treasure: 0.02,
-  fanfare: 0, levelup: 0, open: 0.05, close: 0.05, step: 0.09, arrive: 0.02, kick: 0.07, goal: 0, cheer: 0.06, whistle: 0.03, xylo: 0,
+  pop: 0.02, ding: 0.01, boing: 0.06, tick: 0.04, splash: 0.08, chime: 0.006, drum: 0.05, piano: 0, nom: 0.06, sparkle: 0.01, crack: 0.08,
+  jump: 0.05, song: 0, whoosh: 0.08, door: 0.04, page: 0.08, coin: 0.03, chest: 0.03, find: 0.008, yay: 0.008, discover: 0, treasure: 0,
+  fanfare: 0, levelup: 0, open: 0.015, close: 0.015, step: 0.09, arrive: 0.006, kick: 0.07, goal: 0, cheer: 0.06, whistle: 0.03, xylo: 0,
   swing: 0.08, slide: 0.06, bounce: 0.07, bell: 0.02, squeak: 0.1, bubble: 0.12, rustle: 0.1, click: 0.05, shelf: 0.06, chalk: 0.1,
   knock: 0.06, clap: 0.08, pour: 0.06, zip: 0.08,
+  peel: 0.06, squirt: 0.06, crunch: 0.06, slurp: 0.06, snip: 0.06, scribble: 0.06, sharpen: 0.06, wipe: 0.06, flush: 0.06, fire: 0.06, burp: 0.06, magic: 0.02, tray: 0.06, gulp: 0.06,
 };
 
 /** 음높이 변주 배율(1 ± 폭). rand는 0~1 */
@@ -114,7 +130,7 @@ export function createStepClock(rand: () => number = Math.random) {
 const buffers = new Map<Sfx, AudioBuffer>();
 let loading = false;
 
-/** 처음 소리를 낼 때 파일들을 한 번에 불러 둔다(작은 파일 16개, 모두 합쳐 약 220KB) */
+/** 처음 소리를 낼 때 파일들을 한 번에 불러 둔다(작은 파일 10개, 모두 합쳐 약 130KB) */
 function loadSamples(c: AudioContext) {
   if (loading || typeof fetch === "undefined") return;
   loading = true;
@@ -144,24 +160,74 @@ function audio(): AudioContext | null {
   }
 }
 
-/** 모든 효과음이 지나가는 마스터: 음량 → 부드러운 압축기(갑자기 큰 소리 방지) → 스피커 */
+/** 모든 효과음이 지나가는 길: 음량 → (그대로 + 짧은 방 울림) → 부드러운 압축 → 둥근 천장 → 스피커 */
 function bus(c: AudioContext): AudioNode {
   if (master) return master;
   const g = c.createGain();
   g.gain.value = 0.85;
+  let out: AudioNode = c.destination;
+  try {
+    // 둥근 천장: 아주 많은 소리가 겹쳐도 0.9를 넘지 않고 찢어지는 대신 둥글게 눌린다
+    const top = c.createWaveShaper();
+    top.curve = softCeiling();
+    top.connect(c.destination);
+    out = top;
+  } catch {
+    // 없는 기기에서는 압축기만
+  }
   try {
     const comp = c.createDynamicsCompressor();
-    comp.threshold.value = -20;
-    comp.knee.value = 16;
-    comp.ratio.value = 5;
+    comp.threshold.value = -16;
+    comp.knee.value = 14;
+    comp.ratio.value = 3;
     comp.attack.value = 0.004;
-    comp.release.value = 0.22;
-    g.connect(comp).connect(c.destination);
+    comp.release.value = 0.2;
+    // 압축기는 스스로 소리를 키운다(표준 동작). 키운 만큼 되돌려 잰 크기를 지킨다
+    const trim = c.createGain();
+    trim.gain.value = 0.9;
+    comp.connect(trim).connect(out);
+    out = comp;
   } catch {
-    g.connect(c.destination);
+    // 압축기가 없어도 소리는 난다
+  }
+  g.connect(out);
+  try {
+    // 한 교실 안에 있는 것 같은 짧은 울림
+    const room = c.createConvolver();
+    room.buffer = roomImpulse(c);
+    const wet = c.createGain();
+    wet.gain.value = 0.2;
+    g.connect(room).connect(wet).connect(out);
+  } catch {
+    // 울림 없이도 괜찮다
   }
   master = g;
   return g;
+}
+
+/** 0.6까지는 그대로, 그 위로는 0.9를 향해 둥글게 */
+export function softCeiling(n = 1025): Float32Array<ArrayBuffer> {
+  const k = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    const a = Math.abs(x);
+    k[i] = a < 0.6 ? x : Math.sign(x) * (0.6 + 0.3 * Math.tanh((a - 0.6) / 0.3));
+  }
+  return k;
+}
+
+function roomImpulse(c: AudioContext): AudioBuffer {
+  const len = Math.floor(c.sampleRate * 0.5);
+  const b = c.createBuffer(1, len, c.sampleRate);
+  const d = b.getChannelData(0);
+  let lp = 0;
+  for (let i = 0; i < len; i++) {
+    const s = i / c.sampleRate;
+    // 벽에 부딪히고 올수록 어두워진다
+    lp += (Math.random() * 2 - 1 - lp) * (0.12 + 0.4 * Math.exp(-s * 14));
+    d[i] = s < 0.009 ? 0 : lp * Math.exp(-s * 11);
+  }
+  return b;
 }
 
 function noise(c: AudioContext): AudioBuffer {
@@ -185,6 +251,49 @@ function playSample(c: AudioContext, kind: Sfx, rate: number): boolean {
   src.connect(g).connect(bus(c));
   src.start();
   return true;
+}
+
+/** 그려 둔 소리(이름과 변주마다 하나) */
+const drawn = new Map<string, AudioBuffer>();
+
+function drawnBuffer(c: AudioContext, key: string, draw: () => Float32Array): AudioBuffer {
+  const old = drawn.get(key);
+  if (old) return old;
+  const x = draw();
+  const b = c.createBuffer(1, x.length, FOLEY_SR);
+  b.getChannelData(0).set(x);
+  drawn.set(key, b);
+  return b;
+}
+
+function playBuffer(c: AudioContext, out: AudioNode, buf: AudioBuffer, t: number, rate = 1, vol = 1) {
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  if (vol === 1) src.connect(out);
+  else {
+    const g = c.createGain();
+    g.gain.value = vol;
+    src.connect(g).connect(out);
+  }
+  src.start(t);
+}
+
+const turnOf = new Map<string, number>();
+/** 소리 공장의 소리를 낸다. 부를 때마다 다음 변주로 넘어간다 */
+function foley(c: AudioContext, out: AudioNode, t: number, name: FoleyName, count: number, rate = 1, vol = 1) {
+  const n = turnOf.get(name) ?? Math.floor(Math.random() * count);
+  turnOf.set(name, n + 1);
+  const get = (i: number) => drawnBuffer(c, `${name}:${i % count}`, () => renderFoley(name, i % count));
+  playBuffer(c, out, get(n), t, rate, vol);
+  // 다음 변주는 한가할 때 미리 그려 둔다
+  if (count > 1 && !drawn.has(`${name}:${(n + 1) % count}`)) setTimeout(() => {
+    try {
+      get(n + 1);
+    } catch {
+      // 다음에 부를 때 그리면 된다
+    }
+  }, 250);
 }
 
 /* ---------- 소리 재료 ---------- */
@@ -282,51 +391,20 @@ function clapOnce(c: AudioContext, out: AudioNode, t: number, vol: number, f = 1
   for (let i = 0; i < 3; i++) hiss(c, out, t + i * 0.009, { f, q: 1.1, vol: vol * (i === 2 ? 1 : 0.6), dur: i === 2 ? 0.11 : 0.02, a: 0.001, lp: 5000 });
 }
 
-/** 펫/아이 발소리: 바닥마다 다른 결, 아주 작게 */
-function footstep(c: AudioContext, out: AudioNode, t: number, v: number, surface: Surface) {
-  const k = 0.75; // 발소리 전체 크기
-  switch (surface) {
-    case "grass":
-      hiss(c, out, t, { f: 650 * v, q: 0.8, vol: 0.05 * k, dur: 0.09, a: 0.008, lp: 2200 });
-      tone(c, out, t, { f: 120 * v, to: 85, vol: 0.05 * k, dur: 0.07, a: 0.004 });
-      break;
-    case "path":
-      hiss(c, out, t, { f: 1300 * v, q: 1.4, vol: 0.04 * k, dur: 0.05, a: 0.002, lp: 3200 });
-      tone(c, out, t, { f: 150 * v, to: 100, vol: 0.06 * k, dur: 0.06, a: 0.002 });
-      break;
-    case "sand":
-      hiss(c, out, t, { filter: "lowpass", f: 900 * v, vol: 0.05 * k, dur: 0.13, a: 0.02 });
-      tone(c, out, t, { f: 95 * v, to: 70, vol: 0.035 * k, dur: 0.08, a: 0.01 });
-      break;
-    case "snow":
-      // 뽀드득: 작은 알갱이 소리 3개
-      for (let i = 0; i < 3; i++) hiss(c, out, t + i * 0.025, { f: (1700 + i * 300) * v, q: 0.9, vol: 0.03 * k, dur: 0.04, a: 0.003, lp: 3600 });
-      tone(c, out, t, { f: 110 * v, to: 80, vol: 0.04 * k, dur: 0.07, a: 0.004 });
-      break;
-    case "wood":
-      tone(c, out, t, { f: 230 * v, to: 170, type: "triangle", vol: 0.07 * k, dur: 0.09, a: 0.002, lp: 900 });
-      hiss(c, out, t, { f: 850 * v, q: 1.6, vol: 0.025 * k, dur: 0.04, a: 0.002 });
-      break;
-  }
-}
+/** 펫/아이 발소리: 바닥마다 다른 결, 아주 작게(SURFACES 차례 = step0~step4) */
+const STEP_NAMES = ["step0", "step1", "step2", "step3", "step4"] as const;
+const footstep = (c: AudioContext, out: AudioNode, t: number, v: number, surface: number) => foley(c, out, t, STEP_NAMES[((Math.round(surface) % 5) + 5) % 5], 4, v);
 
 type Recipe = (c: AudioContext, out: AudioNode, t: number, v: number, note: number) => void;
 
-/** 만든 소리(모든 이름이 저마다 다른 소리) */
-const RECIPES: Record<Sfx, Recipe> = {
-  pop: (c, o, t, v) => tone(c, o, t, { f: 480 * v, to: 820 * v, vol: 0.16, dur: 0.1, a: 0.004, lp: 3000 }),
-  ding: (c, o, t, v) => mallet(c, o, t, 1046 * v, 0.09, 0.6, [[2.0, 0.3, 0.5], [3.01, 0.12, 0.3]]),
+/** 즉석에서 만드는 소리(소리 공장에 없는 이름과, 파일이 없을 때 대신할 소리) */
+const RECIPES: Partial<Record<Sfx, Recipe>> = {
   boing: (c, o, t, v) => tone(c, o, t, { f: 170 * v, to: 400 * v, vol: 0.15, dur: 0.34, a: 0.008, vib: [11, 18] }),
-  tick: (c, o, t, v) => {
-    tone(c, o, t, { f: 1150 * v, type: "triangle", vol: 0.05, dur: 0.035, a: 0.002, lp: 2600 });
-    tone(c, o, t + 0.09, { f: 950 * v, type: "triangle", vol: 0.04, dur: 0.035, a: 0.002, lp: 2600 });
-  },
   splash: (c, o, t, v) => {
     hiss(c, o, t, { f: 1500 * v, to: 450, q: 0.8, vol: 0.12, dur: 0.38, a: 0.01, lp: 4000 });
     tone(c, o, t + 0.05, { f: 700 * v, to: 1300 * v, vol: 0.05, dur: 0.07, a: 0.003 });
     tone(c, o, t + 0.16, { f: 900 * v, to: 1600 * v, vol: 0.04, dur: 0.06, a: 0.003 });
   },
-  chime: (c, o, t, v) => [784, 988, 1175].forEach((f, i) => mallet(c, o, t + i * 0.11, f * v, 0.07, 0.5, [[2.0, 0.2, 0.4]])),
   drum: (c, o, t, v) => {
     tone(c, o, t, { f: 150 * v, to: 55, vol: 0.26, dur: 0.3, a: 0.003 });
     hiss(c, o, t, { filter: "lowpass", f: 400, vol: 0.08, dur: 0.06, a: 0.002 });
@@ -336,8 +414,6 @@ const RECIPES: Record<Sfx, Recipe> = {
     tone(c, o, t, { f, type: "triangle", vol: 0.12, dur: 0.7, a: 0.005, lp: 2400 });
     tone(c, o, t, { f: f * 2, vol: 0.03, dur: 0.35, a: 0.004 });
   },
-  nom: (c, o, t, v) => [0, 0.15, 0.3].forEach((d) => tone(c, o, t + d, { f: 340 * v, to: 230 * v, type: "triangle", vol: 0.09, dur: 0.1, a: 0.01, lp: 1400 })),
-  sparkle: (c, o, t, v) => [1568, 1976, 2349, 2637].forEach((f, i) => tone(c, o, t + i * 0.06, { f: f * v, vol: 0.045, dur: 0.28, a: 0.004, lp: 6000 })),
   crack: (c, o, t, v) => {
     hiss(c, o, t, { filter: "highpass", f: 1800 * v, vol: 0.08, dur: 0.035, a: 0.001, lp: 6000 });
     hiss(c, o, t + 0.06, { filter: "highpass", f: 1500 * v, vol: 0.06, dur: 0.045, a: 0.001, lp: 6000 });
@@ -358,45 +434,21 @@ const RECIPES: Record<Sfx, Recipe> = {
   },
   chest: (c, o, t, v) => {
     tone(c, o, t, { f: 140 * v, to: 90, type: "triangle", vol: 0.14, dur: 0.18, a: 0.004, lp: 800 });
-    RECIPES.sparkle(c, o, t + 0.18, v, 0);
+    foley(c, o, t + 0.18, "sparkle", 3, v);
   },
-  find: (c, o, t, v) => RECIPES.sparkle(c, o, t, v, 0),
-  yay: (c, o, t, v) => {
-    RECIPES.chime(c, o, t, v, 0);
-    RECIPES.cheer(c, o, t + 0.1, v, 0);
-  },
-  discover: (c, o, t, v) => [659, 784, 1047, 1319].forEach((f, i) => mallet(c, o, t + i * 0.09, f * v, 0.06, 0.6, [[2.0, 0.2, 0.4]])),
-  treasure: (c, o, t, v) => {
-    RECIPES.chime(c, o, t, v, 0);
-    RECIPES.sparkle(c, o, t + 0.25, v, 0);
-  },
-  fanfare: (c, o, t) => fanfare(c, o, t),
-  levelup: (c, o, t) => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(c, o, t + i * 0.08, { f, type: "triangle", vol: 0.08, dur: 0.3, a: 0.005, lp: 3000 })),
-  open: (c, o, t, v) => tone(c, o, t, { f: 420 * v, to: 760 * v, vol: 0.13, dur: 0.14, a: 0.006, lp: 2500 }),
-  close: (c, o, t, v) => tone(c, o, t, { f: 700 * v, to: 380 * v, vol: 0.13, dur: 0.14, a: 0.006, lp: 2500 }),
 
   // 공용 이름
-  step: (c, o, t, v, n) => footstep(c, o, t, v, SURFACES[((Math.round(n) % 5) + 5) % 5]),
-  arrive: (c, o, t, v) => {
-    // 짧고 예쁜 "도-솔" 두 음 + 살짝 반짝
-    mallet(c, o, t, 784 * v, 0.05, 0.35, [[2.0, 0.15, 0.4]]);
-    mallet(c, o, t + 0.09, 1175 * v, 0.045, 0.5, [[2.0, 0.12, 0.4]]);
-  },
+  step: (c, o, t, v, n) => footstep(c, o, t, v, n),
   kick: (c, o, t, v) => {
     // 공 차는 둔탁한 퉁
     tone(c, o, t, { f: 125 * v, to: 52, vol: 0.3, dur: 0.18, a: 0.002 });
     hiss(c, o, t, { f: 900 * v, q: 0.9, vol: 0.09, dur: 0.04, a: 0.001, lp: 2500 });
   },
   goal: (c, o, t, v) => {
-    fanfare(c, o, t);
-    RECIPES.cheer(c, o, t + 0.32, v, 0);
+    foley(c, o, t, "yay", 1);
+    cheer(c, o, t + 0.3, v);
   },
-  cheer: (c, o, t, v) => {
-    // 작은 환호: 박수 여러 번 + "와아" 하는 부드러운 잡음
-    hiss(c, o, t, { f: 750 * v, to: 1000 * v, q: 2.5, vol: 0.05, dur: 0.85, a: 0.2, lp: 2500 });
-    hiss(c, o, t, { f: 1150 * v, to: 1400 * v, q: 3, vol: 0.03, dur: 0.75, a: 0.2, lp: 3000 });
-    for (let i = 0; i < 11; i++) clapOnce(c, o, t + i * 0.065 + Math.random() * 0.04, 0.045, 1200 + Math.random() * 900);
-  },
+  cheer: (c, o, t, v) => cheer(c, o, t, v),
   whistle: (c, o, t, v) => {
     // 호루라기 "삑-삐익" (높지만 부드럽게 떨림)
     tone(c, o, t, { f: 1750 * v, vol: 0.05, dur: 0.12, a: 0.01, vib: [32, 45], lp: 4000 });
@@ -439,11 +491,6 @@ const RECIPES: Record<Sfx, Recipe> = {
     // 바스락: 높은 잡음이 작게 여러 번
     for (let i = 0; i < 5; i++) hiss(c, o, t + i * 0.06 + Math.random() * 0.03, { f: (2600 + Math.random() * 1200) * v, q: 0.8, vol: 0.035, dur: 0.06, a: 0.005, lp: 6000 });
   },
-  click: (c, o, t, v) => {
-    // 아주 작은 톡(버튼·땅 톡)
-    tone(c, o, t, { f: 1400 * v, type: "triangle", vol: 0.035, dur: 0.025, a: 0.002, lp: 3000 });
-    hiss(c, o, t, { filter: "highpass", f: 3000, vol: 0.012, dur: 0.012, a: 0.001, lp: 7000 });
-  },
   shelf: (c, o, t, v) => {
     // 나무 선반에 물건 "달그락·톡"
     tone(c, o, t, { f: 190 * v, to: 150, type: "triangle", vol: 0.12, dur: 0.11, a: 0.002, lp: 900 });
@@ -476,18 +523,28 @@ const RECIPES: Record<Sfx, Recipe> = {
   },
 };
 
-/** 짧은 팡파르(도-미-솔-도~) */
-function fanfare(c: AudioContext, o: AudioNode, t: number) {
-  [523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.1, { f, type: "triangle", vol: 0.08, dur: 0.14, a: 0.006, lp: 3000 }));
-  tone(c, o, t + 0.3, { f: 1047, type: "triangle", vol: 0.09, dur: 0.55, a: 0.01, lp: 3000, vib: [5.5, 6] });
-  tone(c, o, t + 0.3, { f: 659, vol: 0.04, dur: 0.55, a: 0.01 });
+/** 작은 환호: 박수 여러 번 + "와아" 하는 부드러운 잡음 */
+function cheer(c: AudioContext, o: AudioNode, t: number, v: number) {
+  hiss(c, o, t, { f: 750 * v, to: 1000 * v, q: 2.5, vol: 0.32, dur: 0.85, a: 0.2, lp: 2500 });
+  hiss(c, o, t, { f: 1150 * v, to: 1400 * v, q: 3, vol: 0.19, dur: 0.75, a: 0.2, lp: 3000 });
+  for (let i = 0; i < 11; i++) clapOnce(c, o, t + i * 0.065 + Math.random() * 0.04, 0.26, 1200 + Math.random() * 900);
 }
+
+/** 즉석 소리의 크기 맞추기(재어 보고 정한 배율) */
+const TRIM: Partial<Record<Sfx, number>> = {
+  bounce: 1.25, bubble: 2.45, chalk: 8, clap: 4.1, crack: 3.5, knock: 1.8, pour: 3.8, rustle: 4.4, shelf: 2.25, slide: 0.85, song: 1.4,
+  splash: 2.2, squeak: 1.15, swing: 5.7, whoosh: 4.5, xylo: 0.9, zip: 8.5, bell: 1.2,
+};
 
 /** 같은 소리를 아주 짧은 사이에 겹쳐 부르면 한 번만(소리가 쌓여 커지지 않게) */
 const lastAt = new Map<Sfx, number>();
 const MIN_GAP_MS = 35;
 
-/** 효과음 재생. note: 실로폰·피아노는 음(0~7), 발소리는 바닥(0 풀·1 길·2 모래·3 눈·4 나무). 성공 여부만 돌려준다 */
+/**
+ * 효과음 재생. 성공 여부만 돌려준다.
+ * note: 실로폰·피아노는 음(0~7), 발소리는 바닥(0 풀·1 길·2 모래·3 눈·4 나무),
+ * 손놀이 소리(뜯기·짜기·돌리기 …)와 톡은 0~7로 조금씩 높아진다(끝에 가까울수록 올리면 기대가 커진다).
+ */
 export function playSfx(kind: Sfx, note = 0): boolean {
   const c = audio();
   if (!c) return false;
@@ -498,7 +555,23 @@ export function playSfx(kind: Sfx, note = 0): boolean {
     lastAt.set(kind, now);
     const v = pitchVariation(kind);
     if (SAMPLES[kind] !== undefined && playSample(c, kind, v)) return true;
-    RECIPES[kind](c, bus(c), c.currentTime + 0.005, v, note);
+    const t = c.currentTime + 0.005;
+    const count = FOLEY_VARIANTS[kind];
+    if (count) {
+      const up = RISING.has(kind) && Number.isFinite(note) ? 2 ** (Math.min(7, Math.max(0, note)) / 24) : 1;
+      foley(c, bus(c), t, kind as FoleyName, count, v * up);
+      return true;
+    }
+    const draw = RECIPES[kind];
+    if (!draw) return false;
+    let out = bus(c);
+    if (TRIM[kind]) {
+      const g = c.createGain();
+      g.gain.value = TRIM[kind];
+      g.connect(out);
+      out = g;
+    }
+    draw(c, out, t, v, note);
     return true;
   } catch {
     return false;
@@ -523,7 +596,7 @@ export function walkSfx(moving: boolean, moved: number, pos: readonly [number, n
     // 왼발·오른발이 아주 조금 다른 높이
     foot = 1 - foot;
     const v = pitchVariation("step") * (foot ? 1.03 : 0.97);
-    RECIPES.step(c, bus(c), c.currentTime + 0.005, v, SURFACES.indexOf(surfaceAt(pos[0], pos[1], winter)));
+    footstep(c, bus(c), c.currentTime + 0.005, v, SURFACES.indexOf(surfaceAt(pos[0], pos[1], winter)));
   } catch {
     // 소리가 안 나도 걷기는 그대로
   }
@@ -537,66 +610,45 @@ export function arriveSfx(): void {
 
 /* ---------- 등장인물 첫마디 소리 ---------- */
 
-/** 등장인물의 첫마디 소리(대사 앞에 아주 짧게). lib/voices.ts의 cue */
-export function playVoiceCue(cue: VoiceCue): boolean {
+/** 첫마디 소리의 길이(ms). 읽어 주기가 이만큼 기다렸다 시작하면 겹치지 않는다 */
+export function voiceCueMs(cue: VoiceCue, brief = false): number {
+  return cue === "none" ? 0 : Math.round(babbleSec(cue, brief) * 1000);
+}
+
+/**
+ * 등장인물의 첫마디 소리(대사 앞에 아주 짧게). lib/voices.ts의 cue.
+ * 사람처럼 들리는 옹알이(lib/babble.ts)에, 요정의 종이나 진행자의 딩동처럼 그 인물만의 소리를 살짝 얹는다.
+ * brief: 같은 인물이 이어서 말할 때 첫 음절만
+ */
+export function playVoiceCue(cue: VoiceCue, brief = false): boolean {
   if (cue === "none") return false;
   const c = audio();
   if (!c) return false;
   try {
     const o = bus(c);
     const t = c.currentTime + 0.005;
-    const v = 1 + (Math.random() * 2 - 1) * 0.03;
+    const i = turnOf.get(cue + "-cue") ?? 0;
+    turnOf.set(cue + "-cue", i + 1);
+    const key = `cue-${cue}:${i % 3}${brief ? "b" : ""}`;
+    playBuffer(c, o, drawnBuffer(c, key, () => renderBabble(cue, i % 3, brief)), t);
+    if (brief) return true;
     switch (cue) {
-      case "teacher": // 보리 선생님: 낮고 다정한 "음-흠"
-        tone(c, o, t, { f: 196 * v, to: 220 * v, type: "triangle", vol: 0.1, dur: 0.2, a: 0.03, lp: 900 });
-        tone(c, o, t + 0.2, { f: 247 * v, to: 233 * v, type: "triangle", vol: 0.09, dur: 0.26, a: 0.03, lp: 900 });
+      case "bell": // 땡글이: 맑은 종 "땡"
+        mallet(c, o, t, 1318.5, 0.035, 0.5, [[2.0, 0.25, 0.5], [2.76, 0.1, 0.3]]);
         break;
-      case "chirp": // 포포: 작은 삐약
-        tone(c, o, t, { f: 1400 * v, to: 2000 * v, vol: 0.07, dur: 0.07, a: 0.006, lp: 4000 });
-        tone(c, o, t + 0.1, { f: 1550 * v, to: 2200 * v, vol: 0.055, dur: 0.07, a: 0.006, lp: 4000 });
-        break;
-      case "hop": // 토리 선배: 깡총 두 번
-        tone(c, o, t, { f: 520 * v, to: 900 * v, type: "triangle", vol: 0.08, dur: 0.09, a: 0.004, lp: 2500 });
-        tone(c, o, t + 0.12, { f: 700 * v, to: 1200 * v, type: "triangle", vol: 0.08, dur: 0.09, a: 0.004, lp: 2500 });
-        break;
-      case "ahem": // 누리 할아버지: 낮은 헛기침 "흠흠"
-        for (const d of [0, 0.2]) {
-          hiss(c, o, t + d, { f: 380, q: 2.5, vol: 0.05, dur: 0.12, a: 0.01, lp: 900 });
-          tone(c, o, t + d, { f: 120 * v, to: 100 * v, type: "triangle", vol: 0.09, dur: 0.13, a: 0.01, lp: 600 });
-        }
-        break;
-      case "purr": // 나비 언니: 냐~ 올라감
-        tone(c, o, t, { f: 620 * v, to: 860 * v, type: "triangle", vol: 0.08, dur: 0.24, a: 0.02, lp: 2400, vib: [6, 8] });
-        break;
-      case "bell": // 땡글이: 맑은 종
-        mallet(c, o, t, 1760 * v, 0.07, 0.5, [[2.0, 0.25, 0.5], [2.76, 0.1, 0.3]]);
-        break;
-      case "pop": // 꼬깔이: 퐁!
-        tone(c, o, t, { f: 850 * v, to: 1400 * v, vol: 0.11, dur: 0.08, a: 0.004 });
-        tone(c, o, t + 0.08, { f: 1200 * v, to: 650 * v, vol: 0.07, dur: 0.1, a: 0.004 });
-        break;
-      case "growl": // 호떡이: 작고 귀여운 어흥
-        tone(c, o, t, { f: 170 * v, to: 125 * v, type: "triangle", vol: 0.1, dur: 0.28, a: 0.03, lp: 700, vib: [22, 12] });
-        hiss(c, o, t, { f: 300, q: 1.5, vol: 0.03, dur: 0.25, a: 0.04, lp: 800 });
-        break;
-      case "warmhum": // 방아 할머니: 따뜻한 허밍 "음~"
-        tone(c, o, t, { f: 330 * v, to: 294 * v, type: "triangle", vol: 0.08, dur: 0.5, a: 0.06, lp: 1100, vib: [5, 4] });
-        tone(c, o, t, { f: 165 * v, to: 147 * v, vol: 0.04, dur: 0.5, a: 0.06 });
-        break;
-      case "peep": // 내 펫: 아주 작은 아기 "삐"
-        tone(c, o, t, { f: 1900 * v, to: 2300 * v, vol: 0.05, dur: 0.06, a: 0.005, lp: 5000 });
+      case "jingle": // 라디오 진행자: 딩-동
+        mallet(c, o, t, 784, 0.03, 0.35, [[2.0, 0.15, 0.4]]);
+        mallet(c, o, t + 0.17, 1047, 0.03, 0.5, [[2.0, 0.15, 0.4]]);
         break;
       case "bubble": // 몽글이: 몽글
-        tone(c, o, t, { f: 400 * v, to: 780 * v, vol: 0.08, dur: 0.12, a: 0.01 });
-        tone(c, o, t + 0.13, { f: 560 * v, to: 1000 * v, vol: 0.06, dur: 0.12, a: 0.01 });
+        tone(c, o, t, { f: 400, to: 780, vol: 0.03, dur: 0.12, a: 0.01 });
+        tone(c, o, t + 0.16, { f: 560, to: 1000, vol: 0.025, dur: 0.12, a: 0.01 });
         break;
-      case "jingle": // 라디오 진행자: 딩-동 두 음
-        mallet(c, o, t, 784 * v, 0.06, 0.35, [[2.0, 0.15, 0.4]]);
-        mallet(c, o, t + 0.15, 1047 * v, 0.06, 0.5, [[2.0, 0.15, 0.4]]);
+      case "goblin": // 다해: 웃음 앞에 쿵!
+        tone(c, o, t, { f: 120, to: 62, vol: 0.14, dur: 0.2, a: 0.003 });
         break;
-      case "giggle": // 반 친구: "히히" 짧은 두 음
-        tone(c, o, t, { f: 1050 * v, to: 900 * v, type: "triangle", vol: 0.06, dur: 0.07, a: 0.005, lp: 3000 });
-        tone(c, o, t + 0.11, { f: 1180 * v, to: 1000 * v, type: "triangle", vol: 0.06, dur: 0.08, a: 0.005, lp: 3000 });
+      case "roar": // 매콤이: 콧김 한 줄기
+        hiss(c, o, t + 0.2, { filter: "lowpass", f: 900, to: 400, vol: 0.03, dur: 0.3, a: 0.03 });
         break;
     }
     return true;

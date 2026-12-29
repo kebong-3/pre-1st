@@ -3,15 +3,15 @@
  * 내 기록만 보여 준다(남과 비교·순위 없음).
  */
 
-import { CHARACTERS, type CastId } from "./cast";
+import { CHARACTERS, type VillageId } from "./cast";
 import type { ErrandState } from "./errand";
 import { FAVORITE, type GardenState } from "./garden";
 import { LETTER_BY_ID } from "./letters";
 import { NATURE_BY_ID } from "./nature";
 
-export const NEIGHBORS: CastId[] = ["bori", "popo", "tori", "nuri", "nabi", "ttaeng", "kkokkal", "bangah", "hotteok"];
+export const NEIGHBORS: VillageId[] = ["bori", "popo", "tori", "nuri", "nabi", "ttaeng", "kkokkal", "bangah", "hotteok"];
 
-export type NeighborCard = { id: CastId; name: string; gifts: number; favorite: string | null; favoriteName: string | null };
+export type NeighborCard = { id: VillageId; name: string; gifts: number; favorite: string | null; favoriteName: string | null };
 
 /** 선물을 한 번이라도 한 이웃은 좋아하는 과일을 알게 된다 */
 export function neighborCards(g: GardenState): NeighborCard[] {

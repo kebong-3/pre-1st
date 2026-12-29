@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { duckBgm } from "@/lib/bgm";
+import { playVoiceCue, voiceCueMs } from "@/lib/sfx";
 import { isSpeaking, speak, stopSpeaking } from "@/lib/tts";
 import { VOICES } from "@/lib/voices";
 
-type U = { text: string; pitch: number; rate: number; volume: number; voice?: { name: string }; onend?: () => void; onerror?: () => void };
+vi.mock("@/lib/bgm", async (orig) => ({ ...(await orig<typeof import("@/lib/bgm")>()), duckBgm: vi.fn() }));
+vi.mock("@/lib/sfx", async (orig) => ({ ...(await orig<typeof import("@/lib/sfx")>()), playVoiceCue: vi.fn(() => false) }));
+
+type U = { text: string; pitch: number; rate: number; volume: number; voice?: { name: string }; onstart?: () => void; onend?: () => void; onerror?: () => void };
 
 /** 가짜 speechSynthesis: 넘겨받은 문장을 모아 둔다 */
 function fakeSpeech(voices: { name: string; lang: string }[]) {
@@ -95,5 +100,64 @@ describe("인물 목소리로 읽기", () => {
     speak("안녕. 반가워.", "ko-KR", {}, "popo");
     vi.advanceTimersByTime(10_000);
     expect(spoken).toHaveLength(2);
+  });
+
+  it("말하는 동안 음악을 줄이고, 끝나거나 멈추면 되돌린다", () => {
+    const duck = vi.mocked(duckBgm);
+    const { spoken, synth } = fakeSpeech([{ name: "한국어", lang: "ko-KR" }]);
+    duck.mockClear();
+    synth.speaking = true;
+    speak("안녕.", "ko-KR", {}, "somi");
+    expect(duck).toHaveBeenLastCalledWith(true);
+    vi.advanceTimersByTime(1000);
+    expect(duck).toHaveBeenLastCalledWith(true);
+    synth.speaking = false;
+    spoken[0].onend?.();
+    vi.advanceTimersByTime(1000);
+    expect(duck).toHaveBeenLastCalledWith(false);
+    speak("다시 안녕.");
+    expect(duck).toHaveBeenLastCalledWith(true);
+    stopSpeaking();
+    expect(duck).toHaveBeenLastCalledWith(false);
+  });
+
+  it("speaking이 계속 켜져 있다고 우기는 기기에서도 음악은 결국 돌아온다", () => {
+    const duck = vi.mocked(duckBgm);
+    const { synth } = fakeSpeech([{ name: "한국어", lang: "ko-KR" }]);
+    synth.speaking = true;
+    speak("안녕.", "ko-KR", {}, "tori");
+    vi.advanceTimersByTime(20_000);
+    expect(duck).toHaveBeenLastCalledWith(false);
+  });
+
+  it("첫 말은 바로(아이폰), 그다음부터는 첫마디 소리가 끝날 즈음 읽는다. 같은 인물이 이어 말하면 첫마디를 짧게", () => {
+    const cue = vi.mocked(playVoiceCue);
+    const { spoken } = fakeSpeech([{ name: "한국어", lang: "ko-KR" }]);
+    cue.mockClear();
+    cue.mockReturnValue(true);
+    try {
+      speak("안녕.", "ko-KR", {}, "dahae");
+      expect(spoken).toHaveLength(1);
+      expect(cue).toHaveBeenLastCalledWith("goblin", false);
+      spoken[0].onstart?.();
+      spoken[0].onend?.();
+      speak("내가 해 줄게.", "ko-KR", {}, "dahae");
+      expect(cue).toHaveBeenLastCalledWith("goblin", true);
+      vi.advanceTimersByTime(voiceCueMs("goblin", true));
+      expect(spoken).toHaveLength(2);
+      speak("천천히 하렴.", "ko-KR", {}, "neuti");
+      expect(cue).toHaveBeenLastCalledWith("sage", false);
+      expect(spoken).toHaveLength(2);
+      expect(isSpeaking()).toBe(true); // 기다리는 동안에도 "읽는 중"
+      vi.advanceTimersByTime(voiceCueMs("sage"));
+      expect(spoken).toHaveLength(3);
+      // 기다리는 사이에 멈추면 읽지 않는다
+      speak("있잖아!", "ko-KR", {}, "kongi");
+      stopSpeaking();
+      vi.advanceTimersByTime(3000);
+      expect(spoken).toHaveLength(3);
+    } finally {
+      cue.mockReturnValue(false);
+    }
   });
 });

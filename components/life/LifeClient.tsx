@@ -5,6 +5,7 @@ import { useState, type ComponentType } from "react";
 import type { LifeId } from "@/lib/life";
 import { useAppStore, useHydrated } from "@/lib/store";
 import Link from "next/link";
+import { LifeExit } from "./exit";
 
 type GameProps = { onAgain: () => void };
 const loading = () => <p className="font-display grid min-h-dvh place-items-center text-2xl text-slate-500">준비하는 중…</p>;
@@ -18,9 +19,29 @@ const GAMES: Record<LifeId, ComponentType<GameProps>> = {
   crosswalk: dynamic(() => import("./games/CrosswalkGame"), { ssr: false, loading }),
   locker: dynamic(() => import("./games/LockerGame"), { ssr: false, loading }),
   raisehand: dynamic(() => import("./games/RaiseHandGame"), { ssr: false, loading }),
+  chopstick: dynamic(() => import("./games/ChopstickGame"), { ssr: false, loading }),
+  tube: dynamic(() => import("./games/TubeGame"), { ssr: false, loading }),
+  yobottle: dynamic(() => import("./games/YoBottleGame"), { ssr: false, loading }),
+  yocup: dynamic(() => import("./games/YoCupGame"), { ssr: false, loading }),
+  kiwi: dynamic(() => import("./games/KiwiGame"), { ssr: false, loading }),
+  apple: dynamic(() => import("./games/AppleGame"), { ssr: false, loading }),
+  veggie: dynamic(() => import("./games/VeggieGame"), { ssr: false, loading }),
+  spicy: dynamic(() => import("./games/SpicyGame"), { ssr: false, loading }),
+  tray: dynamic(() => import("./games/TrayGame"), { ssr: false, loading }),
+  wipe: dynamic(() => import("./games/WipeGame"), { ssr: false, loading }),
+  urinal: dynamic(() => import("./games/UrinalGame"), { ssr: false, loading }),
+  spill: dynamic(() => import("./games/SpillGame"), { ssr: false, loading }),
+  hurt: dynamic(() => import("./games/HurtGame"), { ssr: false, loading }),
+  pencilcase: dynamic(() => import("./games/PencilCaseGame"), { ssr: false, loading }),
+  sharpen: dynamic(() => import("./games/SharpenGame"), { ssr: false, loading }),
+  grip: dynamic(() => import("./games/GripGame"), { ssr: false, loading }),
+  trace: dynamic(() => import("./games/TraceLineGame"), { ssr: false, loading }),
+  draw: dynamic(() => import("./games/DrawShapeGame"), { ssr: false, loading }),
+  scissors: dynamic(() => import("./games/ScissorsGame"), { ssr: false, loading }),
 };
 
-export default function LifeClient({ id }: { id: LifeId }) {
+/** onExit: 걸어 다니는 이야기 위에 겹쳐 열 때. 끝까지 했으면 true, 도중에 나오면 false */
+export default function LifeClient({ id, onExit }: { id: LifeId; onExit?: (done: boolean) => void }) {
   const hydrated = useHydrated();
   const pet = useAppStore((s) => s.pet);
   const [round, setRound] = useState(0);
@@ -35,5 +56,9 @@ export default function LifeClient({ id }: { id: LifeId }) {
     );
   }
   const Game = GAMES[id];
-  return <Game key={round} onAgain={() => setRound((r) => r + 1)} />;
+  return (
+    <LifeExit.Provider value={onExit ?? null}>
+      <Game key={round} onAgain={() => setRound((r) => r + 1)} />
+    </LifeExit.Provider>
+  );
 }

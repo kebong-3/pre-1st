@@ -3,49 +3,14 @@
  * 하루는 네 교시, 교시마다 할 일 하나. 학교 모양은 「처음 학교 가는 길」(stage-campus)을 그대로 쓴다.
  * 주말 동안 같은 반이 된 아기 구름 깜빡이와 함께 지내는 이야기다.
  */
-import type { CastId } from "./cast";
-import type { PetColor } from "./pet";
-import type { Species } from "./species";
-import type { Npc, Part, Pick, Quest, Stage, Step, Thing } from "./stage";
+import { bin, bits, friends, item, own, say, step, type Period, type SchoolDay } from "./school-kit";
+import { SCHOOL_WEEK2 } from "./school-week2";
+import type { Part, Stage, Thing } from "./stage";
 import { npcAt } from "./stage-campus";
 import * as K from "./stage-kit";
 import { landStage } from "./stage-lands";
 
-type Say = { who: CastId | "pet"; text: string };
-export type Period = {
-  /** 시계(정각·30분만: 1학년이 읽는 시각) */
-  time: { hour: number; minute: number };
-  title: string;
-  emoji: string;
-  start: [number, number];
-  intro: Say[];
-  quest: Quest;
-  npcs: Npc[];
-  things?: Thing[];
-};
-export type SchoolDay = {
-  id: string;
-  day: string;
-  title: string;
-  emoji: string;
-  color: string;
-  tease: string;
-  /** 하루를 마치고 듣는 말 */
-  bye: string;
-  heart: string;
-  home: string;
-  periods: Period[];
-};
-
-const say = (who: Say["who"], text: string): Say => ({ who, text });
-const step = (to: string, emoji: string, tip: string, who: Say["who"], text: string): Step => ({ to, emoji, tip, who, text });
-const pal = (species: Species, color: PetColor) => ({ species, color });
-const PALS = [pal("puppy", "lemon"), pal("cat", "mint"), pal("bunny", "sky"), pal("dino", "peach"), pal("bear", "lavender")];
-const friends = (list: [emoji: string, x: number, y: number, z: number, text: string][]): Pick[] => list.map(([emoji, x, y, z, text], i) => ({ id: `f${i}`, emoji, x, y: y + 0.6, z, who: PALS[i % PALS.length], say: text }));
-const bits = (list: [emoji: string, x: number, y: number, z: number, text?: string][]): Pick[] => list.map(([emoji, x, y, z, text], i) => ({ id: `b${i}`, emoji, x, y: y + 0.6, z, say: text }));
-const own = (list: [emoji: string, x: number, z: number, to: string, toName: string, thanks: string][]): Pick[] => list.map(([emoji, x, z, to, toName, thanks], i) => ({ id: `o${i}`, emoji, x, y: 0.7, z, to, toName, thanks }));
-const item = (id: string, label: string, emoji: string, x: number, z: number, parts: Part[], line: string, sfx: Thing["sfx"], more: Partial<Thing> = {}): Thing => ({ id, label, emoji, x, z, parts, line, sfx, act: { t: "say" }, tag: true, ...more });
-const bin = (c: string): Part[] => [["c", 0, 0.45, 0, 1.5, 0.9, 1.5, c], ["t", 0, 0.9, 0, 1.5, 1.5, 0.8, "#FFFFFF", Math.PI / 2]];
+export type { Period, SchoolDay };
 
 /** 날마다 있는 것: 화장실·세면대·물·가방 고리·칠판 */
 const DAILY = (): Thing[] => [
@@ -197,7 +162,7 @@ export const SCHOOL_WEEK: SchoolDay[] = [
         quest: { kind: "line", name: "목마른 친구", emoji: "💦", ask: "목마른 친구 넷과 한 줄로 물 마시는 곳에 가자!", to: "water", toName: "물 마시는 곳", items: friends([["🥵", 6, 0, 1, "헥헥, 나도 끼워 줘!"], ["😆", -14.6, 0, -4.6, "더 뛰고 싶지만 물이 먼저야!"], ["🌳", 14, 0, -4.6, "그늘에서 쉬고 있었어."], ["🧢", -6, 0, 1.6, "모자를 쓰니까 덜 더워!"]]), done: [say("tori", "깡총! 기다리는 동안 손뼉 놀이 재밌었지?"), say("ttaeng", "땡! 깜빡이는 물통째로 마셨어. 꿀꺽!")] },
       },
       {
-        time: { hour: 12, minute: 0 }, title: "급식 시간", emoji: "🍱", start: [0, -20],
+        time: { hour: 12, minute: 0 }, title: "급식 시간", emoji: "🍱", bgm: "lunchroom", start: [0, -20],
         intro: [say("nabi", "냐옹! 오늘은 카레란다. 냄새가 솔솔."), say("pet", "꼬르륵! 손부터 씻고 가자.")],
         npcs: [nabi, npcAt("hotteok", 13.8, -18.4, ["어흥! 카레는 두 그릇도 거뜬해!"])],
         things: [
@@ -304,18 +269,24 @@ export const SCHOOL_WEEK: SchoolDay[] = [
   },
 ];
 
-export const WEEK_BY_ID = new Map(SCHOOL_WEEK.map((d) => [d.id, d]));
+/** 첫째 주·둘째 주 */
+export const SCHOOL_WEEKS: readonly (readonly SchoolDay[])[] = [SCHOOL_WEEK, SCHOOL_WEEK2];
+export const ALL_SCHOOL_DAYS: SchoolDay[] = [...SCHOOL_WEEK, ...SCHOOL_WEEK2];
+export const WEEK_BY_ID = new Map(ALL_SCHOOL_DAYS.map((d) => [d.id, d]));
 export const isWeekId = (id: string | undefined): boolean => Boolean(id && WEEK_BY_ID.has(id));
+/** 몇째 주의 하루인지(0부터, 학교 하루가 아니면 -1) */
+export const weekOf = (id: string | undefined): number => SCHOOL_WEEKS.findIndex((w) => w.some((d) => d.id === id));
+export const WEEK_NAMES = ["첫째 주", "둘째 주"] as const;
 export const periodKey = (d: SchoolDay, n: number) => `${d.id}-${n + 1}`;
 /** 하던 교시(0부터). 이 하루가 아니면 처음부터 */
 export function resumePeriod(d: SchoolDay, p: { dayId: string; sceneId: string } | null | undefined): number {
   if (p?.dayId !== d.id) return 0;
   return Math.max(0, d.periods.findIndex((_, n) => periodKey(d, n) === p.sceneId));
 }
-/** 다음에 해 볼 요일: 하던 하루 → 아직 안 해 본 첫 요일 → 월요일 */
-export function nextDayIndex(done: readonly string[], p: { dayId: string } | null | undefined): number {
-  const now = SCHOOL_WEEK.findIndex((d) => d.id === p?.dayId);
-  return now >= 0 ? now : Math.max(0, SCHOOL_WEEK.findIndex((d) => !done.includes(d.id)));
+/** 그 주에서 다음에 해 볼 요일: 하던 하루 → 아직 안 해 본 첫 요일 → 월요일 */
+export function nextDayIndex(done: readonly string[], p: { dayId: string } | null | undefined, week: readonly SchoolDay[] = SCHOOL_WEEK): number {
+  const now = week.findIndex((d) => d.id === p?.dayId);
+  return now >= 0 ? now : Math.max(0, week.findIndex((d) => !done.includes(d.id)));
 }
 
 const made = new Map<string, Stage>();
@@ -335,10 +306,17 @@ export function periodStage(d: SchoolDay, n: number): Stage {
     hello: p.intro[p.intro.length - 1],
     intro: p.intro,
     npcs: p.npcs,
+    solids: p.solids ? [...base.solids, ...p.solids] : base.solids,
     // 이름표는 이번 교시에 쓰는 것에만(한꺼번에 다 보이면 어수선하다)
     things: [...base.things, ...DAILY(), ...(p.things ?? [])].map((g) => ({ ...g, tag: used.has(g.id) })),
     quest: p.quest,
+    bgm: p.bgm ?? "school",
   };
   made.set(key, st);
   return st;
+}
+
+/** 둘째 주 운동장의 손바닥 나무를 지금 모습(돋은 잎·다해의 첫 잎·꽃)으로 */
+export function withPalm(st: Stage, parts: Part[]): Stage {
+  return st.things.some((g) => g.id === "palm") ? { ...st, things: st.things.map((g) => (g.id === "palm" ? { ...g, parts } : g)) } : st;
 }

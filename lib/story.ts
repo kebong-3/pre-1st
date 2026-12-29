@@ -3,7 +3,7 @@
  * 장 8개 × 목표(step) 3~5개. 목표는 visit(건물 앞까지 걷기)·talk(이웃과 이야기)·play(생활 놀이) 세 가지뿐.
  * 실제 날짜와 무관: 하루에 몇 장을 해도, 며칠 쉬어도 된다.
  */
-import type { CastId } from "./cast";
+import type { CastId, VillageId } from "./cast";
 import type { LifeId } from "./life";
 
 export type BuildingId = "school" | "library" | "radio" | "quest" | "bus" | "heart" | "home";
@@ -12,7 +12,7 @@ export type Line = { who: CastId | "note" | "pet"; text: string };
 
 export type StoryStep =
   | { type: "visit"; building: BuildingId; hint: string; lines?: Line[] }
-  | { type: "talk"; npc: CastId; at: BuildingId; hint: string; lines: Line[] }
+  | { type: "talk"; npc: VillageId; at: BuildingId; hint: string; lines: Line[] }
   | { type: "play"; game: LifeId; at: BuildingId; hint: string };
 
 export type VillageFlag = "mailbox" | "sprout-road" | "crosswalk" | "school-door" | "class-windows" | "bubbles" | "lunch-steam" | "cherry-buds" | "banner" | "cherry-bloom";
@@ -386,15 +386,15 @@ export function villageFlags(chapterDone: string[]): Set<VillageFlag> {
 /** 생활 미니게임이 끝나면 돌아갈 곳 */
 /** 미니게임에서 돌아갈 곳: 수첩에서 왔으면 수첩, 아니면 마을 */
 export function storyReturnFor(from?: string | null): string {
-  return from === "notebook" ? "/notebook" : "/";
+  return from === "notebook" ? "/notebook" : from === "tree" ? "/tree" : "/";
 }
 
 /* ---------- 이웃이 서 있는 곳 ---------- */
 
 /** 이웃마다 평소 건물 */
-const NPC_HOME: Record<CastId, BuildingId> = { bori: "school", popo: "home", tori: "quest", nuri: "bus", nabi: "school", ttaeng: "school", kkokkal: "home", hotteok: "library", bangah: "library" };
+const NPC_HOME: Record<VillageId, BuildingId> = { bori: "school", popo: "home", tori: "quest", nuri: "bus", nabi: "school", ttaeng: "school", kkokkal: "home", hotteok: "library", bangah: "library" };
 /** 같은 건물 앞에서 겹치지 않게(문 기준 x, z) */
-export const NPC_OFFSET: Record<CastId, [number, number]> = {
+export const NPC_OFFSET: Record<VillageId, [number, number]> = {
   bori: [-2.6, 0.2],
   popo: [2.5, 0.8],
   tori: [3.6, -0.3],
@@ -409,7 +409,7 @@ export const NPC_OFFSET: Record<CastId, [number, number]> = {
 };
 
 /** 지금 이야기에서 이웃이 서 있을 건물(null이면 아직 안 나옴) */
-export function npcBuilding(id: CastId, pos: StoryPos): BuildingId | null {
+export function npcBuilding(id: VillageId, pos: StoryPos): BuildingId | null {
   const s = pos.step;
   if (s?.type === "talk" && s.npc === id) return s.at;
   if (id === "popo") {

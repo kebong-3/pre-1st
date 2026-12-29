@@ -7,7 +7,7 @@
  * - 핀 해바라기를 톡 하면 씨앗 둘을 받고 빈칸이 된다(또 심을 수 있게)
  */
 
-import type { CastId } from "./cast";
+import type { VillageId } from "./cast";
 import { CHARACTERS } from "./cast";
 import { eul } from "./josa";
 import { NATURE_BY_ID, type NatureState } from "./nature";
@@ -16,7 +16,7 @@ export type Fruit = "apple" | "peach" | "orange";
 export const FRUITS: Fruit[] = ["apple", "peach", "orange"];
 
 /** 이웃이 제일 좋아하는 과일 */
-export const FAVORITE: Record<CastId, Fruit> = {
+export const FAVORITE: Record<VillageId, Fruit> = {
   bori: "apple",
   popo: "orange",
   tori: "peach",
@@ -79,25 +79,25 @@ export function seedsLeft(n: NatureState, g: GardenState): number {
 
 /* ---------- 선물 ---------- */
 
-export function giftedToday(g: GardenState, today: string, id: CastId): boolean {
+export function giftedToday(g: GardenState, today: string, id: VillageId): boolean {
   return g.giftDay === today && g.giftedToday.includes(id);
 }
 
 /** 줄 과일: 좋아하는 게 있으면 그것, 없으면 가장 많은 것 */
-export function pickGift(n: NatureState, g: GardenState, id: CastId): Fruit | null {
+export function pickGift(n: NatureState, g: GardenState, id: VillageId): Fruit | null {
   const fav = FAVORITE[id];
   if (fruitLeft(n, g, fav) > 0) return fav;
   const b = basket(n, g).sort((a, c) => c.n - a.n);
   return b[0]?.fruit ?? null;
 }
 
-export function canGift(n: NatureState, g: GardenState, today: string, id: CastId): boolean {
+export function canGift(n: NatureState, g: GardenState, today: string, id: VillageId): boolean {
   return !giftedToday(g, today, id) && pickGift(n, g, id) !== null;
 }
 
 export type GiftResult = { next: GardenState; fruit: Fruit; favorite: boolean; firstEver: boolean };
 
-export function giveFruit(n: NatureState, g: GardenState, today: string, id: CastId): GiftResult | null {
+export function giveFruit(n: NatureState, g: GardenState, today: string, id: VillageId): GiftResult | null {
   if (giftedToday(g, today, id)) return null;
   const fruit = pickGift(n, g, id);
   if (!fruit) return null;
@@ -118,9 +118,9 @@ export function giveFruit(n: NatureState, g: GardenState, today: string, id: Cas
   };
 }
 
-export type GiftLine = { who: CastId | "pet"; text: string };
+export type GiftLine = { who: VillageId | "pet"; text: string };
 
-export function giftLines(id: CastId, fruit: Fruit, favorite: boolean): GiftLine[] {
+export function giftLines(id: VillageId, fruit: Fruit, favorite: boolean): GiftLine[] {
   const f = NATURE_BY_ID.get(fruit)!;
   const thanks = favorite
     ? `우와, ${f.name}! 내가 제일 좋아하는 거야. 정말 고마워!`
@@ -138,7 +138,7 @@ export function giftButton(fruit: Fruit): { emoji: string; label: string } {
   return { emoji: f.emoji, label: `${f.name} 선물` };
 }
 
-export function giftedLine(id: CastId): string {
+export function giftedLine(id: VillageId): string {
   return `${CHARACTERS[id].name}에게는 오늘 벌써 선물했어. 내일 또 만나자!`;
 }
 

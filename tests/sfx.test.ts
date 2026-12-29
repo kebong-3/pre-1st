@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { BABBLE_NAMES, babbleSec, renderBabble } from "@/lib/babble";
+import { FOLEY_NAMES, FOLEY_SR, LOUDNESS, loudnessOf, renderFoley, type FoleyName } from "@/lib/foley";
 import {
   ARRIVE_MIN_WALK,
   createStepClock,
   PITCH_SPREAD,
   pitchVariation,
+  softCeiling,
   STEP_GAP_MS,
   surfaceAt,
   XYLO_HZ,
@@ -141,8 +144,7 @@ describe("만든 소리 실제로 내 보기(가짜 오디오 장치)", () => {
       const { playSfx, playVoiceCue, walkSfx } = await import("@/lib/sfx");
       const all = Object.keys(PITCH_SPREAD) as Sfx[];
       for (const k of all) for (const n of [0, 3, 7]) expect(playSfx(k, n), k).toBe(true);
-      for (const cue of ["teacher", "chirp", "hop", "ahem", "purr", "bell", "pop", "growl", "warmhum", "peep", "bubble", "jingle", "giggle"] as const)
-        expect(playVoiceCue(cue), cue).toBe(true);
+      for (const cue of BABBLE_NAMES) for (const brief of [false, true]) expect(playVoiceCue(cue, brief), cue).toBe(true);
       expect(playVoiceCue("none")).toBe(false);
       for (let t = 0; t < 60; t++) walkSfx(true, 0.1, [0, 0], t % 2 === 0);
       expect(bad).toEqual([]);
@@ -152,5 +154,120 @@ describe("만든 소리 실제로 내 보기(가짜 오디오 장치)", () => {
       delete g.window;
       g.fetch = oldFetch;
     }
+  });
+});
+
+/** 소리의 생김새: 낮은 데서 높은 데까지 여덟 칸의 기운 + 시간에 따른 크기 여덟 칸 */
+function shape(x: Float32Array, sr: number): number[] {
+  const bands = [150, 300, 500, 800, 1300, 2100, 3400, 5500].map((f) => {
+    // 두 번 거른 띠 통과 필터의 기운
+    const w = (2 * Math.PI * f) / sr;
+    const r = 1 - w / 6;
+    let a = 0;
+    let b = 0;
+    let e = 0;
+    for (const v of x) {
+      const y = v * (1 - r) + 2 * r * Math.cos(w) * a - r * r * b;
+      b = a;
+      a = y;
+      e += y * y;
+    }
+    return e;
+  });
+  const sum = bands.reduce((n, v) => n + v, 0);
+  const cut = Math.ceil(x.length / 8);
+  const time = Array.from({ length: 8 }, (_, i) => Math.sqrt(x.slice(i * cut, (i + 1) * cut).reduce((n, v) => n + v * v, 0)));
+  const all = Math.hypot(...time);
+  return [...bands.map((e) => Math.log10(e / sum + 1e-3)), ...time.map((t) => (2 * t) / all), Math.log2(x.length / sr)];
+}
+const far = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
+
+const HANDS: FoleyName[] = ["peel", "squirt", "crunch", "slurp", "snip", "scribble", "sharpen", "wipe", "flush", "fire", "burp", "magic", "tray", "gulp"];
+
+describe("소리 공장", () => {
+  it("모든 소리가 정한 크기로 나고, 튀거나 뚝 끊기지 않는다", () => {
+    for (const name of FOLEY_NAMES)
+      for (const v of [0, 1]) {
+        const x = renderFoley(name, v);
+        let peak = 0;
+        for (const s of x) peak = Math.max(peak, Number.isFinite(s) ? Math.abs(s) : 99);
+        expect(peak, name).toBeLessThan(0.75);
+        expect(Math.abs(loudnessOf(x, FOLEY_SR) - LOUDNESS[name]), name).toBeLessThan(1);
+        expect(x[0], name).toBeCloseTo(0, 5);
+        expect(x[x.length - 1], name).toBeCloseTo(0, 5);
+      }
+  });
+
+  it("손놀이 소리 열넷은 서로 확실히 다르고, 되풀이하면 결이 조금씩 달라진다", () => {
+    const s = HANDS.map((n) => shape(renderFoley(n, 0), FOLEY_SR));
+    for (let i = 0; i < HANDS.length; i++) for (let j = i + 1; j < HANDS.length; j++) expect(far(s[i], s[j]), `${HANDS[i]}·${HANDS[j]}`).toBeGreaterThan(0.7);
+    for (const n of HANDS) {
+      const a = renderFoley(n, 0);
+      const b = renderFoley(n, 1);
+      expect(a.some((v, i) => Math.abs(v - b[i]) > 0.005), n).toBe(true);
+    }
+  });
+
+  it("자주 나는 소리일수록 작다: 발소리 < 톡 < 칭찬 < 팡파르", () => {
+    for (const s of ["step0", "step1", "step2", "step3", "step4"] as const) expect(LOUDNESS[s]).toBeLessThan(LOUDNESS.tick);
+    expect(LOUDNESS.pop).toBeLessThan(LOUDNESS.ding);
+    expect(LOUDNESS.ding).toBeLessThan(LOUDNESS.fanfare);
+  });
+
+  it("둥근 천장: 아무리 겹쳐도 0.9를 넘지 않고, 작은 소리는 그대로", () => {
+    const k = softCeiling();
+    expect(Math.max(...k)).toBeLessThan(0.9);
+    expect(k[512]).toBeCloseTo(0);
+    expect(k[640]).toBeCloseTo(0.25, 3);
+    for (let i = 1; i < k.length; i++) expect(k[i]).toBeGreaterThan(k[i - 1]);
+  });
+});
+
+describe("말소리 흉내", () => {
+  /** 되풀이 주기로 목 높이(Hz)를 잰다 */
+  function f0(x: Float32Array): number {
+    const got: number[] = [];
+    for (let at = 0; at + 1400 < x.length; at += 400) {
+      const a = x.slice(at, at + 700);
+      const p = a.reduce((n, v) => n + v * v, 0);
+      if (p < 0.02) continue;
+      const c: number[] = [];
+      for (let lag = 24; lag < 400; lag++) {
+        let s = 0;
+        let q = 0;
+        for (let i = 0; i < 700; i++) {
+          const y = x[at + i + lag] ?? 0;
+          s += a[i] * y;
+          q += y * y;
+        }
+        c.push(s / Math.sqrt(p * q + 1e-9));
+      }
+      const top = Math.max(...c);
+      let k = c.findIndex((v) => v > top * 0.93);
+      while (k + 1 < c.length && c[k + 1] > c[k]) k++;
+      if (top > 0.6) got.push(FOLEY_SR / (k + 24));
+    }
+    got.sort((a, b) => a - b);
+    return got[Math.floor(got.length / 2)] ?? 0;
+  }
+
+  it("첫마디는 1초 안에 끝나고, 짧게 하면 더 짧다", () => {
+    for (const c of BABBLE_NAMES) {
+      expect(babbleSec(c), c).toBeLessThanOrEqual(0.8);
+      expect(babbleSec(c, true), c).toBeLessThanOrEqual(babbleSec(c));
+      for (const v of renderBabble(c, 0)) expect(Number.isFinite(v) && Math.abs(v) < 0.75).toBe(true);
+    }
+  });
+
+  it("어른 남자·할머니·어른 여자·아이·아기 동물 차례로 목이 높아진다(실제로 그려서 잰 높이)", () => {
+    const f = (c: (typeof BABBLE_NAMES)[number]) => f0(renderBabble(c, 0));
+    const men = [f("teacher"), f("haha"), f("goblin"), f("ahem")];
+    const grandmas = [f("sage"), f("warmhum")];
+    const women = [f("nurse"), f("purr")];
+    const kids = [f("patter"), f("giggle"), f("pop")];
+    expect(Math.max(...men)).toBeLessThan(Math.min(...grandmas));
+    expect(Math.max(...grandmas)).toBeLessThan(Math.min(...women));
+    expect(Math.max(...women)).toBeLessThan(Math.min(...kids));
+    expect(Math.max(...kids)).toBeLessThan(f("peep"));
   });
 });

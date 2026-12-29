@@ -3,8 +3,17 @@
  * 근거: docs/LIFESKILL-GUIDE.md (초1 담임·아동 발달 관점 검토)
  */
 
+import type { CastId } from "./cast";
+import { BODY_GAMES } from "./life-body";
+import { EAT_GAMES } from "./life-eat";
+
 export const LIFE_IDS = ["milk", "shoes", "bag", "lunch", "handwash", "crosswalk", "locker", "raisehand"] as const;
-export type LifeId = (typeof LIFE_IDS)[number];
+/** 「손바닥 나무」(학교 둘째 주)에서 처음 배우는 손놀이. 내용은 life-eat.ts(먹기)·life-body.ts(몸·손끝) */
+export const EAT_IDS = ["chopstick", "tube", "yobottle", "yocup", "kiwi", "apple", "veggie", "spicy", "tray"] as const;
+export const BODY_IDS = ["wipe", "urinal", "spill", "hurt", "pencilcase", "sharpen", "grip", "trace", "draw", "scissors"] as const;
+export type EatId = (typeof EAT_IDS)[number];
+export type BodyId = (typeof BODY_IDS)[number];
+export type LifeId = (typeof LIFE_IDS)[number] | EatId | BodyId;
 
 export type LifeStep = {
   /** 선생님이 하는 말(한 번에 한 가지) */
@@ -24,6 +33,12 @@ export type LifeGame = {
   /** 정상화 말(걱정 덜기) */
   calm: string;
   steps: LifeStep[];
+  /** 이끌어 주는 이(없으면 보리 선생님). 시작·단계·도움 말을 이 목소리로 한다 */
+  host?: CastId;
+  /** 시작할 때 다해 도깨비가 대신 해 주려다 벌이는 소동 한 장면(없으면 건너뜀) */
+  oops?: { emoji: string; text: string };
+  /** 마치고 나서 친구 한마디(없으면 포포가 배운 말) */
+  after?: { who: CastId; text: string };
   /** 다 했을 때 */
   done: string;
   /** 스티커(도감) */
@@ -198,8 +213,14 @@ export const LIFE_GAMES: LifeGame[] = [
   },
 ];
 
-export const LIFE_BY_ID = new Map(LIFE_GAMES.map((g) => [g.id, g]));
+/** 손바닥 나무 잎 차례(둘째 주 이야기에서 만나는 순서). 우유팩·손 씻기는 전부터 있던 놀이 */
+export const TREE_IDS: readonly LifeId[] = [
+  "milk", "chopstick", "tube", "yobottle", "yocup", "kiwi", "apple", "veggie", "spicy", "wipe", "urinal", "handwash", "tray", "spill",
+  "hurt", "pencilcase", "sharpen", "grip", "trace", "draw", "scissors",
+];
+export const HAND_GAMES: LifeGame[] = [...EAT_GAMES, ...BODY_GAMES];
+export const LIFE_BY_ID = new Map<LifeId, LifeGame>([...LIFE_GAMES, ...HAND_GAMES].map((g) => [g.id, g]));
 
 export function isLifeId(x: string): x is LifeId {
-  return (LIFE_IDS as readonly string[]).includes(x);
+  return LIFE_BY_ID.has(x as LifeId);
 }

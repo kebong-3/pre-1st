@@ -11,7 +11,7 @@
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { castLook, CHARACTERS, type CastId } from "@/lib/cast";
+import { castLook, CHARACTERS, VILLAGE_IDS, type VillageId } from "@/lib/cast";
 import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
@@ -29,13 +29,13 @@ import { emoteTexture } from "./PetEmote";
 import { useStoryUi } from "./storyUi";
 import { labelTexture, Toon } from "./toon";
 
-const NPC_IDS = Object.keys(CHARACTERS) as CastId[];
+const NPC_IDS = VILLAGE_IDS;
 
 /** 2부를 다 끝냈으면 꼬깔이는 꿈 숲 섬에서 파티 중 */
 const partyNow = () => useAppStore.getState().taleDone.includes("t6");
 
 /** 이웃이 설 자리: 건물 문 옆(막혀 있으면 조금씩 옮김) */
-export function npcSpot(id: CastId, building: string, party = partyNow()): Vec2 {
+export function npcSpot(id: VillageId, building: string, party = partyNow()): Vec2 {
   if (id === "kkokkal") return party ? KKOKKAL_PARTY : KKOKKAL_SPOT;
   if (id === "bangah") return BANGAH_SPOT;
   if (id === "hotteok") return HOTTEOK_SPOT;
@@ -51,13 +51,13 @@ export function npcSpot(id: CastId, building: string, party = partyNow()): Vec2 
 }
 
 /** 지금 그 이웃이 서 있는 건물(1부 진행에 따라 바뀐다) */
-export function npcBuildingNow(id: CastId): string {
+export function npcBuildingNow(id: VillageId): string {
   const st = useAppStore.getState();
   return npcBuilding(id, storyPos(st.chapterDone, st.storyStep)) ?? "school";
 }
 
 /** 이웃 앞까지 걸어가서 이야기 열기 */
-export function walkToNpc(id: CastId, building: string, quick = false) {
+export function walkToNpc(id: VillageId, building: string, quick = false) {
   const spot = npcSpot(id, building);
   const front: Vec2 = [spot[0] + (spot[0] > player.pos[0] ? -1.3 : 1.3), spot[1] + 0.9];
   const target = blocked(front[0], front[1]) ? ([spot[0], spot[1] + 1.4] as Vec2) : front;
@@ -85,7 +85,7 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
   const tp = useTalePos();
   const taleFound = useAppStore((s) => s.taleFound);
   const party = taleDone.includes("t6");
-  const taleNpcs = useMemo((): CastId[] => {
+  const taleNpcs = useMemo((): VillageId[] => {
     if (!tp) return [];
     const s = tp.step;
     const ids = s.kind === "talk" ? [s.npc] : s.kind === "deliver" ? s.npcs.filter((_, i) => !taleFound.includes(i)) : [];
@@ -141,7 +141,7 @@ export default function StoryWorld({ night, reduce }: { night: boolean; reduce: 
 
 /* ---------- 이웃 ---------- */
 
-function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: CastId; at: string; pos: Vec2; phase: number; focus: boolean; mark: Emote | null; reduce: boolean }) {
+function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: VillageId; at: string; pos: Vec2; phase: number; focus: boolean; mark: Emote | null; reduce: boolean }) {
   const c = CHARACTERS[id];
   const school = useSchoolHat();
   const look = useMemo(() => castLook(id, localDateKey(), school), [id, school]);
@@ -248,7 +248,7 @@ function GoalMarker({ pos, reduce }: { pos: [number, number, number]; reduce: bo
 }
 
 /** 2부 퀘스트를 줄 이웃 위: 통통 튀는 주황 느낌표 + 퍼지는 고리 */
-function TaleMarker({ id, at, reduce }: { id: CastId; at: string; reduce: boolean }) {
+function TaleMarker({ id, at, reduce }: { id: VillageId; at: string; reduce: boolean }) {
   const p = npcSpot(id, at);
   const g = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);

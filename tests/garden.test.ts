@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { CastId } from "@/lib/cast";
+import type { VillageId } from "@/lib/cast";
 import {
   basketItems,
   basketLine,
@@ -61,7 +61,7 @@ describe("이웃에게 과일 선물", () => {
   it("바구니가 비면 더 줄 수 없다(찾은 것보다 많이 주지 않는다)", () => {
     const n = nat({ apple: 1 });
     let g: GardenState = EMPTY_GARDEN;
-    const ids: CastId[] = ["bori", "popo", "tori"];
+    const ids: VillageId[] = ["bori", "popo", "tori"];
     const given = ids.map((id) => {
       const r = giveFruit(n, g, D1, id);
       if (r) g = r.next;

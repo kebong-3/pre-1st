@@ -58,6 +58,14 @@ describe("인물별 목소리", () => {
     expect(ALL.filter((id) => VOICES[id].gender === "male").length).toBeGreaterThanOrEqual(4);
   });
 
+  it("사각이는 아이들 가운데 가장 느긋하다(말은 또박또박, 쉼을 길게): 같은 말을 할 때 가장 오래 걸린다", () => {
+    const line = "음… 천천히 보면 보여. 이쪽이 맞는 것 같아. 같이 해 볼래?";
+    const ms = (id: VoiceWho) => voiceParts(line, id).reduce((n, p) => n + ([...p.text].length * 230) / p.rate + p.gapAfter, 0);
+    const kids = ALL.filter((id) => VOICES[id].age === "child" && id !== "sagak");
+    for (const k of kids) expect(ms("sagak"), k).toBeGreaterThan(ms(k));
+    for (const k of kids) expect(ms("kongi")).toBeLessThanOrEqual(ms(k));
+  });
+
   it("모르는 인물은 이야기꾼 목소리", () => {
     expect(voiceOf("note")).toBe(VOICES.narrator);
     expect(voiceOf(undefined)).toBe(VOICES.narrator);
@@ -77,6 +85,14 @@ describe("말투 리듬", () => {
   it("대사 글자는 그대로(말끝 습관을 덧붙이지 않는다)", () => {
     const text = "어서 오렴. 할머니한테 걱정이 하나 생겼단다.";
     for (const id of ALL) expect(voiceParts(text, id).map((p) => p.text).join(" ")).toBe(text);
+  });
+
+  it("다해와 매콤이는 큰소리치다가 말줄임표 뒤에서 기가 죽는다", () => {
+    const [loud, small] = voiceParts("하나도 안 매워! …물 좀.", "maekom");
+    expect(small.volume).toBeLessThan(loud.volume);
+    expect(small.pitch).toBeGreaterThan(loud.pitch);
+    const d = voiceParts("뚝딱! …어? 이게 아닌데.", "dahae");
+    expect(d[1].volume).toBeLessThan(d[0].volume);
   });
 
   it("질문은 끝을 올린다", () => {
@@ -140,6 +156,23 @@ describe("기기 목소리 고르기", () => {
   it("같은 성별 인물끼리 목소리를 나눠 쓴다", () => {
     expect(chooseVoice(voices, "nuri")?.name).not.toBe(chooseVoice(voices, "tori")?.name);
     expect(chooseVoice(voices, "bangah")?.name).not.toBe(chooseVoice(voices, "nabi")?.name);
+  });
+
+  it("아이폰·안드로이드·삼성 목소리 이름도 알아본다", () => {
+    for (const n of ["Grandma (한국어(대한민국))", "Flo (한국어(대한민국))", "ko-kr-x-ism-local", "ko-KR-SMTf00"]) expect(voiceGender(n), n).toBe("female");
+    for (const n of ["Grandpa (한국어(대한민국))", "Rocko (한국어(대한민국))", "ko-kr-x-kod-network", "ko-KR-SMTm00"]) expect(voiceGender(n), n).toBe("male");
+  });
+
+  it("할머니·할아버지 목소리는 어르신에게만 맡기고, 여럿이면 나눠 맡는다", () => {
+    const apple = ["Yuna", "Yuna (Enhanced)", "Eddy", "Flo", "Grandma", "Grandpa", "Reed", "Rocko", "Sandy", "Shelley"].map((n) => ({ name: n, lang: "ko-KR" }));
+    for (const id of ALL) {
+      const got = chooseVoice(apple, id)!.name;
+      if (VOICES[id].age === "elder") expect(got, id).toMatch(/^Grand/);
+      else expect(got, id).not.toMatch(/^Grand/);
+    }
+    expect(chooseVoice(apple, "narrator")?.name).toBe("Yuna (Enhanced)");
+    expect(new Set(ALL.map((id) => chooseVoice(apple, id)!.name)).size).toBeGreaterThanOrEqual(8);
+    expect(chooseVoice(apple, "dahae")?.name).not.toBe(chooseVoice(apple, "banjjak")?.name);
   });
 
   it("바라는 성별이 없으면 다른 한국어 목소리, 한국어가 없으면 undefined", () => {
