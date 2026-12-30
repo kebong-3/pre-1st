@@ -2,6 +2,7 @@
  * Web Speech API 추상화. 지원하지 않는 환경에서도 앱이 깨지지 않도록
  * 모든 함수는 조용히 실패하고 boolean으로 결과만 알려준다.
  */
+import { guideId, guideOf, paceK } from "./guide-voice";
 import { duckBgm } from "./bgm";
 import { pulipBusy, pulipReady, pulipSoon, pulipStop, pulipPrepare, pulipSay, voiceLevel } from "./pulip";
 import { playVoiceCue, voiceCueMs } from "./sfx";
@@ -186,7 +187,7 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
         const p = parts[i];
         const u = new SpeechSynthesisUtterance(p.text);
         u.lang = lang;
-        u.rate = p.rate;
+        u.rate = p.rate * paceK();
         u.pitch = tunePitch(p.pitch, who, voice?.name);
         u.volume = p.volume;
         if (voice) u.voice = voice;
@@ -223,8 +224,10 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
     }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
-    u.rate = lang === "ko-KR" ? 0.9 : 0.8;
-    u.pitch = 1.05;
+    u.rate = (lang === "ko-KR" ? 0.9 : 0.8) * paceK();
+    // 기기 목소리에서도 고른 안내 목소리의 높낮이만큼은 흉내 낸다
+    const g = guideOf(guideId()).voice;
+    u.pitch = lang === "ko-KR" ? Math.min(1.7, Math.max(0.6, 1.1 * g.size * 2 ** (g.pitch / 12))) : 1.05;
     const voice = pickVoice(lang);
     if (voice) u.voice = voice;
     u.onstart = () => void (awake = true);

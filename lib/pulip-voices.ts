@@ -9,14 +9,15 @@
  * 문장마다의 말투 리듬은 lib/voices.ts의 voiceParts, 그 말의 기분은 lib/feel.ts에서 얹는다.
  */
 import { feelOf } from "./feel";
+import { guideId, guideOf, GUIDES, paceK } from "./guide-voice";
 import { voiceOf, voiceParts, type VoiceWho } from "./voices";
 
 export const PULIP_BASE = { pulip: 0, seori: 1, baram: 2 } as const;
 export type PulipVoice = { base: keyof typeof PULIP_BASE; size: number; pitch: number; range: number; speed: number };
 
 export const PULIP_VOICES: Record<VoiceWho | "guide", PulipVoice> = {
-  // 놀이 안내(인물이 없는 말): 가장 또렷한 풀잎 그대로
-  guide: { base: "pulip", size: 1, pitch: -1, range: 1, speed: 0.95 },
+  // 놀이 안내(인물이 없는 말): 처음에는 가장 또렷한 풀잎 그대로. 아이가 고르면 바뀐다(lib/guide-voice.ts)
+  guide: GUIDES[0].voice,
   narrator: { base: "seori", size: 1, pitch: 0, range: 1.1, speed: 0.93 },
   bori: { base: "baram", size: 0.84, pitch: -3.5, range: 1, speed: 0.92 },
   popo: { base: "pulip", size: 1.1, pitch: 1, range: 0.75, speed: 0.88 },
@@ -41,7 +42,7 @@ export const PULIP_VOICES: Record<VoiceWho | "guide", PulipVoice> = {
 };
 
 export function pulipVoiceOf(who: string | undefined | null): PulipVoice {
-  return (who && (PULIP_VOICES as Record<string, PulipVoice>)[who]) || PULIP_VOICES[who ? "narrator" : "guide"];
+  return (who && (PULIP_VOICES as Record<string, PulipVoice>)[who]) || (who ? PULIP_VOICES.narrator : guideOf(guideId()).voice);
 }
 
 /** 그 말의 기분이 목소리에 묻어난다(반음, 억양 배율, 빠르기 배율) */
@@ -134,6 +135,7 @@ export function pulipParts(text: string, who?: string | null): PulipPart[] {
   const v = pulipVoiceOf(who);
   const own = voiceOf(who);
   const [dp, dr, ds] = MOODS[feelOf(text, who ?? undefined).mood] ?? [0, 1, 1];
+  const pace = paceK();
   const parts = voiceParts(text, who)
     .map((p) => ({ ...p, text: pulipText(p.text) }))
     .filter((p) => /[가-힣a-z0-9]/i.test(p.text));
@@ -144,7 +146,7 @@ export function pulipParts(text: string, who?: string | null): PulipPart[] {
     pitch: clamp(v.pitch + dp + 12 * Math.log2(p.pitch / own.pitch), -7, 7),
     range: clamp(v.range * dr, 0.55, 1.55),
     // 목 크기만큼 빨리(느리게) 틀 테니 그만큼 되돌려 놓는다
-    speed: clamp((v.speed * ds * (p.rate / own.rate)) / v.size, 0.6, 1.6),
+    speed: clamp((v.speed * pace * ds * (p.rate / own.rate)) / v.size, 0.6, 1.6),
     volume: Math.max(0.7, p.volume),
     gapAfter: i === parts.length - 1 ? 0 : p.gapAfter,
   }));

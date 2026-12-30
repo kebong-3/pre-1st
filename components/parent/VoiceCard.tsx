@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { CHARACTERS, type CastId } from "@/lib/cast";
+import { guideId, GUIDES, PACES, paceId, setGuide, setPace, subscribeGuide } from "@/lib/guide-voice";
 import { pulipState, setVoiceChoice, subscribePulip, voiceChoice } from "@/lib/pulip";
 import { speak, stopSpeaking } from "@/lib/tts";
 import { VOICES } from "@/lib/voices";
@@ -18,6 +19,8 @@ const NOTE: Record<ReturnType<typeof pulipState>, string> = {
 export default function VoiceCard() {
   const state = useSyncExternalStore(subscribePulip, pulipState, () => "off" as const);
   const choice = useSyncExternalStore(subscribePulip, voiceChoice, () => "pulip" as const);
+  const guide = useSyncExternalStore(subscribeGuide, guideId, () => "clear" as const);
+  const pace = useSyncExternalStore(subscribeGuide, paceId, () => "normal" as const);
   const [who, setWho] = useState<CastId | null>(null);
   useLayoutEffect(() => () => stopSpeaking(), []);
   const hear = (id: CastId) => {
@@ -52,6 +55,46 @@ export default function VoiceCard() {
           {NOTE[state]}
         </p>
       )}
+      <p className="mt-3 text-sm font-bold text-stone-700">놀이를 설명해 주는 목소리</p>
+      <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup" aria-label="놀이를 설명해 주는 목소리">
+        {GUIDES.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            role="radio"
+            aria-checked={guide === g.id}
+            onClick={() => {
+              setGuide(g.id);
+              speak("이제부터 이 목소리로 읽어 줄게요.");
+            }}
+            className={`min-h-14 rounded-xl border-2 px-3 py-2 text-left ${guide === g.id ? "border-amber-400 bg-amber-50" : "border-stone-200"}`}
+          >
+            <span className="block font-bold">
+              {g.emoji} {g.name}
+            </span>
+            <span className="block text-sm text-stone-600">{g.about}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-sm text-stone-600">아이는 방송국의 「목소리 오디션」에서 직접 고를 수 있어요.</p>
+      <p className="mt-3 text-sm font-bold text-stone-700">읽는 빠르기</p>
+      <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="읽는 빠르기">
+        {PACES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={pace === p.id}
+            onClick={() => {
+              setPace(p.id);
+              speak("이만큼 빠르게 읽어 줄게요.");
+            }}
+            className={`min-h-14 rounded-xl border-2 px-2 font-bold ${pace === p.id ? "border-amber-400 bg-amber-50" : "border-stone-200"}`}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
       <p className="mt-3 text-sm font-bold text-stone-700">인물 목소리 들어 보기</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {(Object.keys(CHARACTERS) as CastId[]).map((id) => (
