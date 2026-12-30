@@ -93,7 +93,7 @@ export default function Gates({ reduce }: { reduce: boolean }) {
       o.visible = d < 26;
       if (o.visible) o.position.y = 5.9 + (reduce ? 0 : Math.sin(t * 2 + i) * 0.15);
     });
-    const at = useHideUi.getState().on || player.act ? undefined : GATES.find((g) => dist(player.pos, gateStand(g)) < 1.3);
+    const at = useHideUi.getState().on || player.act || player.fly ? undefined : GATES.find((g) => dist(player.pos, gateStand(g)) < 1.3);
     const far = GATES.every((g) => dist(player.pos, gateStand(g)) > 2);
     if (at && !player.moving) useGateUi.getState().set(at.id);
     else if (far) useGateUi.getState().set(null);

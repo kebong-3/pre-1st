@@ -689,6 +689,28 @@ const MIN = ISLE.pos[0] - ISLE.r - 1;
 const N = Math.ceil((DREAM.pos[0] + DREAM.r + 1 - MIN) / CELL);
 let grid: Uint8Array | null = null;
 
+let walk: { from: Uint8Array; seen: Uint8Array } | null = null;
+/** 우리 집 앞에서 걸어서 닿는 땅인지(한 번 칠해 두고 찾아보기만 한다) */
+export function onFoot([x, z]: Vec2): boolean {
+  const g = blockedGrid();
+  if (walk?.from !== g) {
+    const seen = new Uint8Array(N * N);
+    const todo = [toCell(SPAWN[0]) + toCell(SPAWN[1]) * N];
+    seen[todo[0]] = 1;
+    while (todo.length) {
+      const c = todo.pop()!;
+      const ci = c % N;
+      for (const n of [ci > 0 ? c - 1 : -1, ci < N - 1 ? c + 1 : -1, c - N, c + N]) {
+        if (n < 0 || n >= N * N || seen[n] || g[n]) continue;
+        seen[n] = 1;
+        todo.push(n);
+      }
+    }
+    walk = { from: g, seen };
+  }
+  return walk.seen[toCell(x) + toCell(z) * N] === 1;
+}
+
 function blockedGrid(): Uint8Array {
   if (grid) return grid;
   grid = new Uint8Array(N * N);

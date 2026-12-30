@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { pathLength, travelSpeed, type StuckWatch } from "@/lib/minigames-village";
 import type { Act } from "@/lib/playthings";
+import type { Fly } from "@/lib/cloud-ride";
 import { playSfx } from "@/lib/sfx";
 import { startYard } from "@/lib/yard";
 import { dist, SPAWN, WALK_SPEED, type Vec2 } from "@/lib/village";
@@ -20,6 +21,8 @@ export const player = {
   stick: null as null | Vec2,
   /** 그네·미끄럼틀·트램펄린 타는 중(끝나면 exit 자리로) */
   act: null as Act | null,
+  /** 깜빡이를 타고 나는 중 */
+  fly: null as Fly | null,
   /** 놀이터에서 직접 뛰고 오르는 몸 */
   yard: startYard(),
   /** 제자리 폴짝(낙엽 더미 등) 시작 시각 */
@@ -35,7 +38,7 @@ export const player = {
  * 가는 중에 같은 곳으로 또 가라고 하면(같은 단추를 한 번 더, 같은 곳을 두 번 톡) 바로 도착한다.
  */
 export function walkTo(path: Vec2[], onArrive: (() => void) | null = null, opts: { quick?: boolean } = {}) {
-  if (player.act) return; // 노는 중에는 끝날 때까지 기다린다
+  if (player.act || player.fly) return; // 노는 중에는 끝날 때까지 기다린다
   const now = performance.now();
   const end = path[path.length - 1];
   const cur = player.travel;

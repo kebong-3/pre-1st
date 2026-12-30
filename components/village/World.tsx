@@ -76,6 +76,7 @@ import { labelTexture, setLook, Toon } from "./toon";
 import SkyDome, { type SkyColors } from "./SkyDome";
 import HideSeek from "./HideSeek";
 import SoundSeek from "./SoundSeek";
+import CloudRide from "./CloudRide";
 import PalYard from "./PalYard";
 import StoryWorld from "./StoryWorld";
 
@@ -162,6 +163,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <StoryWorld night={night} reduce={reduce} />
       <HideSeek reduce={reduce} />
       <SoundSeek reduce={reduce} />
+      <CloudRide reduce={reduce} />
       <PalYard reduce={reduce} />
       <Player />
       <TapMarker />
@@ -919,6 +921,22 @@ function Player() {
 
   const lastStone = useRef(-1);
   useFrame((_, rawDt) => {
+    // 깜빡이를 타고 나는 중: 구름(CloudRide)이 자리를 정하고, 펫은 등에 앉아 있다
+    if (player.fly) {
+      const f = player.fly;
+      player.moving = false;
+      if (g.current) {
+        g.current.position.set(f.x, f.y + 1.05 + Math.sin(performance.now() / 450) * 0.18, f.z);
+        g.current.rotation.set(f.puff > 0 ? -0.22 : 0, f.ry, 0);
+      }
+      if (shadow.current) {
+        shadow.current.position.set(f.x, 0.05, f.z);
+        shadow.current.scale.setScalar(2.2);
+      }
+      setNear(null);
+      return;
+    }
+    if (shadow.current) shadow.current.scale.setScalar(1);
     const act = player.act;
     // 그네·시소·뺑뺑이: 아이가 단추를 누르는 만큼 움직인다(그만 누르거나 한참 가만히 있으면 내린다)
     if (act && isRide(act.kind)) {
@@ -1137,8 +1155,14 @@ function CameraRig() {
     }
     let want = new THREE.Vector3(player.pos[0], 13 * far, player.pos[1] + 13.5 * far);
     let lookAt = new THREE.Vector3(player.pos[0], 0.8, player.pos[1] - 1.2);
+    // 구름을 타면 카메라도 같이 올라가 조금 더 멀리서 본다
+    if (player.fly) {
+      want.y += player.fly.y * 0.95;
+      want.z += player.fly.y * 0.35;
+      lookAt.y += player.fly.y * 0.7;
+    }
     // 빨리 가는 길에서는 카메라도 더 바짝 따라간다
-    let speed = player.travel && player.travel.speed > 9 ? 9 : 4;
+    let speed = (player.travel && player.travel.speed > 9) || player.fly ? 9 : 4;
     // 첫 장면 카메라 투어: 정해진 자리로 천천히 날아간다
     const shot = useCinema.getState().shot;
     if (shot !== null) {

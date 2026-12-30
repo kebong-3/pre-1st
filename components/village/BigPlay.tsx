@@ -134,7 +134,7 @@ function Balls() {
     const px = player.pos[0] - PLAYGROUND[0] - PX;
     const pz = player.pos[1] - PLAYGROUND[1] - PZ;
     const l = last.current;
-    const near = Math.hypot(px, pz) < PIT_R + 0.7;
+    const near = !player.fly && Math.hypot(px, pz) < PIT_R + 0.7;
     const speed = Math.hypot(px - l.x, pz - l.z);
     l.x = px;
     l.z = pz;

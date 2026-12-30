@@ -373,7 +373,7 @@ function Xylophone({ reduce }: { reduce: boolean }) {
   const meshes = useRef<(THREE.Mesh | null)[]>([]);
   useFrame(() => {
     // 펫이 밟고 지나가도 소리가 난다
-    const under = player.act ? -1 : xyloBarAt(player.pos);
+    const under = player.act || player.fly ? -1 : xyloBarAt(player.pos);
     if (under !== xylo.lastUnder) {
       xylo.lastUnder = under;
       if (under >= 0) ringBar(under);

@@ -71,7 +71,7 @@ function PalBody({ id, i, reduce }: { id: PalId; i: number; reduce: boolean }) {
     o.rotation.x = p.roll > 0 && !reduce ? (1 - p.roll) * Math.PI * 4 : p.sliding ? -0.45 : 0;
     // 사각이의 느린 끄덕임
     o.rotation.z = singing && !reduce ? Math.sin(clock.elapsedTime * 3) * 0.08 : 0;
-    if (!ui.game && !ui.asking && dist(player.pos, [p.x, p.z]) < 5) greet(id);
+    if (!player.fly && !ui.game && !ui.asking && dist(player.pos, [p.x, p.z]) < 5) greet(id);
   });
   const tap = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > 12) return;

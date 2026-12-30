@@ -2,6 +2,9 @@
 
 import { HideBar, HideTop } from "./HideHud";
 import { useHideUi } from "./hideUi";
+import { goCloud } from "./CloudRide";
+import { FlyBar, FlyInvite, FlyTop } from "./FlyHud";
+import { useCloudHere, useFlyUi } from "./flyUi";
 import { SoundBar, SoundInvite, SoundTop } from "./SoundHud";
 import { useSoundUi, useToktok } from "./soundUi";
 import { PalBar, PalInvite, PalTop } from "./PalHud";
@@ -90,8 +93,10 @@ export default function VillageScreen() {
   const panel = usePlayUi((s) => s.panel);
   const hideOn = useHideUi((s) => s.on);
   const seeking = useSoundUi((s) => s.on);
-  /** 찾기 놀이 중(숨바꼭질·소리 찾기) */
-  const hiding = hideOn || seeking;
+  const flying = useFlyUi((s) => s.on);
+  /** 찾기 놀이 중(숨바꼭질·소리 찾기·구름 타기) */
+  const hiding = hideOn || seeking || flying;
+  const byCloud = useFlyUi((s) => s.near);
   const pal = usePalUi((s) => s.asking || s.game !== null);
   const inYardNow = useYardUi((s) => s.pad !== null);
   const palCard = usePalUi((s) => s.asking !== null || s.cutting || s.mine || s.won);
@@ -142,11 +147,12 @@ export default function VillageScreen() {
     // 귀로 찾는 동안에는 음악을 쉰다
     if (seeking) return stopBgm();
     if (touring) playBgm("tour");
+    else if (flying) playBgm("bloom");
     else if (regionNow === "beach") playBgm("beach");
     else if (regionNow === "dream") playBgm("dream");
     else if (inYardNow) playBgm("playground");
     else playBgm(part === "night" ? "village-night" : part === "evening" ? "village-evening" : "village-day");
-  }, [part, talking, touring, regionNow, inYardNow, seeking]);
+  }, [part, talking, touring, regionNow, inYardNow, seeking, flying]);
 
   // 이야기 목표 "○○에 가 보기": 문 앞에 도착하면 진행
   useEffect(() => {
@@ -191,6 +197,7 @@ export default function VillageScreen() {
         <div className="pointer-events-auto">{!hiding && !palGame && <ErrandTracker />}</div>
         {hideOn && <HideTop />}
         {seeking && <SoundTop />}
+        {flying && <FlyTop />}
         <PalTop />
       </div>
 
@@ -198,7 +205,7 @@ export default function VillageScreen() {
         {/* 카드·단추만 손가락을 받고, 사이 빈 곳은 마을로 통과시킨다 */}
         <div className="mx-auto max-w-md [&>*]:pointer-events-auto">
           <TravelPill />
-          {!b && !gate && !found && !panel && !hiding && !pal && !talking && (inYardNow ? <PalInvite /> : <SoundInvite />)}
+          {!b && !gate && !found && !panel && !hiding && !pal && !talking && (inYardNow ? <PalInvite /> : byCloud ? <FlyInvite /> : <SoundInvite />)}
           <AnimatePresence>
             {hint && !inYardNow && !b && !gate && !found && !panel && !hiding && !pal && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none! mb-2 flex items-center justify-center gap-2 [&>button]:pointer-events-auto">
@@ -216,6 +223,8 @@ export default function VillageScreen() {
               <HideBar key="hide" />
             ) : seeking ? (
               <SoundBar key="sound" />
+            ) : flying ? (
+              <FlyBar key="fly" />
             ) : pal ? (
               <PalBar key="pal" />
             ) : gate && !b && !talking ? (
@@ -346,6 +355,7 @@ type MapSpot = { id: string; emoji: string; label: string; go: () => void };
 const MAP_SPOTS: MapSpot[] = [
   { id: "hide", emoji: "🙈", label: "숨바꼭질", go: () => useHideUi.getState().start() },
   { id: "sound", emoji: "🐣", label: "소리 찾기", go: () => useSoundUi.getState().start() },
+  { id: "cloud", emoji: "☁️", label: "구름 타기", go: () => goCloud(true) },
   { id: "pals", emoji: "🙌", label: "놀이터 친구들", go: () => walkTo(findPath(player.pos, SEEK.from), null, { quick: true }) },
   ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b, true) })),
   ...GATES.map((g) => ({
@@ -417,7 +427,9 @@ function MapSheet({ onClose }: { onClose: () => void }) {
   // 꿈 숲 놀이터는 무지개 다리가 놓인 뒤에만
   // 톡톡이는 넷째 주에 깨어난 뒤에
   const awake = useToktok();
-  const spots = MAP_SPOTS.filter((s) => (s.id !== "dream" || isDreamOpen()) && (s.id !== "sound" || awake));
+  // 깜빡이는 학교 첫날 만난 뒤에
+  const cloudHere = useCloudHere();
+  const spots = MAP_SPOTS.filter((s) => (s.id !== "dream" || isDreamOpen()) && (s.id !== "sound" || awake) && (s.id !== "cloud" || cloudHere));
   const pages = Math.ceil(spots.length / PER);
   const shown = spots.slice(page * PER, page * PER + PER);
   const say = "어디로 갈까? 고르면 펫이 걸어가.";

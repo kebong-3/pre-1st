@@ -30,6 +30,8 @@ export default function RegionBanner() {
     if (first) useAppStore.getState().seeRegion(first.id);
     let stopSpeak: (() => void) | null = null;
     const id = setInterval(() => {
+      // 하늘에서 내려다본 것은 가 본 것으로 치지 않는다(걸어서 찾는 재미)
+      if (player.fly) return;
       const next = nextRegion(cur.current, player.pos);
       if (!next || next === cur.current) return;
       cur.current = next;

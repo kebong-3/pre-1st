@@ -44,7 +44,7 @@ export default function DreamIsle({ night, reduce }: { night: boolean; reduce: b
   // 처음 섬에 발을 디디면 환영 인사(한 번)
   useFrame(() => {
     if (!open || welcomed) return;
-    if (Math.hypot(player.pos[0] - DREAM.pos[0], player.pos[1] - DREAM.pos[1]) > DREAM.r - 1.6) return;
+    if (player.fly || Math.hypot(player.pos[0] - DREAM.pos[0], player.pos[1] - DREAM.pos[1]) > DREAM.r - 1.6) return;
     welcomed = true;
     playSfx("song");
     const text = "호떡이와 할머니가 만든 놀이터야. 꿈 숲에는 겨울에도 꽃이 펴!";
