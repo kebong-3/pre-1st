@@ -64,7 +64,9 @@ export const pulipReady = (): boolean => state === "ready";
 /** 지난번에 받아 둔 목소리를 펴는 중(금방 준비된다) */
 export const pulipSoon = (): boolean => state === "soon";
 
-type Ask = { done: (p: Pcm | null) => void; key: string };
+/** stay: 미리 만드는 다음 대사. 지금 말을 멈춰도 버리지 않는다 */
+type Ask = { done: ((p: Pcm | null) => void)[]; key: string; stay: boolean };
+const settle = (a: Ask | undefined, p: Pcm | null) => a?.done.forEach((f) => f(p));
 const asks = new Map<number, Ask>();
 let askNo = 0;
 let slow = 0;
@@ -85,8 +87,9 @@ function keep(key: string, p: Pcm) {
 function shutDown(next: PulipState) {
   worker?.terminate();
   worker = null;
-  for (const a of [...asks.values()]) a.done(null);
+  const left = [...asks.values()];
   asks.clear();
+  left.forEach((a) => settle(a, null));
   setState(next);
 }
 
@@ -114,12 +117,12 @@ export function startPulip(auto = false): void {
     else if (m.type === "pcm" || m.type === "fail") {
       const a = asks.get(m.id);
       asks.delete(m.id);
-      if (m.type === "fail") return a?.done(null);
+      if (m.type === "fail") return settle(a, null);
       const p: Pcm = { pcm: m.pcm, rate: m.rate };
       const sec = p.pcm.length / p.rate;
       if (sec > 0.4) slow = m.ms > sec * 1000 ? slow + 1 : 0;
       if (a) keep(a.key, p);
-      a?.done(p);
+      settle(a, p);
       // 말하는 것보다 만드는 게 더 느린 기기: 이번에는 기기 목소리로 지낸다
       if (slow >= SLOW_TIMES) shutDown("failed");
     }
@@ -165,11 +168,14 @@ export function pulipStop(): void {
     }
   }
   nodes = [];
-  asks.clear();
+  for (const [id, a] of asks) {
+    if (a.stay) a.done = [];
+    else asks.delete(id);
+  }
   worker?.postMessage({ type: "from", turn });
 }
 
-function make(p: PulipPart, my: number, done: (p: Pcm | null) => void) {
+function make(p: PulipPart, my: number, done: (p: Pcm | null) => void, stay = false) {
   const key = [p.text, p.voice, p.speed, p.pitch, p.range].join("|");
   const hit = kept.get(key);
   if (hit) {
@@ -179,9 +185,21 @@ function make(p: PulipPart, my: number, done: (p: Pcm | null) => void) {
     return;
   }
   if (!worker) return done(null);
+  // 미리 만드는 중이던 문장이면 그것을 기다린다
+  for (const a of asks.values())
+    if (a.stay && a.key === key) return void a.done.push(done);
   const id = ++askNo;
-  asks.set(id, { done, key });
-  worker.postMessage({ type: "say", id, turn: my, text: p.text, voice: p.voice, speed: p.speed, pitch: p.pitch, range: p.range });
+  asks.set(id, { done: [done], key, stay });
+  worker.postMessage({ type: "say", id, turn: stay ? Number.MAX_SAFE_INTEGER : my, text: p.text, voice: p.voice, speed: p.speed, pitch: p.pitch, range: p.range });
+}
+
+/**
+ * 곧 할 말을 미리 만들어 둔다(다음 대사). 지금 하는 말 뒤에 줄을 서고,
+ * 멈추거나 새 말을 시작해도 버리지 않으므로 짧은 다음 한 줄에만 쓴다.
+ */
+export function pulipPrepare(text: string, who: string | undefined): void {
+  if (state !== "ready" || !text.trim()) return;
+  for (const p of pulipParts(text, who)) make(p, turn, () => undefined, true);
 }
 
 /** 아이폰은 옆면 무음 스위치가 켜져 있으면 이 소리만 안 들린다. 읽어 주기는 들려야 하니 "재생"으로 알린다 */

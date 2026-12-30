@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { PetLook } from "@/lib/decor";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
 import type { Species } from "@/lib/species";
+import { talkLevel } from "@/lib/tts";
 import { bake, bakedMaterial, type Baked } from "./bake";
 import { INK_LINE } from "./outline";
 import { SelfGlow, Toon } from "./toon";
@@ -26,9 +27,11 @@ export type Pet3DProps = {
   isMoving?: () => boolean;
   /** 기뻐서 폴짝(매 프레임 읽음, 0~1) */
   joy?: () => number;
+  /** 누구인지: 이 인물의 목소리가 나는 동안 말하듯 들썩인다 */
+  who?: string;
 };
 
-type Pieces = { body: Baked | null; eyes: Baked | null; tail: Baked | null; foot: Baked | null };
+type Pieces = { body: Baked | null; eyes: Baked | null; smile: Baked | null; tail: Baked | null; foot: Baked | null };
 const pieceCache = new Map<string, Pieces>();
 
 /** 따로 움직이는 네 부분(몸·눈·꼬리·발)을 저마다 한 덩어리로 굽는다. 같은 모습이면 다 같이 쓴다 */
@@ -39,10 +42,11 @@ function petPieces(species: Species, color: PetColor, stage: Stage, look?: PetLo
     const p = PALETTES[color];
     got =
       stage === 0
-        ? { body: bake(eggShape(p), p.light), eyes: null, tail: null, foot: null }
+        ? { body: bake(eggShape(p), p.light), eyes: null, smile: null, tail: null, foot: null }
         : {
             body: bake(bodyShape(species, stage, look, p), p.base),
             eyes: bake(eyeShape()),
+            smile: bake(smileShape()),
             tail: bake(<Tail species={species} stage={stage} p={p} />),
             foot: bake(footShape(species, p)),
           };
@@ -64,11 +68,13 @@ function Piece({ of, shadow = false }: { of: Baked | null; shadow?: boolean }) {
 }
 
 /** 3D 펫: 2D 펫과 같은 동물·색·꾸미기를 둥근 기본 도형으로 조립 */
-function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pet3DProps) {
+function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0 }: Pet3DProps) {
   const body = useRef<THREE.Group>(null);
   const footL = useRef<THREE.Group>(null);
   const footR = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group>(null);
+  const smile = useRef<THREE.Group>(null);
+  const said = useRef(0);
   const tail = useRef<THREE.Group>(null);
   const pieces = petPieces(species, color, stage, look);
 
@@ -76,12 +82,15 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
     const t = clock.elapsedTime + phase;
     const moving = isMoving?.() ?? false;
     const j = joy?.() ?? 0;
+    // 말하는 동안: 소리에 맞춰 통통
+    said.current += ((who ? talkLevel(who) : 0) - said.current) * 0.4;
+    const say = said.current;
     if (body.current) {
       const hop = moving ? Math.abs(Math.sin(t * 9)) * 0.16 : Math.sin(t * 2) * 0.02;
       body.current.position.y = hop + j * Math.abs(Math.sin(t * 12)) * 0.35;
-      const squash = moving ? 1 - Math.abs(Math.cos(t * 9)) * 0.06 : 1 + Math.sin(t * 2) * 0.015;
+      const squash = moving ? 1 - Math.abs(Math.cos(t * 9)) * 0.06 : 1 + Math.sin(t * 2) * 0.015 + say * 0.13;
       body.current.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
-      body.current.rotation.z = moving ? Math.sin(t * 9) * 0.06 : 0;
+      body.current.rotation.z = moving ? Math.sin(t * 9) * 0.06 : say > 0.02 ? Math.sin(t * 5) * 0.05 * Math.min(1, say * 3) : 0;
     }
     if (footL.current && footR.current) {
       const s = moving ? Math.sin(t * 9) * 0.12 : 0;
@@ -92,6 +101,9 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
       // 3.5초마다 깜빡
       const blink = (t % 3.5) < 0.12;
       eyes.current.scale.y = blink ? 0.15 : 1;
+      // 기쁠 때는 웃는 눈(^^)
+      eyes.current.visible = j < 0.3;
+      if (smile.current) smile.current.visible = j >= 0.3;
     }
     if (tail.current) tail.current.rotation.y = Math.sin(t * (species === "puppy" ? 14 : 3)) * (species === "puppy" ? 0.5 : 0.25);
   });
@@ -103,6 +115,9 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, phase = 0 }: Pe
         <Piece of={pieces.body} shadow />
         <group ref={eyes} position={[0, 0.74, 0.47]}>
           <Piece of={pieces.eyes} />
+        </group>
+        <group ref={smile} position={[0, 0.74, 0.47]} visible={false}>
+          <Piece of={pieces.smile} />
         </group>
         <group ref={tail} position={[0, 0.42, -0.48]}>
           <Piece of={pieces.tail} />
@@ -153,6 +168,20 @@ function eyeShape() {
                 <meshBasicMaterial color="#ffffff" />
               </mesh>
             </group>
+          ))}
+    </>
+  );
+}
+
+/** 웃는 눈: 위로 볼록한 반달 두 개 */
+function smileShape() {
+  return (
+    <>
+          {[-0.19, 0.19].map((x) => (
+            <mesh key={x} position={[x, -0.03, 0.03]}>
+              <torusGeometry args={[0.075, 0.021, 8, 14, Math.PI]} />
+              <meshBasicMaterial color={INK} />
+            </mesh>
           ))}
     </>
   );

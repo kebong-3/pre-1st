@@ -102,6 +102,12 @@ body {
 .butterfly-wings { animation: wings .35s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes rain-fall { from { transform: translate3d(0,-12vh,0); } to { transform: translate3d(-4vh,112vh,0); } }
 .rain-fall { animation: rain-fall linear infinite; }
+/* 말하는 입(TalkFace): --say 말하는 중, --talk 입 벌림 */
+.talk-rest { opacity: calc(1 - var(--say, 0)); }
+.talk-say { opacity: var(--say, 0); }
+.talk-jaw { transform: scale(calc(.82 + var(--talk, 0) * .28), calc(.3 + var(--talk, 0) * .95)); transform-origin: 120px 156px; }
+.talk-lower { transform: translateY(calc(var(--talk, 0) * 9px)); }
+.talk-throat { transform: scaleY(calc(.4 + var(--talk, 0) * 1.3)); transform-origin: 120px 154px; }
 @media (prefers-reduced-motion: reduce) {
   .star-twinkle, .firefly, .butterfly, .butterfly-wings, .pet-giggle, .pet-breathe, .pet-sway, .pet-squish, .zz-float, .tail-swish, .tail-wag, .ear-flop, .rain-fall { animation: none !important; }
   .pet-bob, .pet-jump, .pet-shadow, .pet-blink, .egg-wobble, .ear-wiggle, .sprout-sway, .sparkle-orbit, .aura-pulse, .cloud-drift, .rays-spin, .btn-shine::after { animation: none !important; }

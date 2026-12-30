@@ -16,6 +16,7 @@ export default function MyPet({
   minStage,
   backdrop = false,
   className,
+  talking,
 }: {
   size: number;
   mood?: PetMood;
@@ -24,11 +25,12 @@ export default function MyPet({
   minStage?: Stage;
   backdrop?: boolean;
   className?: string;
+  talking?: boolean;
 }) {
   const pet = useAppStore((s) => s.pet);
   const grown = stageFromXp(useAppStore((s) => s.xp));
   const look = usePetLook();
   if (!pet) return null;
   const stage = (minStage !== undefined ? Math.max(minStage, grown) : grown) as Stage;
-  return <Pet color={pet.color} species={pet.species} stage={stage} mood={mood ?? (stage === 0 ? "idle" : "happy")} size={size} animate={animate} look={look} backdrop={backdrop} className={className} />;
+  return <Pet color={pet.color} species={pet.species} stage={stage} mood={mood ?? (stage === 0 ? "idle" : "happy")} size={size} animate={animate} look={look} backdrop={backdrop} className={className} talking={talking} />;
 }

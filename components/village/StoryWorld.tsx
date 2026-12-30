@@ -191,7 +191,7 @@ function Npc({ id, at, pos, phase, focus, mark, reduce }: { id: VillageId; at: s
   return (
     <group position={[pos[0], 0, pos[1]]}>
       <group ref={g} position={[0, float ? 1.1 : 0, 0]} scale={base} onClick={onTap}>
-        <Pet3D species={c.species} color={c.color} stage={3} look={look} phase={phase} />
+        <Pet3D who={id} species={c.species} color={c.color} stage={3} look={look} phase={phase} />
         {/* 넓은 터치 영역 */}
         <mesh position={[0, 0.8, 0]} visible={false}>
           <cylinderGeometry args={[1, 1, 2, 8]} />

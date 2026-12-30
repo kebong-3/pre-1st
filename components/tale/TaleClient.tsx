@@ -12,6 +12,7 @@ import GameShell from "@/components/game/GameShell";
 import Pet from "@/components/game/Pet";
 import { usePetLook } from "@/components/game/usePetLook";
 import MiniGamePlayer from "@/components/minigame/MiniGamePlayer";
+import TalkFace from "@/components/game/TalkFace";
 import { useSchoolHat, useTalePos } from "@/components/village/taleState";
 import { BigButton, Card, SpeakButton, Speakable } from "@/components/ui";
 import { castLook, CHARACTERS } from "@/lib/cast";
@@ -24,7 +25,7 @@ import { useAppStore, useHydrated } from "@/lib/store";
 import { chapterLabel, FINALE_ID, PART_TITLE, stageAt, stagePair, stepIcon, TALE_BY_ID, taleBeats, type SceneWho, type Stage, type TaleBeat, type TaleOption } from "@/lib/tale";
 import Mongle from "./Mongle";
 import StageBackdrop from "./StageBackdrop";
-import { speak, stopSpeaking } from "@/lib/tts";
+import { prepareLine, speak, stopSpeaking } from "@/lib/tts";
 
 type Plan = { mode: "quest"; index: number; beats: TaleBeat[] } | { mode: "replay"; beats: TaleBeat[] };
 type View = { screen: "intro" } | { screen: "beat"; plan: Plan; i: number } | { screen: "done"; first: boolean } | { screen: "next"; icon: string; hint: string };
@@ -195,6 +196,8 @@ function HatGift({ taleId }: { taleId: string }) {
 
 function Beat({ beats, i, stage, onNext, nextLabel }: { beats: TaleBeat[]; i: number; stage: Stage; onNext: () => void; nextLabel: string }) {
   const beat = beats[i];
+  /** 고르기에 답한 말: 그 말에 맞게 얼굴도 바뀐다 */
+  const [reply, setReply] = useState<{ i: number; text: string } | null>(null);
   if (beat.kind === "mini") {
     const g = minigameById.get(beat.id);
     if (!g) return <BigButton onClick={onNext}>{nextLabel}</BigButton>;
@@ -204,12 +207,13 @@ function Beat({ beats, i, stage, onNext, nextLabel }: { beats: TaleBeat[]; i: nu
   const bg = stageAt(beats, i, stage);
   const calm = mongleCalm(beats, i);
   // 무대(배경·인물)는 그대로 두고 대화창만 바뀐다
+  const line = reply?.i === i ? reply.text : beat.kind === "choose" ? beat.prompt : beat.text;
   return (
-    <VnStage bg={bg} pair={pair} calm={calm} beatKey={String(i)}>
+    <VnStage bg={bg} pair={pair} line={line} calm={calm} beatKey={String(i)}>
       {beat.kind === "choose" ? (
-        <ChooseBody key={i} who={beat.who} prompt={beat.prompt} options={beat.options} onNext={onNext} nextLabel={nextLabel} />
+        <ChooseBody key={i} who={beat.who} prompt={beat.prompt} options={beat.options} onReply={(text) => setReply({ i, text })} onNext={onNext} nextLabel={nextLabel} />
       ) : (
-        <LineBody key={i} who={beat.who} text={beat.text} onNext={onNext} nextLabel={nextLabel} />
+        <LineBody key={i} who={beat.who} text={beat.text} after={beats[i + 1]} onNext={onNext} nextLabel={nextLabel} />
       )}
     </VnStage>
   );
@@ -224,16 +228,17 @@ function mongleCalm(beats: TaleBeat[], i: number): number {
   return 0;
 }
 
-/** 말하는 이의 큰 그림 */
-function Portrait({ who, size, mood, calm = 0 }: { who: SceneWho; size: number; mood?: "happy" | "yummy" | "cheer"; calm?: number }) {
+/** 말하는 이의 큰 그림: 지금 하는 말(text)에 맞는 얼굴. 듣는 이는 편안한 얼굴 */
+function Portrait({ who, size, text, calm = 0 }: { who: SceneWho; size: number; text?: string; calm?: number }) {
   const pet = useAppStore((s) => s.pet);
   const xp = useAppStore((s) => s.xp);
   const look = usePetLook();
   const school = useSchoolHat();
   if (who === "mongle") return <Mongle calm={calm} size={size} />;
-  if (who === "pet") return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={size} mood={mood ?? "cheer"} /> : null;
+  if (text) return <TalkFace who={who} text={text} size={size} />;
+  if (who === "pet") return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={size} mood="happy" /> : null;
   const c = CHARACTERS[who];
-  return <Pet color={c.color} species={c.species} stage={3} look={castLook(c.id, localDateKey(), school)} size={size} mood={mood ?? (who === "hotteok" ? "yummy" : "happy")} />;
+  return <Pet color={c.color} species={c.species} stage={3} look={castLook(c.id, localDateKey(), school)} size={size} mood="happy" />;
 }
 
 function useName(who: SceneWho) {
@@ -248,13 +253,13 @@ type Pair = ReturnType<typeof stagePair>;
 
 /* ---------- RPG 대화 무대: 배경 + 서 있는 인물 + 아래 대화창 ---------- */
 
-function VnStage({ bg, pair, calm, beatKey, children }: { bg: Stage; pair: Pair; calm: number; beatKey: string; children: ReactNode }) {
+function VnStage({ bg, pair, line, calm, beatKey, children }: { bg: Stage; pair: Pair; /** 지금 하는 말(표정·입 모양) */ line: string; calm: number; beatKey: string; children: ReactNode }) {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden rounded-[32px] shadow-xl ring-4 ring-white/80">
       <StageBackdrop stage={bg} />
       <div className="relative flex min-h-56 flex-1 items-end justify-between px-1">
-        <Actor who={pair.left} active={!!pair.left && pair.left === pair.speaker} calm={calm} beatKey={beatKey} side="left" />
-        <Actor who={pair.right} active={!!pair.right && pair.right === pair.speaker} calm={calm} beatKey={beatKey} side="right" />
+        <Actor who={pair.left} active={!!pair.left && pair.left === pair.speaker} line={line} calm={calm} beatKey={beatKey} side="left" />
+        <Actor who={pair.right} active={!!pair.right && pair.right === pair.speaker} line={line} calm={calm} beatKey={beatKey} side="right" />
       </div>
       <div className="relative flex flex-col gap-2 p-3 pt-0">{children}</div>
     </div>
@@ -262,7 +267,7 @@ function VnStage({ bg, pair, calm, beatKey, children }: { bg: Stage; pair: Pair;
 }
 
 /** 무대 위 인물: 말하는 이는 크게·밝게·통통, 듣는 이는 작게·살짝 어둡게 */
-function Actor({ who, active, calm, beatKey, side }: { who: SceneWho | null; active: boolean; calm: number; beatKey: string; side: "left" | "right" }) {
+function Actor({ who, active, line, calm, beatKey, side }: { who: SceneWho | null; active: boolean; line: string; calm: number; beatKey: string; side: "left" | "right" }) {
   const reduce = useReducedMotion();
   return (
     <div className={`relative flex w-1/2 ${side === "left" ? "justify-start" : "justify-end"}`}>
@@ -278,7 +283,7 @@ function Actor({ who, active, calm, beatKey, side }: { who: SceneWho | null; act
             style={{ transformOrigin: "bottom center" }}
           >
             <motion.div key={active ? beatKey : "idle"} initial={false} animate={active && !reduce ? { y: [0, -16, 0, -6, 0] } : { y: 0 }} transition={{ duration: 0.55 }}>
-              <Portrait who={who} size={176} calm={calm} />
+              <Portrait who={who} size={176} calm={calm} text={active ? line : undefined} />
             </motion.div>
             <span className="absolute -bottom-1 h-4 w-28 rounded-[50%] bg-black/15 blur-[2px]" />
           </motion.div>
@@ -349,15 +354,17 @@ function DialogBox({ who, text, action, onAction, tone = "plain" }: { who: Scene
   );
 }
 
-function LineBody({ who, text, onNext, nextLabel }: { who: SceneWho; text: string; onNext: () => void; nextLabel: string }) {
+function LineBody({ who, text, after, onNext, nextLabel }: { who: SceneWho; text: string; after?: TaleBeat; onNext: () => void; nextLabel: string }) {
   useEffect(() => {
     speak(spoken(text), "ko-KR", {}, who);
-  }, [text, who]);
+    if (after?.kind === "line") prepareLine(after.who, spoken(after.text));
+    else if (after?.kind === "choose") prepareLine(after.who, after.prompt);
+  }, [text, who, after]);
   return <DialogBox who={who} text={text} action={nextLabel} onAction={onNext} />;
 }
 
 /** 고르기: 대화창 위에 선택지. 고른 것에 다정한 대답(대화창), 추천이 아니면 "다시 해볼까?" */
-function ChooseBody({ who, prompt, options, onNext, nextLabel }: { who: SceneWho; prompt: string; options: TaleOption[]; onNext: () => void; nextLabel: string }) {
+function ChooseBody({ who, prompt, options, onReply, onNext, nextLabel }: { who: SceneWho; prompt: string; options: TaleOption[]; onReply: (text: string) => void; onNext: () => void; nextLabel: string }) {
   const [picked, setPicked] = useState<TaleOption | null>(null);
   const reduce = useReducedMotion();
   useEffect(() => {
@@ -365,6 +372,7 @@ function ChooseBody({ who, prompt, options, onNext, nextLabel }: { who: SceneWho
   }, [prompt, who]);
   const pick = (o: TaleOption) => {
     setPicked(o);
+    onReply(o.reply);
     playSfx(o.ok ? "sparkle" : "pop");
     speak(o.reply, "ko-KR", {}, who);
   };

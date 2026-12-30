@@ -4,22 +4,21 @@ import { eul } from "@/lib/josa";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Pet from "@/components/game/Pet";
-import { usePetLook } from "@/components/game/usePetLook";
 import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
-import { castLook, CHARACTERS } from "@/lib/cast";
+import { CHARACTERS } from "@/lib/cast";
 import { FAIRY_BY_ID, foundFairies } from "@/lib/fairy";
 import { LIFE_BY_ID } from "@/lib/life";
 import { errandOf, thanksLines } from "@/lib/errand";
 import { canGift, giftButton, giftLines, pickGift } from "@/lib/garden";
-import { localDateKey, stageFromXp } from "@/lib/pet";
+import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTER_BY_ID, CHAPTERS, metPopo, storyPos, type Line } from "@/lib/story";
 import { useAppStore } from "@/lib/store";
 import { chapterLabel, parseTaleKey, stepIcon, stepTotal, TALE_BY_ID, taleHint, type TalePos } from "@/lib/tale";
-import { finishTaleKey, useSchoolHat, useTalePos, type TaleAdvance } from "./taleState";
-import { speak, stopSpeaking, toSpeakable } from "@/lib/tts";
+import TalkFace from "@/components/game/TalkFace";
+import { finishTaleKey, useTalePos, type TaleAdvance } from "./taleState";
+import { prepareLine, speak, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { BUILDING_BY_ID, dist, DREAM_STAND, findPath, reachablePoint, type Vec2 } from "@/lib/village";
 import { useStoryUi } from "./storyUi";
 import { player, useVillageUi, walkTo } from "./playerState";
@@ -52,13 +51,19 @@ export function StoryDialog() {
     setI(0);
   }
   const line = talk?.lines[i];
+  const after = talk?.lines[i + 1];
 
   useEffect(() => {
     if (!line) return;
     playBgm("story");
-    const t = setTimeout(() => speak(toSpeakable(stripStage(line.text)), "ko-KR", {}, line.who === "note" ? undefined : line.who), 200);
+    const say = (l: Line) => [toSpeakable(stripStage(l.text)), l.who === "note" ? undefined : l.who] as const;
+    const t = setTimeout(() => {
+      const [text, who] = say(line);
+      speak(text, "ko-KR", {}, who);
+      if (after) prepareLine(say(after)[1], say(after)[0]);
+    }, 200);
     return () => clearTimeout(t);
-  }, [line]);
+  }, [line, after]);
 
   if (!talk || !line) return null;
   const last = i >= talk.lines.length - 1;
@@ -108,7 +113,7 @@ export function StoryDialog() {
         {/* 얼굴은 창 위로 쏙 내밀고, 글은 창 너비를 다 쓴다(한 줄에 서너 글자씩 끊기지 않게) */}
         <div className="flex items-end gap-2">
           <div className="-mt-14 shrink-0 drop-shadow-lg">
-            <Speaker who={line.who} />
+            {line.who === "note" ? <NoteFace /> : <TalkFace who={line.who} text={line.text} size={104} />}
           </div>
           <p className="font-display mb-1 rounded-full bg-violet-600 px-3 py-0.5 text-lg text-white">{nameOf(line.who)}</p>
           <span className="flex-1" />
@@ -299,19 +304,9 @@ function nameOf(who: Line["who"]) {
   return CHARACTERS[who].name;
 }
 
-function Speaker({ who }: { who: Line["who"] }) {
-  const pet = useAppStore((s) => s.pet);
-  const xp = useAppStore((s) => s.xp);
-  const look = usePetLook();
-  const school = useSchoolHat();
-  if (who === "note") {
-    return <span className="grid size-24 shrink-0 place-items-center rounded-3xl bg-orange-100 text-6xl">🥕</span>;
-  }
-  if (who === "pet") {
-    return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={104} mood="cheer" /> : null;
-  }
-  const c = CHARACTERS[who];
-  return <Pet color={c.color} species={c.species} stage={3} look={castLook(who, localDateKey(), school)} size={104} mood="happy" />;
+/** 당근 쪽지가 말할 때 */
+function NoteFace() {
+  return <span className="grid size-24 shrink-0 place-items-center rounded-3xl bg-orange-100 text-6xl">🥕</span>;
 }
 
 /* ---------------- 지금 할 일 ---------------- */

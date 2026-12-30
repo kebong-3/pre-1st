@@ -302,7 +302,7 @@ export default function SledClient() {
       )}
 
       {/* 이야기(앞·뒤) */}
-      {(view === "intro" || view === "outro") && <Talk key={`${view}-${line}`} line={now} reduce={reduce} last={line + 1 >= lines.length} onNext={nextLine} />}
+      {(view === "intro" || view === "outro") && <Talk key={`${view}-${line}`} line={now} next={lines[line + 1]} reduce={reduce} last={line + 1 >= lines.length} onNext={nextLine} />}
 
       {/* 썰매 고르기 */}
       {view === "ride" && (

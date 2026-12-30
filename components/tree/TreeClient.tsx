@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Pet from "@/components/game/Pet";
+import TalkFace from "@/components/game/TalkFace";
 import Talk from "@/components/game/Talk";
 import { useDayPart } from "@/components/game/useDayPart";
 import { SpeakButton } from "@/components/ui";
@@ -133,7 +134,7 @@ function Tree() {
               transition={{ repeat: Infinity, duration: who === "dahae" ? 1.6 : 3.2, ease: "easeInOut" }}
               className={`absolute bottom-0 ${who === "neuti" ? "left-1" : "right-1"}`}
             >
-              <Pet color={c.color} species={c.species} stage={3} look={c.look} size={92} mood={say.who === who || bloom ? "cheer" : "happy"} />
+              {say.who === who ? <TalkFace who={who} text={say.text} size={92} /> : <Pet color={c.color} species={c.species} stage={3} look={c.look} size={92} mood={bloom ? "cheer" : "happy"} />}
             </motion.button>
           );
         })}

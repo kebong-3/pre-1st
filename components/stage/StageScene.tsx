@@ -248,7 +248,7 @@ function NpcView({ n, i, simRef }: { n: Npc; i: number; simRef: Ref<Sim> }) {
   return (
     <group ref={g} position={[n.x, n.y ?? 0, n.z]}>
       <group ref={body}>
-        <Pet3D species={c.species} color={c.color} stage={2 as PetStage} look={castLook(n.who, localDateKey())} joy={() => joy.current} phase={i * 1.9} />
+        <Pet3D species={c.species} color={c.color} stage={2 as PetStage} look={castLook(n.who, localDateKey())} joy={() => joy.current} who={n.who} phase={i * 1.9} />
       </group>
       {n.float && (
         <group ref={rope}>
@@ -725,7 +725,7 @@ function Hero({ simRef, bubble, round }: { simRef: Ref<Sim>; bubble: boolean; /*
   return (
     <group ref={g}>
       <group ref={tilt}>
-        <Pet3D species={pet.species} color={pet.color} stage={Math.max(1, grown) as PetStage} look={look} isMoving={() => simRef.current.b.moving && simRef.current.mode === "walk" && simRef.current.b.ground} joy={() => (simRef.current.mode === "ride" ? 0.5 : 0)} />
+        <Pet3D species={pet.species} color={pet.color} stage={Math.max(1, grown) as PetStage} look={look} isMoving={() => simRef.current.b.moving && simRef.current.mode === "walk" && simRef.current.b.ground} joy={() => (simRef.current.mode === "ride" ? 0.5 : 0)} who="pet" />
       </group>
       <group ref={vehicle}>{car && <Parts parts={car} />}</group>
       <mesh ref={shade} rotation-x={-Math.PI / 2}>

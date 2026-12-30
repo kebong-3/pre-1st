@@ -509,7 +509,7 @@ function Items({ course, runRef }: { course: Course; runRef: RefObject<SledRun> 
 
 function Buddy({ id, joy }: { id: CastId; joy?: () => number }) {
   const c = CHARACTERS[id];
-  return <Pet3D species={c.species} color={c.color} stage={2 as Stage} look={castLook(id, localDateKey())} joy={joy} phase={id.length * 1.7} />;
+  return <Pet3D who={id} species={c.species} color={c.color} stage={2 as Stage} look={castLook(id, localDateKey())} joy={joy} phase={id.length * 1.7} />;
 }
 
 /* ---------- 썰매와 기차 ---------- */
@@ -707,7 +707,7 @@ function Train({ course, ride, runRef, reduce, trail }: Props & { trail: RefObje
           </group>
           <group position={[0, ride === "tub" ? 0.2 : 0.3, 0.05]}>
             <group ref={me}>
-              <Pet3D species={pet.species} color={pet.color} stage={stage} look={look} joy={joyful} />
+              <Pet3D who="pet" species={pet.species} color={pet.color} stage={stage} look={look} joy={joyful} />
               <group ref={hat} visible={false} scale={1.25}>
                 <SnowmanHead wear />
               </group>

@@ -42,6 +42,8 @@ type Props = {
   gaze?: { x: number; y: number };
   /** 배경 무대를 그릴지(홈·꾸미기에서만) */
   backdrop?: boolean;
+  /** 말하는 얼굴: 부모의 --say(말하는 중 0/1)·--talk(입 벌림 0~1)에 맞춰 입을 움직인다(TalkFace) */
+  talking?: boolean;
 };
 
 export const INK = "#2B2140";
@@ -77,6 +79,7 @@ export default function Pet({
   look,
   gaze,
   backdrop = false,
+  talking = false,
 }: Props) {
   const uid = useId().replace(/:/g, "");
   const p = PALETTES[color] ?? PALETTES.peach;
@@ -249,7 +252,7 @@ export default function Pet({
             {!silhouette && species === "bear" && <ellipse cx="120" cy="155" rx="25" ry="16" fill={p.belly} />}
 
             {/* 얼굴 */}
-            {!silhouette && <Face mood={mood} cheek={p.cheek} animate={animate} beak={BEAKED.includes(species)} gaze={gaze} />}
+            {!silhouette && <Face mood={mood} cheek={p.cheek} animate={animate} beak={BEAKED.includes(species)} gaze={gaze} talking={talking} low={species === "koala"} />}
             {!silhouette && <Nose species={species} mood={mood} />}
 
             {/* 목·안경 꾸미기 */}
@@ -904,7 +907,7 @@ function OpenEyes({ gaze, animate, big = false }: { gaze?: { x: number; y: numbe
   );
 }
 
-function Face({ mood, cheek, animate, beak, gaze }: { mood: PetMood; cheek: string; animate: boolean; beak: boolean; gaze?: { x: number; y: number } }) {
+function Face({ mood, cheek, animate, beak, gaze, talking, low }: { mood: PetMood; cheek: string; animate: boolean; beak: boolean; gaze?: { x: number; y: number }; talking: boolean; /** 코가 커서 입을 조금 아래에(코알라) */ low: boolean }) {
   const sad = mood === "worried" || mood === "sad";
   const blush = mood === "shy" || mood === "love" || mood === "giggle";
   return (
@@ -982,7 +985,16 @@ function Face({ mood, cheek, animate, beak, gaze }: { mood: PetMood; cheek: stri
       {mood === "surprised" && <path d="M170 112 Q176 122 170 126 Q164 122 170 112Z" fill="#9AD8FF" />}
 
       {/* 입 */}
-      {beak ? <Beak open={OPEN_BEAK.includes(mood)} /> : <Mouth mood={mood} />}
+      {talking ? (
+        <g transform={low ? "translate(0 13)" : undefined}>
+          <g className="talk-rest">{beak ? <Beak open={OPEN_BEAK.includes(mood)} /> : <Mouth mood={mood} />}</g>
+          <g className="talk-say">{beak ? <SayingBeak /> : <SayingMouth low={mood === "sad" || mood === "worried"} />}</g>
+        </g>
+      ) : beak ? (
+        <Beak open={OPEN_BEAK.includes(mood)} />
+      ) : (
+        <Mouth mood={mood} />
+      )}
     </g>
   );
 }
@@ -1040,6 +1052,27 @@ function Mouth({ mood }: { mood: PetMood }) {
     default:
       return <path d="M110 154 Q115 160 120 155 Q125 160 130 154" strokeWidth="3.4" strokeLinejoin="round" {...s} />;
   }
+}
+
+/** 말하는 입: 소리가 크면 크게 벌어진다 */
+function SayingMouth({ low }: { low: boolean }) {
+  return (
+    <g className="talk-jaw">
+      <path d={low ? "M110 160 Q120 150 130 160 Q132 170 120 172 Q108 170 110 160Z" : "M107 155 Q120 151 133 155 Q132 173 120 174 Q108 173 107 155Z"} fill={INK} />
+      <path d="M112 168 Q120 162 128 168 Q125 173 120 173 Q115 173 112 168Z" fill="#FF7A8A" />
+    </g>
+  );
+}
+
+/** 말하는 부리: 아랫부리가 소리에 맞춰 열린다 */
+function SayingBeak() {
+  return (
+    <g strokeLinejoin="round" stroke="#E07F00" strokeWidth="1.5">
+      <path d="M112 154 L128 154 L126 160 L114 160Z" fill="#B3402A" stroke="none" className="talk-throat" />
+      <path className="talk-lower" d="M111 155 L129 155 Q120 167 111 155Z" fill="#FF8A1F" />
+      <path d="M108 151 Q120 140 132 151 L120 157Z" fill="#FFA62B" />
+    </g>
+  );
 }
 
 function Beak({ open }: { open: boolean }) {

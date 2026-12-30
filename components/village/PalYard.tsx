@@ -86,7 +86,7 @@ function PalBody({ id, i, reduce }: { id: PalId; i: number; reduce: boolean }) {
   return (
     <group ref={g} onClick={tap}>
       <group scale={1.2}>
-        <Pet3D species={c.species} color={c.color} stage={2} look={castLook(id, localDateKey())} isMoving={() => pals.sim.pals[id].moving && !pals.sim.pals[id].sliding} phase={i * 1.7} />
+        <Pet3D who={id} species={c.species} color={c.color} stage={2} look={castLook(id, localDateKey())} isMoving={() => pals.sim.pals[id].moving && !pals.sim.pals[id].sliding} phase={i * 1.7} />
       </group>
       <sprite position={[0, 2.7, 0]} scale={[2.6, 0.82, 1]}>
         <spriteMaterial map={labelTexture(c.name, "#E3FAFC")} depthWrite={false} />

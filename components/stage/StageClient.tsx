@@ -510,7 +510,7 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
         </div>
       )}
 
-      {talk && <Talk line={talk.lines[talk.i]} last={talk.i === talk.lines.length - 1} reduce={reduce} onNext={nextTalk} />}
+      {talk && <Talk line={talk.lines[talk.i]} next={talk.lines[talk.i + 1]} last={talk.i === talk.lines.length - 1} reduce={reduce} onNext={nextTalk} />}
       {reward && (
         <div className="absolute inset-x-0 bottom-[calc(14px+env(safe-area-inset-bottom))] z-20 px-3">
           <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass-strong mx-auto max-w-md rounded-[30px] p-4 text-center shadow-2xl">

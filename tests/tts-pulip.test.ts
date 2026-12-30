@@ -3,7 +3,7 @@ import * as pulip from "@/lib/pulip";
 import { isSpeaking, speak, stopSpeaking } from "@/lib/tts";
 
 vi.mock("@/lib/bgm", async (orig) => ({ ...(await orig<typeof import("@/lib/bgm")>()), duckBgm: vi.fn() }));
-vi.mock("@/lib/pulip", () => ({ pulipReady: vi.fn(() => true), pulipSoon: vi.fn(() => false), pulipBusy: vi.fn(() => false), pulipStop: vi.fn(), pulipSay: vi.fn(() => true) }));
+vi.mock("@/lib/pulip", () => ({ pulipReady: vi.fn(() => true), pulipSoon: vi.fn(() => false), pulipBusy: vi.fn(() => false), pulipStop: vi.fn(), pulipPrepare: vi.fn(), voiceLevel: vi.fn(() => 0), pulipSay: vi.fn(() => true) }));
 
 const spoken: string[] = [];
 beforeEach(() => {

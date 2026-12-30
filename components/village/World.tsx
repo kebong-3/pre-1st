@@ -1064,7 +1064,7 @@ function Player() {
   return (
     <>
       <group ref={g} scale={1.5}>
-        <Pet3D species={pet.species} color={pet.color} stage={stageFromXp(xp)} look={look} isMoving={() => player.moving} />
+        <Pet3D who="pet" species={pet.species} color={pet.color} stage={stageFromXp(xp)} look={look} isMoving={() => player.moving} />
       </group>
       <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.75, 24]} />

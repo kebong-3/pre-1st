@@ -3,7 +3,7 @@
  * 모든 함수는 조용히 실패하고 boolean으로 결과만 알려준다.
  */
 import { duckBgm } from "./bgm";
-import { pulipBusy, pulipReady, pulipSoon, pulipStop, pulipSay } from "./pulip";
+import { pulipBusy, pulipReady, pulipSoon, pulipStop, pulipPrepare, pulipSay, voiceLevel } from "./pulip";
 import { playVoiceCue, voiceCueMs } from "./sfx";
 import { pulipCanRead } from "./pulip-voices";
 import { chooseVoice, tunePitch, voiceOf, voiceParts } from "./voices";
@@ -52,6 +52,8 @@ let restTimer: ReturnType<typeof setTimeout> | undefined;
 let awake = false;
 /** 방금 말한 인물과 그때(같은 인물이 이어 말하면 첫마디를 짧게) */
 let lastWho = "";
+/** 지금(또는 마지막으로) 읽는 말의 주인 */
+let nowWho = "";
 let lastWhoAt = -Infinity;
 const SAME_SPEAKER_MS = 12_000;
 
@@ -106,6 +108,7 @@ export function speak(
   who?: string,
 ): boolean {
   if (!text.trim()) return false;
+  nowWho = who ?? "";
   if (lang !== "ko-KR" || (hasDeviceSpeech() && !pulipCanRead(text))) return speakDevice(text, lang, handlers, who);
   if (pulipReady()) return speakPulip(text, handlers, who);
   if (pulipSoon()) {
@@ -237,9 +240,21 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
   }
 }
 
+/** 다음 대사를 미리 만들어 둔다: "다음"을 누르면 바로 말한다. 실제로 읽을 때와 같은 글을 넘겨야 한다 */
+export function prepareLine(who: string | undefined, text: string | undefined): void {
+  if (text && pulipReady() && pulipCanRead(text)) pulipPrepare(text, who);
+}
+
 /** 등장인물 목소리로 읽는다(첫마디 소리 + 그 인물의 높낮이·빠르기·말투 리듬) */
 export function speakAs(who: string, text: string, handlers: { onEnd?: () => void } = {}): boolean {
   return speak(text, "ko-KR", handlers, who);
+}
+
+/** 지금 그 인물이 말하는 중이면 입 벌림(0~1), 아니면 0. 마을·무대의 3D 인물이 말에 맞춰 들썩인다 */
+export function talkLevel(who: string): number {
+  if (who !== nowWho || !isSpeaking()) return 0;
+  // 기기 목소리는 소리 크기를 알 수 없어 말하듯 오르내리게 한다
+  return pulipBusy() ? voiceLevel() : Math.abs(Math.sin(Date.now() / 95)) * 0.6;
 }
 
 /** 지금 무언가 읽고 있는지(인물 대사의 문장 사이 쉼도 포함) */

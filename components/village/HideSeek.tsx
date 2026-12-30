@@ -116,7 +116,7 @@ function Friend({ h, i, reduce }: { h: Hider; i: number; reduce: boolean }) {
   return (
     <group ref={g} position={[h.pos[0], 0, h.pos[1]]} onClick={tap}>
       <group scale={1.25}>
-        <Pet3D species={c.species} color={c.color} stage={2} look={castLook(h.who, localDateKey())} isMoving={() => me.current.moving} phase={i} />
+        <Pet3D who={h.who} species={c.species} color={c.color} stage={2} look={castLook(h.who, localDateKey())} isMoving={() => me.current.moving} phase={i} />
       </group>
       <group ref={cover}>
         <Cover as={h.as} />
