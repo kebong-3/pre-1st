@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import GameShell from "@/components/game/GameShell";
 import { SpeakButton } from "@/components/ui";
 import { HAND_GAMES, LIFE_BY_ID, LIFE_GAMES } from "@/lib/life";
+import { SAY_GAMES } from "@/lib/life-say";
 import { playSfx } from "@/lib/sfx";
 import { CHAPTERS, type Chapter } from "@/lib/story";
 import { useAppStore, useHydrated } from "@/lib/store";
@@ -13,7 +14,7 @@ import { chapterLabel, FINALE_ID, TALE, type TaleChapter } from "@/lib/tale";
 import { useTaleOpen } from "@/components/village/taleState";
 
 /** 연습장에서 다시 해 보는 손놀이 전부 */
-const PLAYS = [...LIFE_GAMES, ...HAND_GAMES];
+const PLAYS = [...LIFE_GAMES, ...HAND_GAMES, ...SAY_GAMES];
 
 type Tab = "stamps" | "practice" | "letters";
 const TABS: { id: Tab; label: string; icon: string }[] = [

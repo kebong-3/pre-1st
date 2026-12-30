@@ -13,25 +13,25 @@ import * as K from "./stage-kit";
 /* ---------- 늘 나오는 자리(벽·책상과 겹치지 않는 곳) ---------- */
 
 type Lines = string[];
-const bori = (...l: Lines) => npcAt("bori", -7.6, -21.9, l);
-const nabi = (...l: Lines) => npcAt("nabi", 8.6, -22.6, l);
-const at = (who: Npc["who"], p: [number, number], ...l: Lines) => npcAt(who, p[0], p[1], l);
+export const bori = (...l: Lines) => npcAt("bori", -7.6, -21.9, l);
+export const nabi = (...l: Lines) => npcAt("nabi", 8.6, -22.6, l);
+export const at = (who: Npc["who"], p: [number, number], ...l: Lines) => npcAt(who, p[0], p[1], l);
 /** 교실 앞쪽 왼편·교실 문 쪽·복도 가운데·급식실 문 쪽 */
-const FRONT: [number, number] = [-11.2, -13.6];
-const DOOR: [number, number] = [-4.4, -17.4];
-const HALL: [number, number] = [1.7, -15];
+export const FRONT: [number, number] = [-11.2, -13.6];
+export const DOOR: [number, number] = [-4.4, -17.4];
+export const HALL: [number, number] = [1.7, -15];
 /** 운동장 나무 둘레 */
-const BY_TREE: [number, number] = [3.6, -4.6];
-const BY_TREE2: [number, number] = [9.4, -4.4];
+export const BY_TREE: [number, number] = [3.6, -4.6];
+export const BY_TREE2: [number, number] = [9.4, -4.4];
 
-const palm = (line: string): Thing => item("palm", "손바닥 나무", "🌳", 6.4, -3.2, palmParts(0), line, "rustle", { solid: { hw: 0.55, hd: 0.55, top: 2 }, burst: "🌿✨" });
+export const palm = (line: string): Thing => item("palm", "손바닥 나무", "🌳", 6.4, -3.2, palmParts(0), line, "rustle", { solid: { hw: 0.55, hd: 0.55, top: 2 }, burst: "🌿✨" });
 /** 교실 두 자리: 앞쪽 왼편 탁자와 문 쪽 탁자 */
-const left = (id: string, label: string, emoji: string, parts: Part[], line: string, sfx: Thing["sfx"], burst: string) => item(id, label, emoji, -14.2, -13.6, parts, line, sfx, { solid: { hw: 0.8, hd: 0.7, top: 1.1 }, stand: [-12.7, -13.6], reach: 1.95, burst });
-const right = (id: string, label: string, emoji: string, parts: Part[], line: string, sfx: Thing["sfx"], burst: string) => item(id, label, emoji, -4.4, -13.2, parts, line, sfx, { solid: { hw: 0.8, hd: 0.6, top: 1.1 }, stand: [-5.9, -13.2], burst });
-const eat = (line: string, food: string): Thing => item("eat", "급식 자리", "🥄", 7, -18.9, [["b", 0, 0.98, -1.3, 0.9, 0.06, 0.55, "#CED4DA"], ["s", -0.18, 1.04, -1.3, 0.36, 0.14, 0.3, food], ["s", 0.22, 1.04, -1.34, 0.24, 0.12, 0.22, "#51CF66"]], line, "nom", { stand: [5.2, -18.4], burst: "🍚" });
-const back = (line: string): Thing => item("return", "식판 돌려주는 곳", "♻️", 14.4, -14, [["b", 0, 0.5, 0, 1.8, 1, 0.9, "#69DB7C"], ["b", 0, 1.04, 0, 1.3, 0.08, 0.6, "#2B8A3E"], ["b", 0, 1.16, 0, 1.1, 0.08, 0.6, "#CED4DA"], ["b", 0.03, 1.26, 0, 1.1, 0.08, 0.6, "#CED4DA"]], line, "tray", { solid: { hw: 0.9, hd: 0.45, top: 1.1 }, stand: [12.8, -13.6], burst: "✨" });
+export const left = (id: string, label: string, emoji: string, parts: Part[], line: string, sfx: Thing["sfx"], burst: string) => item(id, label, emoji, -14.2, -13.6, parts, line, sfx, { solid: { hw: 0.8, hd: 0.7, top: 1.1 }, stand: [-12.7, -13.6], reach: 1.95, burst });
+export const right = (id: string, label: string, emoji: string, parts: Part[], line: string, sfx: Thing["sfx"], burst: string) => item(id, label, emoji, -4.4, -13.2, parts, line, sfx, { solid: { hw: 0.8, hd: 0.6, top: 1.1 }, stand: [-5.9, -13.2], burst });
+export const eat = (line: string, food: string): Thing => item("eat", "급식 자리", "🥄", 7, -18.9, [["b", 0, 0.98, -1.3, 0.9, 0.06, 0.55, "#CED4DA"], ["s", -0.18, 1.04, -1.3, 0.36, 0.14, 0.3, food], ["s", 0.22, 1.04, -1.34, 0.24, 0.12, 0.22, "#51CF66"]], line, "nom", { stand: [5.2, -18.4], burst: "🍚" });
+export const back = (line: string): Thing => item("return", "식판 돌려주는 곳", "♻️", 14.4, -14, [["b", 0, 0.5, 0, 1.8, 1, 0.9, "#69DB7C"], ["b", 0, 1.04, 0, 1.3, 0.08, 0.6, "#2B8A3E"], ["b", 0, 1.16, 0, 1.1, 0.08, 0.6, "#CED4DA"], ["b", 0.03, 1.26, 0, 1.1, 0.08, 0.6, "#CED4DA"]], line, "tray", { solid: { hw: 0.9, hd: 0.45, top: 1.1 }, stand: [12.8, -13.6], burst: "✨" });
 
-const desk = (c: string): Part[] => K.table(1.6, 1.2, 0.9, c);
+export const desk = (c: string): Part[] => K.table(1.6, 1.2, 0.9, c);
 /** 우유갑: 네모 몸통과 세모 지붕 */
 const carton = (x: number, y: number, z: number, c = "#4DABF7"): Part[] => [["b", x, y + 0.17, z, 0.26, 0.34, 0.26, "#FFFFFF"], ["b", x, y + 0.12, z, 0.27, 0.12, 0.27, c], ["k", x, y + 0.42, z, 0.36, 0.18, 0.36, c, 0, Math.PI / 4]];
 const cup = (x: number, y: number, z: number, c: string): Part[] => [["c", x, y + 0.14, z, 0.3, 0.28, 0.3, c], ["c", x, y + 0.3, z, 0.34, 0.03, 0.34, "#F1F3F5"]];
@@ -73,7 +73,7 @@ export const SCHOOL_WEEK2: SchoolDay[] = [
     home: "우유갑을 건네고 마음속으로 열까지 세어 보세요. 그 사이에 아이 손이 '여는 곳'을 찾아요.",
     periods: [
       {
-        time: { hour: 9, minute: 0 }, title: "1교시 떨어진 잎", bgm: "tree", emoji: "🍂", start: [0, 3.4],
+        time: { hour: 9, minute: 0 }, title: "1교시 떨어진 잎", bgm: "tree", emoji: "🍂", start: [0, 0],
         intro: [say("kongi", "있잖아있잖아! 저 나무, 어제까지 잎이 하나도 없었어!"), say("dahae", "내가 밤새 잎을 붙여 놨지. 뚝딱! …어? 이게 아닌데."), say("pet", "후두둑! 바람에 다 떨어졌어. 우리가 모아 주자!")],
         npcs: [at("kongi", [-4.6, 3.6], "있잖아있잖아! 잎은 원래 저절로 붙어 있는 거 아냐?"), at("neuti", BY_TREE, "호호, 천천히 자라는 나무가 뿌리가 깊단다.", "이 나무는 백 살이란다. 아직 어린이지."), at("dahae", BY_TREE2, "풀로 붙였는데… 테이프로 붙일걸!"), at("sagak", [-1.6, -4.4], "음… 잎이… 떨어지네… 하나…")],
         things: [palm("쓱쓱. 나무껍질이 따뜻해. 꼭 손을 잡은 것 같아!")],
@@ -182,7 +182,7 @@ export const SCHOOL_WEEK2: SchoolDay[] = [
     home: "아이가 '괜찮아'라고만 할 때 '어디가, 언제부터, 어떻게?' 셋을 놀이처럼 물어봐 주세요.",
     periods: [
       {
-        time: { hour: 11, minute: 0 }, title: "급식 줄 기차", bgm: "lunchroom", emoji: "🚃", start: [0, 3.4],
+        time: { hour: 11, minute: 0 }, title: "급식 줄 기차", bgm: "lunchroom", emoji: "🚃", start: [0, 0],
         intro: [say("kongi", "있잖아있잖아! 내가 급식 줄 맨 앞이야! …어? 혼자네."), say("tori", "깡총! 친구가 있어야 줄이지. 넷을 데리고 가자!")],
         npcs: [at("tori", [2, -9.6], "깡총! 줄은 뱀처럼 길수록 재밌어!"), at("kongi", [-4.6, 3.6], "있잖아! 나는 혼자서도 줄을 섰어. 앞에도 나, 뒤에도 나!"), nabi("냐옹! 오늘은 순하고 뽀얀 국이란다."), at("dahae", [13.8, -18.4], "순한 국? 조금 심심하지 않을까…?")],
         things: [palm("잎들이 짝짝짝, 손뼉 치는 소리가 나!")],
@@ -278,7 +278,7 @@ export const SCHOOL_WEEK2: SchoolDay[] = [
     home: "이번 주에 아이가 배운 것 하나를 어른에게 가르쳐 달라고 해 보세요. 배우는 척 말고, 진짜 천천히요.",
     periods: [
       {
-        time: { hour: 9, minute: 0 }, title: "1교시 다해를 찾아라", bgm: "tree", emoji: "👣", start: [0, 3.4],
+        time: { hour: 9, minute: 0 }, title: "1교시 다해를 찾아라", bgm: "tree", emoji: "👣", start: [0, 0],
         intro: [say("neuti", "다해가 아침부터 안 보이는구나. 발자국만 남았네."), say("kongi", "있잖아있잖아! 양말 자국이야! 한쪽은 줄무늬!"), say("pet", "발자국을 따라가면 찾을 수 있어!")],
         npcs: [at("neuti", BY_TREE, "백 년 동안 하루도 안 빠지고 '내가 다 해 줄게' 했지."), at("dahae", [11.4, -26.4], "…나 여기 없다. 책이다. 나는 책이다."), at("kongi", [-4.6, 3.6], "있잖아, 조용하니까 이상해. 우당탕이 없어!"), at("maekom", [2.2, -9.4], "크아앙… 다해 아저씨, 어디 아픈 거 아니야?")],
         things: [palm("바람도 없는데 잎들이 한쪽을 가리켜. 학교 안쪽이야!")],

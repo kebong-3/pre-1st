@@ -10,7 +10,7 @@
 export const FOLEY_SR = 24000;
 
 export type FoleyName =
-  | "peel" | "squirt" | "crunch" | "slurp" | "snip" | "scribble" | "sharpen" | "wipe" | "flush" | "fire" | "burp" | "magic" | "tray" | "gulp"
+  | "peel" | "squirt" | "crunch" | "slurp" | "snip" | "scribble" | "sharpen" | "wipe" | "flush" | "fire" | "burp" | "magic" | "tray" | "gulp" | "toot"
   | "pop" | "tick" | "click" | "open" | "close" | "ding" | "chime" | "sparkle" | "arrive" | "nom"
   | "find" | "yay" | "discover" | "treasure" | "levelup" | "fanfare"
   | "step0" | "step1" | "step2" | "step3" | "step4";
@@ -20,7 +20,7 @@ export type FoleyName =
  * 가락 -20 안팎 > 칭찬 -23 > 손놀이 -25 안팎 > 톡 -28 > 틱 -32 > 발소리 -38
  */
 export const LOUDNESS: Record<FoleyName, number> = {
-  peel: -27, squirt: -26, crunch: -24, slurp: -26, snip: -26, scribble: -30, sharpen: -28, wipe: -29, flush: -25, fire: -24, burp: -25, magic: -23, tray: -25, gulp: -25,
+  peel: -27, squirt: -26, crunch: -24, slurp: -26, snip: -26, scribble: -30, sharpen: -28, wipe: -29, flush: -25, fire: -24, burp: -25, magic: -23, tray: -25, gulp: -25, toot: -23,
   pop: -27, tick: -31, click: -34, open: -28, close: -28, ding: -23, chime: -23, sparkle: -25, arrive: -26, nom: -26,
   find: -22, yay: -21, discover: -21, treasure: -20, levelup: -20, fanfare: -20,
   step0: -38, step1: -37, step2: -39, step3: -38, step4: -36,
@@ -341,6 +341,23 @@ const FOLEY: Record<FoleyName, Draw> = {
         i += next;
       }
       drop(o, sr, 0.39, 300, 0.24, 0.06);
+    },
+  },
+  // 뿌우우웅: 풍선 주둥이가 떨며 바람이 빠진다(높게 시작해 출렁이며 내려가다 끝에 뽀옥)
+  toot: {
+    dur: 1.35,
+    draw: (o, sr, r) => {
+      const base = 250 + r() * 40;
+      const wob = 7 + r() * 3;
+      const n = Math.floor(1.15 * sr);
+      for (let i = 0; i < n; ) {
+        const x = i / n;
+        const f0 = base * (1.25 - 0.62 * x) * (1 + 0.13 * Math.sin(TAU * wob * x) * (0.4 + x)) * (0.97 + r() * 0.06);
+        const a = Math.min(1, x * 14) * (1 - x ** 4) * (0.75 + 0.25 * Math.sin(TAU * wob * 1.7 * x));
+        modal(o, sr, i / sr, 0.2 * a, [[620 + 260 * Math.sin(Math.PI * x), 0.0055, 1], [1500 - 350 * x, 0.0028, 0.4], [f0 * 2, 0.006, 0.55]]);
+        i += Math.max(8, Math.floor(sr / f0));
+      }
+      drop(o, sr, 1.18, 420, 0.3, 0.07);
     },
   },
   // 뚝! 딱! 뾰로롱: 다해의 방망이(나무 두 번 + 휘청이는 요술 + 별가루)

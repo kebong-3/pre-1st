@@ -20,7 +20,7 @@ export type Sfx =
   | "step" | "arrive" | "kick" | "goal" | "cheer" | "whistle" | "xylo" | "swing" | "slide" | "bounce" | "bell" | "squeak"
   | "bubble" | "rustle" | "click" | "shelf" | "chalk" | "knock" | "clap" | "pour" | "zip"
   // 손으로 해 보는 놀이(뜯기·짜기·아삭·후루룩·싹둑·쓱쓱·돌돌·닦기·물 내리기·불·꺼억·뚝딱·식판·꿀꺽)
-  | "peel" | "squirt" | "crunch" | "slurp" | "snip" | "scribble" | "sharpen" | "wipe" | "flush" | "fire" | "burp" | "magic" | "tray" | "gulp";
+  | "peel" | "squirt" | "crunch" | "slurp" | "snip" | "scribble" | "sharpen" | "wipe" | "flush" | "fire" | "burp" | "magic" | "tray" | "gulp" | "toot";
 
 /** 파일로 내는 소리와 음량(모두 재서 비슷한 크기로 맞췄다) */
 const SAMPLES: Partial<Record<Sfx, number>> = {
@@ -30,7 +30,7 @@ const SAMPLES: Partial<Record<Sfx, number>> = {
 
 /** 소리 공장에서 그리는 소리와 변주 개수(파일로 미리 그려 둔 가락은 파일이 없을 때만) */
 const FOLEY_VARIANTS: Partial<Record<Sfx, number>> = {
-  peel: 4, squirt: 4, crunch: 4, slurp: 4, snip: 4, scribble: 4, sharpen: 4, wipe: 4, flush: 2, fire: 3, burp: 3, magic: 3, tray: 4, gulp: 4,
+  peel: 4, squirt: 4, crunch: 4, slurp: 4, snip: 4, scribble: 4, sharpen: 4, wipe: 4, flush: 2, fire: 3, burp: 3, magic: 3, tray: 4, gulp: 4, toot: 3,
   pop: 6, tick: 3, click: 3, open: 1, close: 1, ding: 4, chime: 4, sparkle: 3, arrive: 3, nom: 3,
   find: 1, yay: 1, discover: 1, treasure: 1, levelup: 1, fanfare: 1,
 };
@@ -59,7 +59,7 @@ export const PITCH_SPREAD: Record<Sfx, number> = {
   fanfare: 0, levelup: 0, open: 0.015, close: 0.015, step: 0.09, arrive: 0.006, kick: 0.07, goal: 0, cheer: 0.06, whistle: 0.03, xylo: 0,
   swing: 0.08, slide: 0.06, bounce: 0.07, bell: 0.02, squeak: 0.1, bubble: 0.12, rustle: 0.1, click: 0.05, shelf: 0.06, chalk: 0.1,
   knock: 0.06, clap: 0.08, pour: 0.06, zip: 0.08,
-  peel: 0.06, squirt: 0.06, crunch: 0.06, slurp: 0.06, snip: 0.06, scribble: 0.06, sharpen: 0.06, wipe: 0.06, flush: 0.06, fire: 0.06, burp: 0.06, magic: 0.02, tray: 0.06, gulp: 0.06,
+  peel: 0.06, squirt: 0.06, crunch: 0.06, slurp: 0.06, snip: 0.06, scribble: 0.06, sharpen: 0.06, wipe: 0.06, flush: 0.06, fire: 0.06, burp: 0.06, magic: 0.02, tray: 0.06, gulp: 0.06, toot: 0.05,
 };
 
 /** 음높이 변주 배율(1 ± 폭). rand는 0~1 */

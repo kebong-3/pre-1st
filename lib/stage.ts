@@ -44,6 +44,8 @@ export type Ride = {
   twirl?: boolean;
   /** 뒤따라가는 카메라 */
   chase?: boolean;
+  /** 타는 동안 제자리의 것은 감춘다(그것을 타고 가는 것이므로) */
+  gone?: boolean;
   /** 내릴 때 튀어 오르는 힘 */
   pop?: number;
 };
@@ -81,7 +83,19 @@ export type Thing = {
   reach?: number;
 };
 
-export type Npc = { who: CastId | "pet"; x: number; z: number; y?: number; ry?: number; lines: string[]; id?: string };
+export type Npc = {
+  who: CastId | "pet";
+  x: number;
+  z: number;
+  y?: number;
+  ry?: number;
+  lines: string[];
+  id?: string;
+  /** 말을 삼켜 둥둥 뜬 높이(그림만 뜨고, 만지는 자리는 줄이 닿는 땅) */
+  float?: number;
+  /** 할 일을 이만큼 하면 뿌우웅 날아다니다 내려앉는다(없으면 계속 떠 있다) */
+  land?: number;
+};
 export type Pick = {
   id: string;
   emoji: string;
@@ -154,6 +168,8 @@ export type Stage = {
   drive?: boolean;
   /** 물속: 공중에서도 폴짝폴짝 헤엄친다 */
   swim?: boolean;
+  /** 내가 둥둥 떴다: 가볍게 떨어지고, 공중에서도 "둥실" 떠오른다 */
+  air?: boolean;
   /** 카메라가 동쪽(+x)을 바라본다(축구장) */
   east?: boolean;
   /** 도는 관람차: 칸들이 매달려 돈다 */
@@ -194,6 +210,9 @@ export const RADIUS = 0.42;
 export const STEP = 0.5;
 export const GRAVITY = 20;
 export const JUMP = 8.2;
+/** 배 속 풍선으로 떠 있을 때 */
+export const AIR_GRAVITY = 4.2;
+export const AIR_JUMP = 4.4;
 
 export type Body = { x: number; y: number; z: number; vy: number; /** 날려 온 속도 */ fx: number; fz: number; ground: boolean; ry: number; moving: boolean };
 export const startBody = (st: Stage): Body => ({ x: st.start[0], y: 0, z: st.start[1], vy: 0, fx: 0, fz: 0, ground: true, ry: Math.PI, moving: false });
@@ -281,8 +300,8 @@ export function moveBody(b: Body, st: Stage, solids: Solid[], input: Input, dt: 
     const want = Math.atan2(input.x, input.z);
     b.ry += Math.atan2(Math.sin(want - b.ry), Math.cos(want - b.ry)) * Math.min(1, dt * 14);
   }
-  if (input.jump && (b.ground || (st.swim && b.y < 9))) {
-    b.vy = st.jump ?? JUMP;
+  if (input.jump && (b.ground || ((st.swim || st.air) && b.y < 9))) {
+    b.vy = st.jump ?? (st.air ? AIR_JUMP : JUMP);
     b.ground = false;
     ev = "jump";
   }
@@ -292,7 +311,7 @@ export function moveBody(b: Body, st: Stage, solids: Solid[], input: Input, dt: 
     else b.y = f.y;
   }
   if (!b.ground) {
-    b.vy -= (st.gravity ?? GRAVITY) * dt;
+    b.vy -= (st.gravity ?? (st.air ? AIR_GRAVITY : GRAVITY)) * dt;
     b.y += b.vy * dt;
     if (b.vy <= 0 && b.y <= f.y) {
       b.y = f.y;

@@ -92,6 +92,11 @@ export const LIFE_AREA: Record<LifeId, PracticeArea> = {
   trace: "tidy",
   draw: "tidy",
   scissors: "tidy",
+  "say-join": "friends",
+  "say-wait": "friends",
+  "say-lost": "help",
+  "say-sorry": "friends",
+  "say-help": "help",
 };
 
 export const SCENARIO_AREA: Record<ScenarioCategory, PracticeArea> = {

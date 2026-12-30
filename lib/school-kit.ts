@@ -1,4 +1,4 @@
-/** 학교 한 주(첫째·둘째) 이야기를 적는 짧은 말들. 내용은 school-week.ts·school-week2.ts */
+/** 학교 세 주 이야기를 적는 짧은 말들. 내용은 school-week.ts·school-week2.ts·school-week3.ts */
 import type { BgmTrack } from "./bgm";
 import type { CastId } from "./cast";
 import type { PetColor } from "./pet";
@@ -18,6 +18,8 @@ export type Period = {
   things?: Thing[];
   /** 이 교시에만 있는 발판(통통 튀는 것, 걸어 다니는 것) */
   solids?: Solid[];
+  /** 내 펫이 둥둥 떠 있는 교시 */
+  air?: boolean;
   /** 이 교시의 음악(없으면 교실 음악) */
   bgm?: BgmTrack;
 };
@@ -32,6 +34,8 @@ export type SchoolDay = {
   bye: string;
   heart: string;
   home: string;
+  /** 셋째 주: 오늘 꺼낸 말 */
+  word?: string;
   periods: Period[];
 };
 

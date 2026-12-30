@@ -102,7 +102,7 @@ describe("둘째 주 짜임", () => {
 describe("두 주를 함께 쓰기", () => {
   const [mon2, tue2] = SCHOOL_WEEK2;
   it("id가 겹치지 않고, 두 주 모두 이어 하기·이름이 맞는다", () => {
-    expect(new Set(ALL_SCHOOL_DAYS.map((d) => d.id)).size).toBe(10);
+    expect(new Set(ALL_SCHOOL_DAYS.map((d) => d.id)).size).toBe(15);
     for (const d of ALL_SCHOOL_DAYS) {
       expect(isWeekId(d.id)).toBe(true);
       expect(playTitle({ kind: "day", id: d.id })).toBe(d.title);

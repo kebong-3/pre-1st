@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { flushSync } from "react-dom";
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Pet from "@/components/game/Pet";
 import CastTag from "@/components/game/CastTag";
@@ -27,7 +28,7 @@ const hostOf = (game: LifeGame): CastId => game.host ?? "bori";
 /** 놀이에 어울리는 음악 */
 function bgmOf(id: LifeId): BgmTrack {
   if ((EAT_IDS as readonly LifeId[]).includes(id) || id === "milk" || id === "lunch") return "lunchroom";
-  if (id === "hurt") return "tree";
+  if (id === "hurt" || id.startsWith("say-")) return "tree";
   return ["pencilcase", "sharpen", "grip", "trace", "draw", "scissors"].includes(id) ? "school" : "minigame";
 }
 /** 부르는 말: 선생님이면 "선생님", 아니면 이름 */
@@ -67,7 +68,8 @@ export function useLifeSteps(game: LifeGame) {
       timers.current.push(
         setTimeout(() => {
           stepRef.current = s + 1;
-          setStep(s + 1);
+          // 화면과 손동작 처리를 한 번에 바꾼다: 그 사이에 들어온 앞 걸음의 손동작이 다음 걸음까지 해내지 않게
+          flushSync(() => setStep(s + 1));
           busy.current = false;
         }, delay),
       );
@@ -451,11 +453,11 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
   }, []);
 
   return (
-    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-4 overflow-y-auto px-5 pt-4 pb-10">
+    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-4 overflow-y-auto px-5 pt-4 pb-4">
       <Burst show emoji={["⭐", "🎉", game.sticker.emoji]} />
       {pet && (
         <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-          <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={170} mood="cheer" />
+          <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={exit ? 120 : 150} mood="cheer" />
         </motion.div>
       )}
       <div className="glass-strong w-full rounded-[28px] p-4 text-center shadow-lg">
@@ -473,8 +475,8 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
           <RewardPanel stars={first ? 1 : 0} xp={first ? XP.lifeFirst : XP.lifeReplay} collect={first ? { what: "스티커", name: game.sticker.name, where: "수첩", emoji: game.sticker.emoji } : undefined} />
         </div>
       )}
-      
-      <div className="grid w-full grid-cols-2 gap-2">
+      {/* 작은 휴대폰에서도 나가는 단추는 늘 보이게 아래에 붙여 둔다 */}
+      <div className="sticky -bottom-4 z-20 -mx-5 grid w-screen max-w-md grid-cols-2 gap-2 bg-gradient-to-t from-violet-100 from-75% to-violet-100/0 px-5 pt-6 pb-5">
         <button type="button" onClick={onAgain} className="chunky font-display flex min-h-16 items-center justify-center rounded-3xl bg-white text-xl text-slate-700 [--chunky:#e2e8f0]">
           🔁 한 번 더
         </button>

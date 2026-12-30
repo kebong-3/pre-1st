@@ -159,7 +159,7 @@ export default function WeeklyReport() {
 
       {weekDone.length > 0 && (
         <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="text-lg font-bold">🏫 걸어서 보낸 학교 한 주</h2>
+          <h2 className="text-lg font-bold">🏫 걸어서 보낸 학교</h2>
           <p className="mt-1 text-sm text-stone-600">아이가 새싹 초등학교 안을 직접 걸어 다니며 보낸 날이에요. 집에서는 이렇게 이어 보세요.</p>
           <ul className="mt-2 flex flex-col gap-3">
             {weekDone.map((d) => (

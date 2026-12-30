@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HAND_GAMES, LIFE_GAMES } from "@/lib/life";
+import { SAY_GAMES } from "@/lib/life-say";
 import { treeReport } from "@/lib/palm-tree";
 import { localDateKey } from "@/lib/pet";
 import { storyPos } from "@/lib/story";
@@ -21,6 +22,7 @@ export default function ParentStoryCard() {
   const taleOpen = useTaleOpen();
   const [open, setOpen] = useState(false);
   const [leafList, setLeafList] = useState(false);
+  const [sayList, setSayList] = useState(false);
   const [taleList, setTaleList] = useState(false);
   if (!hydrated) return null;
   const tale = taleOpen ? nextTale(taleDone) : null;
@@ -104,6 +106,26 @@ export default function ParentStoryCard() {
                 </b>{" "}
                 — {g.parentTip}
                 {g.vary && <span className="mt-1 block text-stone-500">※ {g.vary}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="mt-3 rounded-xl bg-sky-50 p-3 text-base leading-relaxed text-stone-700">
+        <p>
+          <b>🎈 학교 셋째 주 「꿀꺽 삼킨 말」</b> · 하고 싶은 말을 삼키면 배가 풍선처럼 부풀어 둥둥 떠요. 말을 꺼내면 뿌우웅 내려앉지요. 학교에서 자주 삼키게 되는 다섯 마디를 이야기로 먼저 꺼내 봐요.
+        </p>
+        <button type="button" onClick={() => setSayList(!sayList)} className="mt-2 min-h-14 w-full rounded-xl bg-white px-3 text-left text-base font-bold text-stone-700" aria-expanded={sayList}>
+          다섯 마디, 집에서 꺼내 보기 {sayList ? "▲" : "▼"}
+        </button>
+        {sayList && (
+          <ul className="mt-2 flex flex-col gap-2">
+            {SAY_GAMES.map((g) => (
+              <li key={g.id} className="rounded-xl border border-sky-200 bg-white p-3">
+                <b>
+                  {g.emoji} {g.title}
+                </b>{" "}
+                — {g.parentTip}
               </li>
             ))}
           </ul>

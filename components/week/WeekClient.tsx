@@ -1,6 +1,6 @@
 "use client";
 
-/** 학교 두 주: 첫째 주·둘째 주 고르기 → 요일 고르기 → 종소리와 시계 → 학교 안을 걸어 다니는 한 교시 → … → 하루 끝 도장 */
+/** 학교 세 주: 주 고르기 → 요일 고르기 → 종소리와 시계 → 학교 안을 걸어 다니는 한 교시 → … → 하루 끝 도장 */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -47,7 +47,7 @@ function Week() {
   const toPick = () => setView({ at: "pick", w });
   if (view.at === "pick") return <PickDay key={w} w={w} onGo={(day, n) => setView({ at: "bell", w, day, n })} onWeeks={() => setView({ at: "weeks" })} />;
   const day = SCHOOL_WEEKS[w][view.day];
-  if (view.at === "end") return <DayEnd day={day} tree={w === 1} liked={view.liked} onLike={(liked) => setView({ ...view, liked })} onPick={toPick} />;
+  if (view.at === "end") return <DayEnd day={day} tree={w === 1} last={view.day === SCHOOL_WEEKS[w].length - 1 && w > 0} liked={view.liked} onLike={(liked) => setView({ ...view, liked })} onPick={toPick} />;
   if (view.at === "bell")
     return (
       <Bell
@@ -88,6 +88,8 @@ function Week() {
 function Period({ day, n, onBack, onFinish }: { day: SchoolDay; n: number; onBack: () => void; onFinish: () => void }) {
   const [{ st, after }] = useState(() => {
     const base = periodStage(day, n);
+    // 셋째 주에는 나무가 이미 활짝 피어 있다(이야기 속 모습 그대로)
+    if (weekOf(day.id) !== 1) return { st: base, after: undefined };
     const past = leavesOut(useAppStore.getState().lifeDone);
     const today = playsOf(day.periods[n]);
     // 첫날 아침에는 벌거숭이. 그 뒤로는 해 본 만큼(이번 교시에 돋을 잎까지)
@@ -103,19 +105,23 @@ function Period({ day, n, onBack, onFinish }: { day: SchoolDay; n: number; onBac
 }
 const playsOf = (p: SchoolDay["periods"][number]): LifeId[] => (p.quest.steps ?? []).flatMap((s) => s.play ?? []);
 
-/* ---------- 첫째 주 · 둘째 주 고르기 ---------- */
+/* ---------- 주 고르기 ---------- */
 
 const WEEK_CARDS = [
   { emoji: "🏫", text: "구름 깜빡이랑 한 주", look: "from-amber-300 to-orange-400 [--chunky:#d9771c]" },
   { emoji: "🧦", text: "다해와 벌거숭이 나무", look: "from-lime-400 to-emerald-600 [--chunky:#2b8a3e]" },
+  { emoji: "🎈", text: "꿀꺽 삼킨 말, 둥둥!", look: "from-sky-400 to-violet-500 [--chunky:#5f3dc4]" },
 ];
 const WEEKS_HELLO = "땡! 어느 주로 가 볼까?";
+const WEEKS_SAY = `${WEEKS_HELLO} ${WEEK_NAMES.join(", ")}!`;
+const WEEK_ICONS = ["🏫", "🌳", "🎈"];
+const WEEK_HELLOS = ["땡! 학교에서 한 주를 보내 볼까?", "땡! 나무에 왜 잎이 안 돋을까? 가 보자!", "땡! 친구들이 자꾸 둥둥 떠올라! 왜 그럴까?"];
 
 function PickWeek({ onGo }: { onGo: (w: number) => void }) {
   const done = useAppStore((s) => s.daysDone);
   useEffect(() => {
     playBgm("school");
-    const t = setTimeout(() => speakAs("ttaeng", `${WEEKS_HELLO} 첫째 주, 둘째 주, 손바닥 나무!`), 500);
+    const t = setTimeout(() => speakAs("ttaeng", WEEKS_SAY), 500);
     return () => {
       clearTimeout(t);
       stopSpeaking();
@@ -131,7 +137,7 @@ function PickWeek({ onGo }: { onGo: (w: number) => void }) {
       </header>
       <div className="mx-auto mt-3 flex w-full max-w-md items-center gap-2 px-3">
         <p className="font-display glass-strong flex-1 rounded-[24px] p-3 text-xl leading-snug break-keep text-slate-800">{WEEKS_HELLO}</p>
-        <SpeakButton text={`${WEEKS_HELLO} 첫째 주, 둘째 주, 손바닥 나무!`} who="ttaeng" />
+        <SpeakButton text={WEEKS_SAY} who="ttaeng" />
       </div>
       <div className="mx-auto my-auto flex w-full max-w-md flex-col gap-4 px-3 py-4">
         {SCHOOL_WEEKS.map((week, w) => (
@@ -160,9 +166,6 @@ function PickWeek({ onGo }: { onGo: (w: number) => void }) {
             </span>
           </button>
         ))}
-        <Link href="/tree" onClick={() => playSfx("rustle")} className={`${WHITE} min-h-20 text-2xl`}>
-          🌳 손바닥 나무 보러 가기
-        </Link>
       </div>
     </main>
   );
@@ -180,7 +183,7 @@ function PickDay({ w, onGo, onWeeks }: { w: number; onGo: (day: number, n: numbe
   const day = week[i];
   const resume = resumePeriod(day, progress);
   const count = week.filter((d) => done.includes(d.id)).length;
-  const hello = count === week.length ? "땡그랑! 한 주를 다 보냈네! 또 가고 싶은 요일은?" : w === 1 ? "땡! 나무에 왜 잎이 안 돋을까? 가 보자!" : "땡! 학교에서 한 주를 보내 볼까?";
+  const hello = count === week.length ? "땡그랑! 한 주를 다 보냈네! 또 가고 싶은 요일은?" : WEEK_HELLOS[w];
 
   useEffect(() => {
     playBgm("school");
@@ -215,7 +218,7 @@ function PickDay({ w, onGo, onWeeks }: { w: number; onGo: (day: number, n: numbe
           aria-label={`${WEEK_NAMES[w]}. 다른 주 고르기`}
           className={WHITE}
         >
-          {w === 1 ? "🌳" : "🏫"} {WEEK_NAMES[w]} ▾
+          {WEEK_ICONS[w]} {WEEK_NAMES[w]} ▾
         </button>
       </header>
       <div className="mx-auto mt-3 flex w-full max-w-md items-center gap-2 px-3">
@@ -263,6 +266,11 @@ function PickDay({ w, onGo, onWeeks }: { w: number; onGo: (day: number, n: numbe
         ))}
       </p>
       <div className="mx-auto w-full max-w-md px-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+        {w === 1 && (
+          <Link href="/tree" onClick={() => playSfx("rustle")} className={`${WHITE} mb-3 w-full`}>
+            🌳 손바닥 나무 보러 가기
+          </Link>
+        )}
         <button type="button" onClick={() => onGo(i, resume)} className={GREEN}>
           {resume > 0 ? `▶ ${day.day} 이어 하기` : `🎒 ${day.day} 학교 가자!`}
         </button>
@@ -325,10 +333,8 @@ function Bell({ day, n, onGo, onBack }: { day: SchoolDay; n: number; onGo: () =>
 
 const LIKED = ["그거 나도 제일 좋았어!", "맞아, 정말 신났지! 히히.", "또 하고 싶다! 그치?"];
 
-function DayEnd({ day, tree, liked, onLike, onPick }: { day: SchoolDay; /** 둘째 주: 오늘 만난 손놀이 잎과 나무로 가는 길 */ tree: boolean; liked: number | null; onLike: (n: number) => void; onPick: () => void }) {
+function DayEnd({ day, tree, last, liked, onLike, onPick }: { day: SchoolDay; /** 둘째 주: 오늘 만난 손놀이 잎과 나무로 가는 길 */ tree: boolean; /** 한 주의 마지막 날(둘째 주는 꽃 핀 나무를 보러 간다) */ last: boolean; liked: number | null; onLike: (n: number) => void; onPick: () => void }) {
   const ask = "오늘 뭐가 제일 좋았어?";
-  // 둘째 주 금요일 다음에는 꽃 핀 나무를 보러 간다
-  const last = day.id === "week2-fri";
   const reply = liked === null ? "" : `${day.periods[liked].title.replace(/^\d교시 /, "")}? ${LIKED[liked % LIKED.length]}`;
   useEffect(() => {
     playSfx("fanfare");
@@ -345,8 +351,8 @@ function DayEnd({ day, tree, liked, onLike, onPick }: { day: SchoolDay; /** 둘�
   return (
     <main className="fixed inset-0 flex flex-col items-center gap-3 overflow-y-auto px-3 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]" style={{ background: `linear-gradient(180deg, ${day.color}, #FFF9DB 70%)` }}>
       <div className="my-auto flex w-full max-w-md flex-col items-center gap-3">
-        <motion.div initial={{ scale: 2.4, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: -8, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} role="img" aria-label={`${day.day} 도장`} className={`font-display grid ${tree ? "size-24 border-[6px] text-xl" : "size-32 border-8 text-2xl"} place-items-center content-center rounded-full border-rose-400 bg-white/95 leading-tight text-rose-500 shadow-xl`}>
-          <span className={tree ? "text-4xl" : "text-5xl"}>{day.emoji}</span>
+        <motion.div initial={{ scale: 2.4, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: -8, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} role="img" aria-label={`${day.day} 도장`} className={`font-display grid ${tree || day.word ? "size-24 border-[6px] text-xl" : "size-32 border-8 text-2xl"} place-items-center content-center rounded-full border-rose-400 bg-white/95 leading-tight text-rose-500 shadow-xl`}>
+          <span className={tree || day.word ? "text-4xl" : "text-5xl"}>{day.emoji}</span>
           {day.day}
         </motion.div>
         {leaves.length > 0 ? (
@@ -361,7 +367,21 @@ function DayEnd({ day, tree, liked, onLike, onPick }: { day: SchoolDay; /** 둘�
             ))}
           </ul>
         ) : null}
-        <MyPet mood="cheer" size={leaves.length > 0 ? 76 : 130} />
+        {day.word && (
+          <button
+            type="button"
+            onClick={() => {
+              playSfx("pop");
+              speakAs("pet", day.word!);
+            }}
+            aria-label={`오늘 꺼낸 말. ${day.word}`}
+            className="chunky font-display relative min-h-16 rounded-[28px] bg-amber-300 px-5 py-2 text-center text-2xl break-keep text-amber-950 [--chunky:#e8a100]"
+          >
+            <span className="block text-base">🎈 오늘 꺼낸 말</span>
+            {day.word}
+          </button>
+        )}
+        <MyPet mood="cheer" size={leaves.length > 0 ? 76 : day.word ? 76 : 130} />
         <div className="glass-strong flex w-full items-center gap-2 rounded-[26px] p-4">
           <p className="font-display flex-1 text-xl leading-snug break-keep text-slate-800">
             {liked === null ? (

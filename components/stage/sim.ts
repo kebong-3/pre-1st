@@ -493,7 +493,9 @@ export function hides(s: Sim, cam: readonly [number, number, number]): boolean {
     const pz = z + cam[2] * k;
     for (const q of s.solids) {
       const c = solidAt(q, s.t);
-      if (py > q.top + c.dy || py < (q.y0 ?? 0) + c.dy) continue;
+      // 머리 위에 뜬 보는 바로 위·아래로 지나가도 화면을 크게 가린다
+      const over = (q.y0 ?? 0) > 2;
+      if (py > q.top + c.dy + (over ? 1.4 : 0) || py < (q.y0 ?? 0) + c.dy - (over ? 1 : 0)) continue;
       if (q.r !== undefined ? Math.hypot(px - c.x, pz - c.z) < q.r : Math.abs(px - c.x) < q.hw! && Math.abs(pz - c.z) < q.hd!) return true;
     }
   }

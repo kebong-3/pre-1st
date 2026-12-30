@@ -390,7 +390,7 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
     if (mode === "ride") return { emoji: "🙌", label: "야호!" };
     if (mode === "swing") return { emoji: "🦵", label: "더 높이!" };
     if (mode === "sit") return { emoji: "🐾", label: "일어나기" };
-    return { emoji: st.pitch ? "🦶" : st.swim ? "🫧" : "🐾", label: st.pitch ? "뻥!" : st.swim ? "헤엄" : "폴짝" };
+    return { emoji: st.pitch ? "🦶" : st.swim ? "🫧" : st.air ? "🎈" : "🐾", label: st.pitch ? "뻥!" : st.swim ? "헤엄" : st.air ? "둥실" : "폴짝" };
   })();
   const actLabel = bring ? { emoji: holding?.emoji ?? st.quest.emoji, label: kind === "line" ? "다 왔다!" : "가져다주기" } : nearThing ? { emoji: nearThing.emoji, label: nearThing.label } : nearNpc ? { emoji: "💬", label: nearNpc.who === "pet" ? "말하기" : CHARACTERS[nearNpc.who].name } : near === "exit" ? { emoji: "🚪", label: "나가기" } : null;
   const petName = pet?.name ?? "펫";

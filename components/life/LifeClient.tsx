@@ -2,13 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { useState, type ComponentType } from "react";
-import type { LifeId } from "@/lib/life";
+import type { LifeId, SayId } from "@/lib/life";
 import { useAppStore, useHydrated } from "@/lib/store";
 import Link from "next/link";
 import { LifeExit } from "./exit";
 
 type GameProps = { onAgain: () => void };
 const loading = () => <p className="font-display grid min-h-dvh place-items-center text-2xl text-slate-500">준비하는 중…</p>;
+
+const SayGame = dynamic(() => import("./games/SayGame"), { ssr: false, loading });
+/** 말 꺼내기 놀이 다섯은 한 화면을 함께 쓴다 */
+function say(id: SayId): ComponentType<GameProps> {
+  return function Say({ onAgain }: GameProps) {
+    return <SayGame id={id} onAgain={onAgain} />;
+  };
+}
 
 const GAMES: Record<LifeId, ComponentType<GameProps>> = {
   milk: dynamic(() => import("./games/MilkGame"), { ssr: false, loading }),
@@ -38,6 +46,11 @@ const GAMES: Record<LifeId, ComponentType<GameProps>> = {
   trace: dynamic(() => import("./games/TraceLineGame"), { ssr: false, loading }),
   draw: dynamic(() => import("./games/DrawShapeGame"), { ssr: false, loading }),
   scissors: dynamic(() => import("./games/ScissorsGame"), { ssr: false, loading }),
+  "say-join": say("say-join"),
+  "say-wait": say("say-wait"),
+  "say-lost": say("say-lost"),
+  "say-sorry": say("say-sorry"),
+  "say-help": say("say-help"),
 };
 
 /** onExit: 걸어 다니는 이야기 위에 겹쳐 열 때. 끝까지 했으면 true, 도중에 나오면 false */

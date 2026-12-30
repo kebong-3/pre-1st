@@ -182,7 +182,7 @@ function shape(x: Float32Array, sr: number): number[] {
 }
 const far = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
 
-const HANDS: FoleyName[] = ["peel", "squirt", "crunch", "slurp", "snip", "scribble", "sharpen", "wipe", "flush", "fire", "burp", "magic", "tray", "gulp"];
+const HANDS: FoleyName[] = ["peel", "squirt", "crunch", "slurp", "snip", "scribble", "sharpen", "wipe", "flush", "fire", "burp", "magic", "tray", "gulp", "toot"];
 
 describe("소리 공장", () => {
   it("모든 소리가 정한 크기로 나고, 튀거나 뚝 끊기지 않는다", () => {

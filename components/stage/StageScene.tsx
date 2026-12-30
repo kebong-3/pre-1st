@@ -13,6 +13,7 @@ import { castLook, CHARACTERS } from "@/lib/cast";
 import { localDateKey, stageFromXp, type Stage as PetStage } from "@/lib/pet";
 import { landKey, STAR_LANDS } from "@/lib/land-stars";
 import { solidAt, type Floor, type Npc, type Part, type Pick, type Pit, type Pitch, type Solid, type Stage, type Thing } from "@/lib/stage";
+import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import Parts from "./Parts";
 import { arrowTo, hides, kindOf, lineSpot, tick, walkToSpot, type Ev, type Sim } from "./sim";
@@ -117,7 +118,7 @@ function emojiTexture(e: string, glow = false) {
     g.fillRect(0, 0, 128, 128);
   }
   g.font = `${glow ? 74 : 96}px 'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif`;
-  if (/^[ㄱ-ㅎ0-9]$/.test(e)) {
+  if (/^[ㄱ-ㅎ가-힣0-9]$/.test(e)) {
     // 글자·숫자 카드는 또렷한 큰 글씨로
     g.fillStyle = "#5F3DC4";
     g.font = "900 84px 'Jua','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
@@ -146,7 +147,7 @@ function ThingView({ g, simRef }: { g: Thing; simRef: Ref<Sim> }) {
     if (r) {
       const k = since < 0.9 ? Math.exp(-since * 4) * Math.sin(since * 22) : 0;
       r.scale.set(1 + k * 0.1, 1 - k * 0.14, 1 + k * 0.1);
-      r.visible = !(s.mode === "ride" && s.seat?.thing === g && g.act.t === "ride" && g.solid && g.parts.length < 14 && g.id !== "rocket");
+      r.visible = !(s.mode === "ride" && s.seat?.thing === g && g.act.t === "ride" && (g.act.ride.gone || (g.solid && g.parts.length < 14 && g.id !== "rocket")));
     }
     const i = icon.current;
     if (i) {
@@ -211,8 +212,11 @@ const angleTo = (from: number, to: number) => Math.atan2(Math.sin(to - from), Ma
 
 function NpcView({ n, i, simRef }: { n: Npc; i: number; simRef: Ref<Sim> }) {
   const g = useRef<THREE.Group>(null);
+  const body = useRef<THREE.Group>(null);
   const joy = useRef(0);
-  useFrame(() => {
+  /** 내려앉기 시작한 뒤 흐른 초(음수면 아직 떠 있다) */
+  const fall = useRef(-1);
+  useFrame((_, dt) => {
     const s = simRef.current;
     const o = g.current;
     if (!o) return;
@@ -220,15 +224,42 @@ function NpcView({ n, i, simRef }: { n: Npc; i: number; simRef: Ref<Sim> }) {
     const want = d < 6 ? Math.atan2(s.b.x - n.x, s.b.z - n.z) : (n.ry ?? 0) + Math.sin(s.t * 0.5 + i * 2) * 0.6;
     o.rotation.y += angleTo(o.rotation.y, want) * 0.1;
     joy.current = s.t - (s.poke.get(`npc:${i}`) ?? -9) < 1.2 || s.quest === "done" ? 1 : 0;
+    const up = body.current;
+    if (!up || !n.float) return;
+    if (n.land !== undefined && s.step >= n.land && !s.paused && fall.current < LANDING) {
+      if (fall.current < 0) {
+        fall.current = 0;
+        playSfx("toot");
+      }
+      fall.current = Math.min(LANDING, fall.current + dt);
+    }
+    // 뿌우웅: 바람 빠진 풍선처럼 이리저리 돌다가 제자리에 톡
+    const u = Math.max(0, fall.current) / LANDING;
+    const wild = Math.sin(Math.PI * u) * 2.6;
+    const fat = 1 - u;
+    up.position.set(Math.sin(u * 17) * wild, n.float * fat + (fat > 0 ? Math.sin(s.t * 1.7 + i) * 0.16 * fat : 0) + wild * 0.35, Math.cos(u * 13) * wild - wild);
+    up.rotation.z = u > 0 && u < 1 ? u * Math.PI * 6 : Math.sin(s.t * 1.1 + i) * 0.12 * fat;
+    up.scale.set(1 + 0.42 * fat, 1 + 0.22 * fat, 1 + 0.42 * fat);
+    if (rope.current) rope.current.visible = u === 0;
   });
+  const rope = useRef<THREE.Group>(null);
   if (n.who === "pet") return null;
   const c = CHARACTERS[n.who];
   return (
     <group ref={g} position={[n.x, n.y ?? 0, n.z]}>
-      <Pet3D species={c.species} color={c.color} stage={2 as PetStage} look={castLook(n.who, localDateKey())} joy={() => joy.current} phase={i * 1.9} />
+      <group ref={body}>
+        <Pet3D species={c.species} color={c.color} stage={2 as PetStage} look={castLook(n.who, localDateKey())} joy={() => joy.current} phase={i * 1.9} />
+      </group>
+      {n.float && (
+        <group ref={rope}>
+          <Parts parts={[["c", 0, n.float / 2, 0, 0.05, n.float, 0.05, "#FFF3BF"], ["t", 0, 0.12, 0, 0.5, 0.5, 0.5, "#FFD43B", Math.PI / 2]]} shadow={false} />
+        </group>
+      )}
     </group>
   );
 }
+/** 뿌우웅 날아다니는 시간(초) */
+const LANDING = 2.6;
 
 function Items({ st, simRef }: { st: Stage; simRef: Ref<Sim> }) {
   const g = useRef<THREE.Group>(null);
@@ -642,7 +673,7 @@ function Bursts({ simRef, burstRef }: { simRef: Ref<Sim>; burstRef: Ref<StageApi
 
 /* ---------- 펫·카메라·한 프레임 ---------- */
 
-function Hero({ simRef, bubble }: { simRef: Ref<Sim>; bubble: boolean }) {
+function Hero({ simRef, bubble, round }: { simRef: Ref<Sim>; bubble: boolean; /** 말을 삼켜 배가 빵빵한지 */ round: boolean }) {
   const pet = useAppStore((s) => s.pet);
   const grown = stageFromXp(useAppStore((s) => s.xp));
   const look = usePetLook();
@@ -653,12 +684,20 @@ function Hero({ simRef, bubble }: { simRef: Ref<Sim>; bubble: boolean }) {
   const arrow = useRef<THREE.Group>(null);
   const [car, setCar] = useState<Part[] | null>(null);
   const carNow = useRef<Part[] | null>(null);
-  useFrame(() => {
+  useFrame((_, dt) => {
     const s = simRef.current;
     const o = g.current;
     if (!o) return;
     o.position.set(s.b.x, s.b.y, s.b.z);
     o.rotation.y = s.b.ry;
+    // 말을 삼키면 배가 빵빵, 꺼내면(할 일을 마치면) 뿌우웅 홀쭉
+    if (tilt.current && round) {
+      const now = tilt.current.scale.x;
+      const to = s.quest === "done" && s.st.quest.steps?.some((q) => q.play) ? 1 : 1.42;
+      if (to === 1 && now > 1.4) playSfx("toot");
+      const k = now + (to - now) * Math.min(1, dt * 2.2);
+      tilt.current.scale.set(k, 1 + (k - 1) * 0.5, k);
+    }
     const a = s.seat?.thing.act;
     const want = a?.t === "ride" ? (a.ride.vehicle ?? null) : null;
     if (want !== carNow.current) setCar((carNow.current = want));
@@ -666,7 +705,7 @@ function Hero({ simRef, bubble }: { simRef: Ref<Sim>; bubble: boolean }) {
       const e = 1 - s.spin;
       // 튕기면 공중제비, 그네에서는 같이 기울기, 잘 때는 눕기
       tilt.current.rotation.x = s.mode === "swing" ? -(s.seat?.a ?? 0) : a?.t === "sit" && a.sleep ? -1.25 : s.spin > 0 && !s.b.ground ? e * e * (3 - 2 * e) * Math.PI * 2 : 0;
-      tilt.current.position.y = a?.t === "sit" && a.sleep ? 0.35 : want ? 0.35 : 0;
+      tilt.current.position.y = a?.t === "sit" && a.sleep ? 0.35 : want ? 0.35 : round ? Math.max(0, tilt.current.scale.x - 1) * (1.5 + Math.sin(s.t * 2.2) * 0.4) : 0;
     }
     if (shade.current) {
       shade.current.visible = s.mode === "walk" && !s.b.ground;
@@ -748,7 +787,10 @@ function Loop({ simRef, onEvents, apiRef, burstRef, sunRef, reduce }: { simRef: 
           if (d < bd) [bd, best] = [d, id];
         };
         for (const g of s.st.things) for (const h of [0.5, Math.min(3, (g.solid?.top ?? 1) + 0.6)]) test(g.id, g.x, (g.y ?? 0) + h, g.z);
-        s.st.npcs.forEach((n, i) => test(`npc:${i}`, n.x, (n.y ?? 0) + 0.8, n.z));
+        s.st.npcs.forEach((n, i) => {
+          test(`npc:${i}`, n.x, (n.y ?? 0) + 0.8, n.z);
+          if (n.float) test(`npc:${i}`, n.x, n.float + 0.8, n.z);
+        });
         plane.constant = -s.b.y;
         ray.setFromCamera(new THREE.Vector2((x / size.width) * 2 - 1, 1 - (y / size.height) * 2), camera);
         const hit = ray.ray.intersectPlane(plane, v) ? ([v.x, v.z] as [number, number]) : null;
@@ -765,7 +807,7 @@ function Loop({ simRef, onEvents, apiRef, burstRef, sunRef, reduce }: { simRef: 
     const tall = size.height / size.width > 1.25;
     const k = tall ? 1.14 : 0.95;
     const room = s.st.mode === "room";
-    const views: V3[] = room ? [[0, 7 * k, 9.4 * k], [0, 3.2, 9.6 * k], [0, 13, 1.8]] : [[0, 5.3 * k, 11.4 * k], [0, 2.6, 11 * k], [0, 15, 2.5]].map((v) => turned(v as V3, s.st.east));
+    const views: V3[] = room ? [[0, 7 * k, 9.4 * k], [0, 3.2, 9.6 * k], [0, 5, 6.2], [0, 13, 1.8]] : [[0, 5.3 * k, 11.4 * k], [0, 2.6, 11 * k], [0, 6, 6], [0, 15, 2.5]].map((v) => turned(v as V3, s.st.east));
     const a = s.seat?.thing.act;
     const b = s.b;
     let off: V3;
@@ -775,7 +817,7 @@ function Loop({ simRef, onEvents, apiRef, burstRef, sunRef, reduce }: { simRef: 
       if (s.t - viewAt.current > 0.35) {
         viewAt.current = s.t;
         const open = views.findIndex((q) => !hides(s, q));
-        view.current = open < 0 ? 2 : open;
+        view.current = open < 0 ? views.length - 1 : open;
       }
       off = views[view.current];
     }
@@ -877,7 +919,7 @@ export default function StageScene({ st, simRef, apiRef, onEvents, reduce, rest 
       {st.pitch && <Soccer simRef={simRef} pitch={st.pitch} />}
       <Around st={st} simRef={simRef} reduce={reduce} />
       <Bursts simRef={simRef} burstRef={burstRef} />
-      <Hero simRef={simRef} bubble={st.mode === "sea"} />
+      <Hero simRef={simRef} bubble={st.mode === "sea"} round={Boolean(st.air)} />
       <Loop simRef={simRef} onEvents={onEvents} apiRef={apiRef} burstRef={burstRef} sunRef={sunRef} reduce={reduce} />
       <QualityGuard />
     </Canvas>
