@@ -11,7 +11,7 @@
 - 상태: Zustand(persist, localStorage)
 - 콘텐츠: `content/` 폴더 정적 JSON + Zod 검증(`lib/schema.ts`)
 - 백엔드·DB·로그인·분석·광고 없음
-- TTS: Web Speech API를 `lib/tts.ts`로 추상화
+- TTS: `lib/tts.ts`로 추상화. 풀잎TTS(`lib/pulip.ts`, 기기 안에서 합성)가 먼저, 못 쓰면 Web Speech API
 
 ## 아동 UX 규칙
 - 터치 영역 56px 이상

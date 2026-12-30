@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { stopSpeaking } from "@/lib/tts";
 import { playBgm, stopBgm } from "@/lib/bgm";
+import { startPulip } from "@/lib/pulip";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import MyPet from "./MyPet";
 import { EvolutionOverlay } from "./Evolution";
@@ -16,6 +17,7 @@ export default function GlobalOverlays() {
   return (
     <>
       <StopSpeechOnRouteChange />
+      <VoiceStarter />
       <BgmRouter />
       <XpToast />
       <EvolutionOverlay />
@@ -29,6 +31,22 @@ function StopSpeechOnRouteChange() {
   useEffect(() => {
     stopSpeaking();
   }, [pathname]);
+  return null;
+}
+
+/** 첫 화면을 다 그린 뒤, 한가할 때 풀잎 목소리를 준비한다 */
+function VoiceStarter() {
+  useEffect(() => {
+    let idle = 0;
+    const t = setTimeout(() => {
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(() => startPulip(true), { timeout: 4000 });
+      else startPulip(true);
+    }, 900);
+    return () => {
+      clearTimeout(t);
+      if (idle) cancelIdleCallback(idle);
+    };
+  }, []);
   return null;
 }
 

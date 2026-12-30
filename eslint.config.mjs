@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 남이 만든 파일(풀잎TTS·ONNX Runtime)
+    "public/tts/vendor/**",
   ]),
 ]);
 

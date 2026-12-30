@@ -1,0 +1,75 @@
+"use client";
+
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { CHARACTERS, type CastId } from "@/lib/cast";
+import { pulipState, setVoiceChoice, subscribePulip, voiceChoice } from "@/lib/pulip";
+import { speak, stopSpeaking } from "@/lib/tts";
+import { VOICES } from "@/lib/voices";
+
+const NOTE: Record<ReturnType<typeof pulipState>, string> = {
+  off: "처음 한 번 목소리 파일(약 10MB)을 받아 이 기기에 담아 둬요.",
+  loading: "목소리를 받는 중이에요. 그동안은 기기 목소리로 읽어 줘요.",
+  soon: "담아 둔 목소리를 펴는 중이에요.",
+  ready: "준비됐어요. 인터넷이 끊겨도 말할 수 있어요.",
+  failed: "이 기기에서는 쓰기 어려워서 기기 목소리로 읽어 줘요.",
+};
+
+/** 읽어 주는 목소리 고르기 + 인물마다 미리 듣기 */
+export default function VoiceCard() {
+  const state = useSyncExternalStore(subscribePulip, pulipState, () => "off" as const);
+  const choice = useSyncExternalStore(subscribePulip, voiceChoice, () => "pulip" as const);
+  const [who, setWho] = useState<CastId | null>(null);
+  useLayoutEffect(() => () => stopSpeaking(), []);
+  const hear = (id: CastId) => {
+    setWho(id);
+    speak(CHARACTERS[id].idle[0], "ko-KR", {}, id);
+  };
+  return (
+    <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <h2 className="text-lg font-bold">🔊 읽어 주는 목소리</h2>
+      <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="읽어 주는 목소리">
+        {(
+          [
+            ["pulip", "풀잎 목소리", "인물마다 달라요"],
+            ["device", "기기 목소리", "이 기기에 있는 음성"],
+          ] as const
+        ).map(([id, name, desc]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={choice === id}
+            onClick={() => setVoiceChoice(id)}
+            className={`min-h-14 rounded-xl border-2 px-3 py-2 text-left ${choice === id ? "border-amber-400 bg-amber-50" : "border-stone-200"}`}
+          >
+            <span className="block font-bold">{name}</span>
+            <span className="block text-sm text-stone-600">{desc}</span>
+          </button>
+        ))}
+      </div>
+      {choice === "pulip" && (
+        <p className="mt-2 text-sm text-stone-600" role="status">
+          {NOTE[state]}
+        </p>
+      )}
+      <p className="mt-3 text-sm font-bold text-stone-700">인물 목소리 들어 보기</p>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {(Object.keys(CHARACTERS) as CastId[]).map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => hear(id)}
+            aria-pressed={who === id}
+            className={`min-h-14 rounded-xl px-3 text-base ${who === id ? "bg-amber-200" : "bg-stone-100"}`}
+          >
+            {CHARACTERS[id].name}
+          </button>
+        ))}
+      </div>
+      {who && <p className="mt-2 text-sm text-stone-600">{VOICES[who].about}</p>}
+      <p className="mt-3 text-xs text-stone-500">
+        읽는 글은 이 기기 안에서 소리로 바뀌고 밖으로 나가지 않아요. 목소리: 풀잎TTS(PulipTTS, Apache License 2.0). 진짜 사람의 녹음이 아닌 합성 목소리예요.
+      </p>
+    </section>
+  );
+}

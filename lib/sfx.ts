@@ -160,6 +160,11 @@ function audio(): AudioContext | null {
   }
 }
 
+/** 읽어 주는 목소리(lib/pulip.ts)도 같은 소리판을 쓴다. 아직 손가락이 닿지 않아 잠겨 있으면 state가 running이 아니다 */
+export function soundContext(): AudioContext | null {
+  return audio();
+}
+
 /** 모든 효과음이 지나가는 길: 음량 → (그대로 + 짧은 방 울림) → 부드러운 압축 → 둥근 천장 → 스피커 */
 function bus(c: AudioContext): AudioNode {
   if (master) return master;

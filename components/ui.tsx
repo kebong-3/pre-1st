@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { hasVoiceFor, isTtsSupported, speak, stopSpeaking, toSpeakable, type TtsLang } from "@/lib/tts";
+import { subscribePulip } from "@/lib/pulip";
 import { useAppStore, useHydrated } from "@/lib/store";
 
 function subscribeVoices(cb: () => void) {
-  if (!isTtsSupported()) return () => {};
-  const synth = window.speechSynthesis;
-  synth.addEventListener?.("voiceschanged", cb);
-  return () => synth.removeEventListener?.("voiceschanged", cb);
+  const synth = "speechSynthesis" in window ? window.speechSynthesis : undefined;
+  synth?.addEventListener?.("voiceschanged", cb);
+  const off = subscribePulip(cb);
+  return () => {
+    synth?.removeEventListener?.("voiceschanged", cb);
+    off();
+  };
 }
 
 /**

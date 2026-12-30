@@ -34,6 +34,11 @@ export const OFFLINE_ROUTES: string[] = [
   ...[...LIFE_BY_ID.keys()].map((id) => `/life/${id}`),
   ...INSIDE_IDS.map((id) => `/inside/${id}`),
   ...LAND_IDS.map((id) => `/land/${id}`),
+  // 목소리 일꾼(큰 목소리 파일은 일꾼이 따로 담는다)
+  "/tts/worker.mjs",
+  "/tts/vendor/korean-g2p.js",
+  "/tts/vendor/ort.wasm.min.mjs",
+  "/tts/vendor/ort-wasm-simd-threaded.mjs",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -128,6 +133,8 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   // 배경 음악 파일은 브라우저가 조각(Range)으로 받으므로 그대로 둔다(담지 않음)
   if (url.pathname.startsWith("/audio/bgm/")) return;
+  // 큰 목소리 파일은 목소리 일꾼(public/tts/worker.mjs)이 직접 담는다(두 번 담지 않게)
+  if (url.pathname.startsWith("/tts/") && url.pathname.endsWith(".bin")) return;
   // 이름이 바뀌지 않는 빌드 파일: 캐시 먼저
   if (url.pathname.startsWith("/_next/static/")) {
     e.respondWith(cacheFirst(req));

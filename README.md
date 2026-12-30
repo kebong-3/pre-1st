@@ -57,7 +57,8 @@ lib/
   schema.ts          Zod 스키마와 타입, 아이 화면 금지어
   content.ts         JSON 로드 + 검증, 메타
   store.ts           Zustand persist 스토어 (필드별 Zod 복구)
-  tts.ts / sfx.ts    읽어 주기(Web Speech), 효과음(Web Audio)
+  tts.ts / sfx.ts    읽어 주기(풀잎TTS → 기기 음성), 효과음(Web Audio)
+  pulip.ts / pulip-voices.ts  풀잎TTS 재생, 인물마다 다른 목소리 값(출처: public/tts/CREDITS.md)
   pet.ts             성장 단계·XP·펫 대사
   quest.ts minigame.ts   판 구성·난이도 조절, 미니게임 고르기
   day.ts radio.ts emotion.ts classroom.ts decor.ts

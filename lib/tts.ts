@@ -3,12 +3,19 @@
  * 모든 함수는 조용히 실패하고 boolean으로 결과만 알려준다.
  */
 import { duckBgm } from "./bgm";
+import { pulipBusy, pulipReady, pulipSoon, pulipStop, pulipSay } from "./pulip";
 import { playVoiceCue, voiceCueMs } from "./sfx";
+import { pulipCanRead } from "./pulip-voices";
 import { chooseVoice, tunePitch, voiceOf, voiceParts } from "./voices";
 
 export type TtsLang = "ko-KR" | "en-US";
 
+/** 읽어 주기를 쓸 수 있는지: 풀잎TTS 목소리가 준비됐거나, 기기에 읽어 주기가 있거나 */
 export function isTtsSupported(): boolean {
+  return pulipReady() || hasDeviceSpeech();
+}
+
+function hasDeviceSpeech(): boolean {
   return (
     typeof window !== "undefined" &&
     "speechSynthesis" in window &&
@@ -28,7 +35,8 @@ function pickVoice(lang: TtsLang): SpeechSynthesisVoice | undefined {
 
 /** 해당 언어 음성이 기기에 있는지(음성 목록이 아직 비어 있으면 undefined) */
 export function hasVoiceFor(lang: TtsLang): boolean | undefined {
-  if (!isTtsSupported()) return false;
+  if (lang === "ko-KR" && pulipReady()) return true;
+  if (!hasDeviceSpeech()) return false;
   const voices = window.speechSynthesis.getVoices();
   if (voices.length === 0) return undefined;
   return pickVoice(lang) !== undefined;
@@ -75,7 +83,8 @@ function endTurn() {
 export function stopSpeaking(): void {
   endTurn();
   unduck();
-  if (isTtsSupported()) window.speechSynthesis.cancel();
+  pulipStop();
+  if (hasDeviceSpeech()) window.speechSynthesis.cancel();
 }
 
 /** 한 문장을 읽는 데 걸릴 만한 시간(onend가 안 오는 기기를 위한 안전 장치) */
@@ -83,16 +92,71 @@ function guessMs(text: string, rate: number): number {
   return Math.round(([...text].length * 230) / Math.max(0.5, rate)) + 1500;
 }
 
+/** 지난번에 받아 둔 풀잎 목소리가 곧 준비될 때 기다려 주는 시간 */
+const SOON_MS = 2500;
+
+/**
+ * 읽어 준다. 한국어는 풀잎TTS 목소리(lib/pulip.ts)가 먼저,
+ * 아직 받는 중이거나 이 기기에서 못 쓰면 기기에 있는 읽어 주기로 읽는다. 영어는 늘 기기 목소리.
+ */
 export function speak(
   text: string,
   lang: TtsLang = "ko-KR",
   handlers: { onEnd?: () => void } = {},
   who?: string,
 ): boolean {
-  if (!isTtsSupported() || !text.trim()) return false;
+  if (!text.trim()) return false;
+  if (lang !== "ko-KR" || (hasDeviceSpeech() && !pulipCanRead(text))) return speakDevice(text, lang, handlers, who);
+  if (pulipReady()) return speakPulip(text, handlers, who);
+  if (pulipSoon()) {
+    stopSpeaking();
+    const my = turn;
+    const start = Date.now();
+    resting = true;
+    const look = () => {
+      if (my !== turn) return;
+      if (pulipSoon() && Date.now() - start < SOON_MS) {
+        restTimer = setTimeout(look, 80);
+        return;
+      }
+      resting = false;
+      if (!(pulipReady() ? speakPulip(text, handlers, who) : speakDevice(text, lang, handlers, who))) handlers.onEnd?.();
+    };
+    restTimer = setTimeout(look, 80);
+    return true;
+  }
+  return speakDevice(text, lang, handlers, who);
+}
+
+function speakPulip(text: string, handlers: { onEnd?: () => void }, who?: string): boolean {
+  stopSpeaking();
+  const cue = who ? voiceOf(who).cue : "none";
+  const brief = who === lastWho && Date.now() - lastWhoAt < SAME_SPEAKER_MS;
+  lastWho = who ?? "";
+  lastWhoAt = Date.now();
+  const my = turn;
+  const ok = pulipSay(text, who, {
+    delay: who && playVoiceCue(cue, brief) ? voiceCueMs(cue, brief) : 0,
+    onEnd: () => {
+      lastWhoAt = Date.now();
+      if (my === turn) handlers.onEnd?.();
+    },
+    // 소리판이 잠겨 있거나 만들지 못하면 기기 목소리로 잇는다
+    onFail: () => {
+      if (my === turn && !speakDevice(text, "ko-KR", handlers, who, false)) handlers.onEnd?.();
+    },
+  });
+  if (!ok) return speakDevice(text, "ko-KR", handlers, who, false);
+  duckWhileSpeaking(guessMs(text, 0.6) + 6000);
+  return true;
+}
+
+function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void }, who?: string, withCue = true): boolean {
+  if (!hasDeviceSpeech()) return false;
   try {
     const synth = window.speechSynthesis;
     endTurn();
+    pulipStop();
     synth.cancel();
     // 등장인물이면 그 인물의 목소리·말투 리듬으로 문장마다 나눠, 문장 사이를 인물답게 쉬어 가며 읽는다(lib/voices.ts)
     if (who && lang === "ko-KR") {
@@ -103,7 +167,7 @@ export function speak(
       const brief = who === lastWho && Date.now() - lastWhoAt < SAME_SPEAKER_MS;
       lastWho = who;
       lastWhoAt = Date.now();
-      const cued = playVoiceCue(cue, brief);
+      const cued = withCue && playVoiceCue(cue, brief);
       duckWhileSpeaking(parts.reduce((n, p) => n + guessMs(p.text, p.rate) + p.gapAfter, 3000));
       const voice = chooseVoice(synth.getVoices(), who, lang) ?? pickVoice(lang);
       const my = turn;
@@ -180,7 +244,7 @@ export function speakAs(who: string, text: string, handlers: { onEnd?: () => voi
 
 /** 지금 무언가 읽고 있는지(인물 대사의 문장 사이 쉼도 포함) */
 export function isSpeaking(): boolean {
-  return isTtsSupported() && (resting || window.speechSynthesis.speaking || window.speechSynthesis.pending);
+  return resting || pulipBusy() || (hasDeviceSpeech() && (window.speechSynthesis.speaking || window.speechSynthesis.pending));
 }
 
 /**

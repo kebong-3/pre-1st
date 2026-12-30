@@ -2,6 +2,7 @@ import Link from "next/link";
 import ParentPetCard from "@/components/parent/ParentPetCard";
 import ParentStoryCard from "@/components/parent/ParentStoryCard";
 import RecordBackup from "@/components/parent/RecordBackup";
+import VoiceCard from "@/components/parent/VoiceCard";
 
 // 보호자 확인(덧셈)을 통과해야 그려지므로 즉시 이동 검사에서 뺀다
 export const instant = false;
@@ -34,6 +35,7 @@ export default function ParentHome() {
           </li>
         ))}
       </ul>
+      <VoiceCard />
       <RecordBackup />
       <p className="rounded-2xl bg-white p-4 text-sm text-stone-600 shadow-sm">
         🔒 이 앱은 개인정보를 수집하지 않아요. 모든 기록은 이 기기의 브라우저(localStorage)에만 저장되고, 서버로 보내지 않아요.
