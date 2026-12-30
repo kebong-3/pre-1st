@@ -165,8 +165,12 @@ export function soundContext(): AudioContext | null {
   return audio();
 }
 
+/** playSfxAt이 소리를 내는 동안만 거쳐 가는 길(크기와 왼쪽·오른쪽) */
+let aside: AudioNode | null = null;
+
 /** 모든 효과음이 지나가는 길: 음량 → (그대로 + 짧은 방 울림) → 부드러운 압축 → 둥근 천장 → 스피커 */
 function bus(c: AudioContext): AudioNode {
+  if (aside && master) return aside;
   if (master) return master;
   const g = c.createGain();
   g.gain.value = 0.85;
@@ -580,6 +584,28 @@ export function playSfx(kind: Sfx, note = 0): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+/** 어딘가에서 들려오는 소리: gain 0~1, pan -1(왼쪽)~1(오른쪽). 귀로 찾는 놀이에 쓴다 */
+export function playSfxAt(kind: Sfx, gain: number, pan: number, note = 0): boolean {
+  const c = audio();
+  if (!c) return false;
+  try {
+    const out = bus(c);
+    const g = c.createGain();
+    g.gain.value = Math.min(1, Math.max(0, gain));
+    if (typeof c.createStereoPanner === "function") {
+      const p = c.createStereoPanner();
+      p.pan.value = Math.min(1, Math.max(-1, pan));
+      g.connect(p).connect(out);
+    } else g.connect(out);
+    aside = g;
+    return playSfx(kind, note);
+  } catch {
+    return false;
+  } finally {
+    aside = null;
   }
 }
 

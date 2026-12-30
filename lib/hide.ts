@@ -18,7 +18,7 @@ export const HIDE_CREW: { who: CastId; as: Disguise; found: string }[] = [
 ];
 
 /** 숨을 수 있는 자리인지: 걸어갈 수 있고, 다른 놀이·건물 문과 겹치지 않는다 */
-function fits(from: Vec2, p: Vec2): boolean {
+export function fits(from: Vec2, p: Vec2): boolean {
   if (blocked(p[0], p[1], 0.5) || inReserved(p[0], p[1], 0.8) || p[1] > RIVER.z0 - 2) return false;
   const path = findPath(from, p);
   const end = path[path.length - 1];

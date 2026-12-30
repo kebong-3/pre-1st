@@ -2,13 +2,15 @@
 
 import { HideBar, HideTop } from "./HideHud";
 import { useHideUi } from "./hideUi";
+import { SoundBar, SoundInvite, SoundTop } from "./SoundHud";
+import { useSoundUi, useToktok } from "./soundUi";
 import { PalBar, PalInvite, PalTop } from "./PalHud";
 import { usePalUi } from "./palUi";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { playBgm } from "@/lib/bgm";
+import { playBgm, stopBgm } from "@/lib/bgm";
 import { LIFE_BY_ID } from "@/lib/life";
 import { localDateKey } from "@/lib/pet";
 import { rainLine } from "@/lib/garden";
@@ -86,7 +88,10 @@ export default function VillageScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const touring = useCinema((s) => s.shot !== null);
   const panel = usePlayUi((s) => s.panel);
-  const hiding = useHideUi((s) => s.on);
+  const hideOn = useHideUi((s) => s.on);
+  const seeking = useSoundUi((s) => s.on);
+  /** 찾기 놀이 중(숨바꼭질·소리 찾기) */
+  const hiding = hideOn || seeking;
   const pal = usePalUi((s) => s.asking || s.game !== null);
   const inYardNow = useYardUi((s) => s.pad !== null);
   const palCard = usePalUi((s) => s.asking !== null || s.cutting || s.mine || s.won);
@@ -134,12 +139,14 @@ export default function VillageScreen() {
   const regionNow = useRegionNow((s) => s.id);
   useEffect(() => {
     if (talking) return;
+    // 귀로 찾는 동안에는 음악을 쉰다
+    if (seeking) return stopBgm();
     if (touring) playBgm("tour");
     else if (regionNow === "beach") playBgm("beach");
     else if (regionNow === "dream") playBgm("dream");
     else if (inYardNow) playBgm("playground");
     else playBgm(part === "night" ? "village-night" : part === "evening" ? "village-evening" : "village-day");
-  }, [part, talking, touring, regionNow, inYardNow]);
+  }, [part, talking, touring, regionNow, inYardNow, seeking]);
 
   // 이야기 목표 "○○에 가 보기": 문 앞에 도착하면 진행
   useEffect(() => {
@@ -182,7 +189,8 @@ export default function VillageScreen() {
           {!hiding && !palGame && <QuestTracker />}
         </div>
         <div className="pointer-events-auto">{!hiding && !palGame && <ErrandTracker />}</div>
-        {hiding && <HideTop />}
+        {hideOn && <HideTop />}
+        {seeking && <SoundTop />}
         <PalTop />
       </div>
 
@@ -190,7 +198,7 @@ export default function VillageScreen() {
         {/* 카드·단추만 손가락을 받고, 사이 빈 곳은 마을로 통과시킨다 */}
         <div className="mx-auto max-w-md [&>*]:pointer-events-auto">
           <TravelPill />
-          {!b && !gate && !found && !panel && !hiding && !pal && !talking && <PalInvite />}
+          {!b && !gate && !found && !panel && !hiding && !pal && !talking && (inYardNow ? <PalInvite /> : <SoundInvite />)}
           <AnimatePresence>
             {hint && !inYardNow && !b && !gate && !found && !panel && !hiding && !pal && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none! mb-2 flex items-center justify-center gap-2 [&>button]:pointer-events-auto">
@@ -204,8 +212,10 @@ export default function VillageScreen() {
               <FoundCard key="found" />
             ) : panel ? (
               <PlayPanel key="play" />
-            ) : hiding ? (
+            ) : hideOn ? (
               <HideBar key="hide" />
+            ) : seeking ? (
+              <SoundBar key="sound" />
             ) : pal ? (
               <PalBar key="pal" />
             ) : gate && !b && !talking ? (
@@ -335,6 +345,7 @@ const PER = 3;
 type MapSpot = { id: string; emoji: string; label: string; go: () => void };
 const MAP_SPOTS: MapSpot[] = [
   { id: "hide", emoji: "🙈", label: "숨바꼭질", go: () => useHideUi.getState().start() },
+  { id: "sound", emoji: "🐣", label: "소리 찾기", go: () => useSoundUi.getState().start() },
   { id: "pals", emoji: "🙌", label: "놀이터 친구들", go: () => walkTo(findPath(player.pos, SEEK.from), null, { quick: true }) },
   ...BUILDINGS.map((b: Building) => ({ id: b.id, emoji: b.emoji, label: b.label, go: () => goToBuilding(b, true) })),
   ...GATES.map((g) => ({
@@ -404,7 +415,9 @@ function RegionsFound() {
 function MapSheet({ onClose }: { onClose: () => void }) {
   const [page, setPage] = useState(0);
   // 꿈 숲 놀이터는 무지개 다리가 놓인 뒤에만
-  const spots = isDreamOpen() ? MAP_SPOTS : MAP_SPOTS.filter((s) => s.id !== "dream");
+  // 톡톡이는 넷째 주에 깨어난 뒤에
+  const awake = useToktok();
+  const spots = MAP_SPOTS.filter((s) => (s.id !== "dream" || isDreamOpen()) && (s.id !== "sound" || awake));
   const pages = Math.ceil(spots.length / PER);
   const shown = spots.slice(page * PER, page * PER + PER);
   const say = "어디로 갈까? 고르면 펫이 걸어가.";

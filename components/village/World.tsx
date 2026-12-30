@@ -75,6 +75,7 @@ import Still from "./Still";
 import { labelTexture, setLook, Toon } from "./toon";
 import SkyDome, { type SkyColors } from "./SkyDome";
 import HideSeek from "./HideSeek";
+import SoundSeek from "./SoundSeek";
 import PalYard from "./PalYard";
 import StoryWorld from "./StoryWorld";
 
@@ -160,6 +161,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <NewsBoard reduce={reduce} />
       <StoryWorld night={night} reduce={reduce} />
       <HideSeek reduce={reduce} />
+      <SoundSeek reduce={reduce} />
       <PalYard reduce={reduce} />
       <Player />
       <TapMarker />
