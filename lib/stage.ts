@@ -95,6 +95,8 @@ export type Npc = {
   float?: number;
   /** 할 일을 이만큼 하면 뿌우웅 날아다니다 내려앉는다(없으면 계속 떠 있다) */
   land?: number;
+  /** 귀가 산책 나간 이: 할 일을 이만큼 하면 돌아온다(크면 이번 교시 내내 없다) */
+  bare?: number;
 };
 export type Pick = {
   id: string;
@@ -136,6 +138,8 @@ export type Quest = {
   /** 다 모은 뒤 가져다줄 곳: 물건 id 또는 인물 id */
   to: string;
   toName: string;
+  /** 다 모은 뒤 단추에 적을 말(없으면 "가져다주기") */
+  go?: string;
   items: Pick[];
   done: { who: CastId | "pet"; text: string }[];
 };
@@ -170,6 +174,8 @@ export type Stage = {
   swim?: boolean;
   /** 내가 둥둥 떴다: 가볍게 떨어지고, 공중에서도 "둥실" 떠오른다 */
   air?: boolean;
+  /** 내 펫의 귀가 산책 나간 무대: 할 일을 이만큼 하면 돌아온다 */
+  bare?: number;
   /** 카메라가 동쪽(+x)을 바라본다(축구장) */
   east?: boolean;
   /** 도는 관람차: 칸들이 매달려 돈다 */
@@ -393,6 +399,8 @@ export function route(st: Stage, solids: Solid[], from: [number, number], to: [n
   const out: [number, number][] = [];
   for (let i = best; i >= 0; i = prev[i]) out.push(px(i));
   out.reverse();
+  // 물건이나 친구 몸에 바짝 붙어 서 있으면 첫 칸이 그 몸 안이다. 그리로 걸으면 걸려서 멈추니 건너뛴다
+  if (out.length > 1 && !free(start)) out.shift();
   if (bestD < CELL && inBounds(st, ...to) && !wallAt(still, to[0], to[1], y, 0)) out.push(to);
   return out;
 }

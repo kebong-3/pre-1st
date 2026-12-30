@@ -1,10 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion, type TargetAndTransition } from "motion/react";
-import { useRef } from "react";
+import { useContext, useRef } from "react";
 import { castLook, CHARACTERS, type CastId } from "@/lib/cast";
 import { feelOf } from "@/lib/feel";
 import { localDateKey, type Stage } from "@/lib/pet";
+import { Earless } from "./earless";
 import MyPet from "./MyPet";
 import Pet, { type PetMood } from "./Pet";
 import { useMouth } from "./useMouth";
@@ -40,14 +41,15 @@ export default function TalkFace({ who, text, size, stage = 3, own = false }: { 
 
   useMouth(box, !reduce, own ? who : undefined);
 
+  const bare = useContext(Earless)(who);
   const c = who === "pet" ? null : CHARACTERS[who];
   return (
     <div ref={box} className="relative w-fit">
       <motion.div key={text} initial={false} animate={reduce ? undefined : GESTURE[mood]} style={{ transformOrigin: "50% 95%" }}>
         {c ? (
-          <Pet color={c.color} species={c.species} stage={stage} mood={mood} size={size} look={castLook(c.id, localDateKey(), school)} title={c.name} talking />
+          <Pet color={c.color} species={c.species} stage={stage} mood={mood} size={size} look={castLook(c.id, localDateKey(), school)} title={c.name} talking earless={bare} />
         ) : (
-          <MyPet size={size} mood={mood} minStage={1} talking />
+          <MyPet size={size} mood={mood} minStage={1} talking earless={bare} />
         )}
       </motion.div>
       {mark && (

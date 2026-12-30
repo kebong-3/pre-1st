@@ -16,7 +16,7 @@ import { solidAt, type Floor, type Npc, type Part, type Pick, type Pit, type Pit
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import Parts from "./Parts";
-import { arrowTo, hides, kindOf, lineSpot, tick, walkToSpot, type Ev, type Sim } from "./sim";
+import { arrowTo, hides, kindOf, lineSpot, progressOf, tick, walkToSpot, type Ev, type Sim } from "./sim";
 
 export type StageApi = { tap: (x: number, y: number) => void; burst: (emoji: string, n?: number, big?: boolean) => void };
 type Ref<T> = { current: T };
@@ -102,6 +102,37 @@ function FloorMesh({ f }: { f: Floor }) {
 /* ---------- 그림 문자 ---------- */
 
 const emojiCache = new Map<string, THREE.CanvasTexture>();
+/** 산책 나간 귀 한 쌍: 다리가 달려 종종 걷는다. 색은 "👂#RRGGBB"처럼 준다 */
+function drawEars(g: CanvasRenderingContext2D, color: string) {
+  g.lineWidth = 4;
+  g.strokeStyle = "#4A3B52";
+  g.lineCap = "round";
+  for (const s of [-1, 1]) {
+    const x = 64 + s * 19;
+    g.beginPath();
+    g.moveTo(x - 5, 92);
+    g.lineTo(x - 9, 108);
+    g.moveTo(x + 6, 92);
+    g.lineTo(x + 11, 106);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(x, 60, 16, 36, s * 0.16, 0, Math.PI * 2);
+    g.fillStyle = color;
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.ellipse(x, 52, 7, 20, s * 0.16, 0, Math.PI * 2);
+    g.fillStyle = "#FFB3C6";
+    g.fill();
+    g.fillStyle = "#2B2140";
+    for (const d of [-5, 5]) {
+      g.beginPath();
+      g.arc(x + d, 79, 2.8, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+
 function emojiTexture(e: string, glow = false) {
   const key = `${e}${glow}`;
   const hit = emojiCache.get(key);
@@ -116,6 +147,13 @@ function emojiTexture(e: string, glow = false) {
     a.addColorStop(1, "rgba(255,236,150,0)");
     g.fillStyle = a;
     g.fillRect(0, 0, 128, 128);
+  }
+  if (e.startsWith("👂")) {
+    drawEars(g, e.slice(2) || "#B2F2E0");
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    emojiCache.set(key, t);
+    return t;
   }
   g.font = `${glow ? 74 : 96}px 'Apple Color Emoji','Noto Color Emoji','Segoe UI Emoji',sans-serif`;
   if (/^[ㄱ-ㅎ가-힣0-9]$/.test(e)) {
@@ -175,7 +213,7 @@ function ThingView({ g, simRef }: { g: Thing; simRef: Ref<Sim> }) {
         <spriteMaterial map={emojiTexture(g.emoji, true)} depthTest={false} transparent />
       </sprite>
       {g.tag && g.act.t !== "go" && (
-        <sprite position={[0, tall + 1.5, 0.3]} scale={[2.9, 0.9, 1]} renderOrder={4}>
+        <sprite position={[0, tall + 1.9, 0.3]} scale={[2.9, 0.9, 1]} renderOrder={4}>
           <spriteMaterial map={labelTexture(g.label, "#FFF9DB")} transparent />
         </sprite>
       )}
@@ -248,7 +286,7 @@ function NpcView({ n, i, simRef }: { n: Npc; i: number; simRef: Ref<Sim> }) {
   return (
     <group ref={g} position={[n.x, n.y ?? 0, n.z]}>
       <group ref={body}>
-        <Pet3D species={c.species} color={c.color} stage={2 as PetStage} look={castLook(n.who, localDateKey())} joy={() => joy.current} who={n.who} phase={i * 1.9} />
+        <Pet3D species={c.species} color={c.color} stage={2 as PetStage} look={castLook(n.who, localDateKey())} joy={() => joy.current} who={n.who} phase={i * 1.9} earless={n.bare ? () => progressOf(simRef.current) < n.bare! : undefined} />
       </group>
       {n.float && (
         <group ref={rope}>
@@ -673,7 +711,7 @@ function Bursts({ simRef, burstRef }: { simRef: Ref<Sim>; burstRef: Ref<StageApi
 
 /* ---------- 펫·카메라·한 프레임 ---------- */
 
-function Hero({ simRef, bubble, round }: { simRef: Ref<Sim>; bubble: boolean; /** 말을 삼켜 배가 빵빵한지 */ round: boolean }) {
+function Hero({ simRef, bubble, round, bare }: { simRef: Ref<Sim>; bubble: boolean; /** 할 일을 이만큼 할 때까지 귀가 없다 */ bare: number; /** 말을 삼켜 배가 빵빵한지 */ round: boolean }) {
   const pet = useAppStore((s) => s.pet);
   const grown = stageFromXp(useAppStore((s) => s.xp));
   const look = usePetLook();
@@ -725,7 +763,7 @@ function Hero({ simRef, bubble, round }: { simRef: Ref<Sim>; bubble: boolean; /*
   return (
     <group ref={g}>
       <group ref={tilt}>
-        <Pet3D species={pet.species} color={pet.color} stage={Math.max(1, grown) as PetStage} look={look} isMoving={() => simRef.current.b.moving && simRef.current.mode === "walk" && simRef.current.b.ground} joy={() => (simRef.current.mode === "ride" ? 0.5 : 0)} who="pet" />
+        <Pet3D species={pet.species} color={pet.color} stage={Math.max(1, grown) as PetStage} look={look} isMoving={() => simRef.current.b.moving && simRef.current.mode === "walk" && simRef.current.b.ground} joy={() => (simRef.current.mode === "ride" ? 0.5 : 0)} who="pet" earless={bare ? () => progressOf(simRef.current) < bare : undefined} />
       </group>
       <group ref={vehicle}>{car && <Parts parts={car} />}</group>
       <mesh ref={shade} rotation-x={-Math.PI / 2}>
@@ -919,7 +957,7 @@ export default function StageScene({ st, simRef, apiRef, onEvents, reduce, rest 
       {st.pitch && <Soccer simRef={simRef} pitch={st.pitch} />}
       <Around st={st} simRef={simRef} reduce={reduce} />
       <Bursts simRef={simRef} burstRef={burstRef} />
-      <Hero simRef={simRef} bubble={st.mode === "sea"} round={Boolean(st.air)} />
+      <Hero simRef={simRef} bubble={st.mode === "sea"} round={Boolean(st.air)} bare={st.bare ?? 0} />
       <Loop simRef={simRef} onEvents={onEvents} apiRef={apiRef} burstRef={burstRef} sunRef={sunRef} reduce={reduce} />
       <QualityGuard />
     </Canvas>

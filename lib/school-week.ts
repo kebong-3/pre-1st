@@ -6,6 +6,7 @@
 import { bin, bits, friends, item, own, say, step, type Period, type SchoolDay } from "./school-kit";
 import { SCHOOL_WEEK2 } from "./school-week2";
 import { SCHOOL_WEEK3 } from "./school-week3";
+import { SCHOOL_WEEK4 } from "./school-week4";
 import type { Part, Stage, Thing } from "./stage";
 import { npcAt } from "./stage-campus";
 import * as K from "./stage-kit";
@@ -270,14 +271,14 @@ export const SCHOOL_WEEK: SchoolDay[] = [
   },
 ];
 
-/** 첫째 주·둘째 주·셋째 주 */
-export const SCHOOL_WEEKS: readonly (readonly SchoolDay[])[] = [SCHOOL_WEEK, SCHOOL_WEEK2, SCHOOL_WEEK3];
-export const ALL_SCHOOL_DAYS: SchoolDay[] = [...SCHOOL_WEEK, ...SCHOOL_WEEK2, ...SCHOOL_WEEK3];
+/** 첫째 주부터 넷째 주까지 */
+export const SCHOOL_WEEKS: readonly (readonly SchoolDay[])[] = [SCHOOL_WEEK, SCHOOL_WEEK2, SCHOOL_WEEK3, SCHOOL_WEEK4];
+export const ALL_SCHOOL_DAYS: SchoolDay[] = [...SCHOOL_WEEK, ...SCHOOL_WEEK2, ...SCHOOL_WEEK3, ...SCHOOL_WEEK4];
 export const WEEK_BY_ID = new Map(ALL_SCHOOL_DAYS.map((d) => [d.id, d]));
 export const isWeekId = (id: string | undefined): boolean => Boolean(id && WEEK_BY_ID.has(id));
 /** 몇째 주의 하루인지(0부터, 학교 하루가 아니면 -1) */
 export const weekOf = (id: string | undefined): number => SCHOOL_WEEKS.findIndex((w) => w.some((d) => d.id === id));
-export const WEEK_NAMES = ["첫째 주", "둘째 주", "셋째 주"] as const;
+export const WEEK_NAMES = ["첫째 주", "둘째 주", "셋째 주", "넷째 주"] as const;
 export const periodKey = (d: SchoolDay, n: number) => `${d.id}-${n + 1}`;
 /** 하던 교시(0부터). 이 하루가 아니면 처음부터 */
 export function resumePeriod(d: SchoolDay, p: { dayId: string; sceneId: string } | null | undefined): number {
@@ -315,6 +316,7 @@ export function periodStage(d: SchoolDay, n: number): Stage {
     quest: p.quest,
     bgm: p.bgm ?? "school",
     ...(p.air ? { air: true } : {}),
+    ...(p.bare ? { bare: p.bare } : {}),
   };
   made.set(key, st);
   return st;

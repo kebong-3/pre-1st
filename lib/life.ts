@@ -6,6 +6,7 @@
 import type { CastId } from "./cast";
 import { BODY_GAMES } from "./life-body";
 import { EAT_GAMES } from "./life-eat";
+import { HEAR_GAMES } from "./life-hear";
 import { SAY_GAMES } from "./life-say";
 
 export const LIFE_IDS = ["milk", "shoes", "bag", "lunch", "handwash", "crosswalk", "locker", "raisehand"] as const;
@@ -14,10 +15,13 @@ export const EAT_IDS = ["chopstick", "tube", "yobottle", "yocup", "kiwi", "apple
 export const BODY_IDS = ["wipe", "urinal", "spill", "hurt", "pencilcase", "sharpen", "grip", "trace", "draw", "scissors"] as const;
 /** 「꿀꺽 삼킨 말」(학교 셋째 주)의 말 꺼내기 놀이. 내용은 life-say.ts */
 export const SAY_IDS = ["say-join", "say-wait", "say-lost", "say-sorry", "say-help"] as const;
+/** 「산책 나간 귀」(학교 넷째 주)의 듣기 놀이. 내용은 life-hear.ts */
+export const HEAR_IDS = ["hear-alike", "hear-whole", "hear-size", "hear-again", "hear-tiny"] as const;
+export type HearId = (typeof HEAR_IDS)[number];
 export type SayId = (typeof SAY_IDS)[number];
 export type EatId = (typeof EAT_IDS)[number];
 export type BodyId = (typeof BODY_IDS)[number];
-export type LifeId = (typeof LIFE_IDS)[number] | EatId | BodyId | SayId;
+export type LifeId = (typeof LIFE_IDS)[number] | EatId | BodyId | SayId | HearId;
 
 export type LifeStep = {
   /** 선생님이 하는 말(한 번에 한 가지) */
@@ -223,7 +227,7 @@ export const TREE_IDS: readonly LifeId[] = [
   "hurt", "pencilcase", "sharpen", "grip", "trace", "draw", "scissors",
 ];
 export const HAND_GAMES: LifeGame[] = [...EAT_GAMES, ...BODY_GAMES];
-export const LIFE_BY_ID = new Map<LifeId, LifeGame>([...LIFE_GAMES, ...HAND_GAMES, ...SAY_GAMES].map((g) => [g.id, g]));
+export const LIFE_BY_ID = new Map<LifeId, LifeGame>([...LIFE_GAMES, ...HAND_GAMES, ...SAY_GAMES, ...HEAR_GAMES].map((g) => [g.id, g]));
 
 export function isLifeId(x: string): x is LifeId {
   return LIFE_BY_ID.has(x as LifeId);

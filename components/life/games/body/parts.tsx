@@ -89,11 +89,11 @@ export function T({ x, y, size = 18, fill = "#495057", anchor = "middle", childr
 }
 
 /** 말풍선. x·y는 꼬리 끝, 풍선은 그 위에(below면 아래에) 뜬다. 화면 밖으로 나가지 않게 스스로 옮긴다 */
-export function Bubble({ x, y, text, size = 19, below = false, fill = "#fff", color = "#495057" }: { x: number; y: number; text: string; size?: number; below?: boolean; fill?: string; color?: string }) {
+export function Bubble({ x, y, text, size = 19, below = false, fill = "#fff", color = "#495057", free = false }: { /** 움직이는 것에 붙은 말풍선: 화면 가장자리로 옮기지 않는다 */ free?: boolean; x: number; y: number; text: string; size?: number; below?: boolean; fill?: string; color?: string }) {
   const lines = text.split("\n");
   const w = Math.max(...lines.map((l) => [...l].reduce((n, c) => n + (/[ .,!?~…'"]/.test(c) ? 0.42 : 0.94), 0))) * size + 30;
   const h = lines.length * size * 1.25 + 18;
-  const left = Math.max(6, Math.min(394 - w, x - w / 2));
+  const left = free ? x - w / 2 : Math.max(6, Math.min(394 - w, x - w / 2));
   const top = below ? y + 14 : y - 14 - h;
   const tx = Math.max(left + 18, Math.min(left + w - 18, x));
   return (
@@ -162,24 +162,24 @@ export function Splat({ x, y, items, r = 90, size = 24 }: { x: number; y: number
 
 /* ---------------- 친구들(SVG 안) ---------------- */
 
-export function MyPet({ x, y, size, mood = "happy", animate = true }: { x: number; y: number; size: number; mood?: PetMood; animate?: boolean }) {
+export function MyPet({ x, y, size, mood = "happy", animate = true, earless }: { x: number; y: number; size: number; mood?: PetMood; animate?: boolean; /** 귀가 산책 나간 모습 */ earless?: boolean }) {
   const pet = useAppStore((st) => st.pet);
   const xp = useAppStore((st) => st.xp);
   const look = usePetLook();
   return (
     <g transform={`translate(${x} ${y})`} pointerEvents="none">
-      <Pet color={pet?.color ?? "peach"} species={pet?.species ?? "mochi"} stage={Math.max(1, stageFromXp(xp)) as Stage} look={look} size={size} mood={mood} animate={animate} />
+      <Pet color={pet?.color ?? "peach"} species={pet?.species ?? "mochi"} stage={Math.max(1, stageFromXp(xp)) as Stage} look={look} size={size} mood={mood} animate={animate} earless={earless} />
     </g>
   );
 }
 
-export function Cast({ id, x, y, size, mood = "happy", flip = false, animate = true }: { id: CastId; x: number; y: number; size: number; mood?: PetMood; flip?: boolean; animate?: boolean }) {
+export function Cast({ id, x, y, size, mood = "happy", flip = false, animate = true, earless }: { id: CastId; x: number; y: number; size: number; mood?: PetMood; flip?: boolean; animate?: boolean; earless?: boolean }) {
   const c = CHARACTERS[id];
   const mouth = useRef<SVGGElement>(null);
   useMouth(mouth, animate, id);
   return (
     <g ref={mouth} transform={`translate(${flip ? x + size : x} ${y})${flip ? " scale(-1 1)" : ""}`} pointerEvents="none">
-      <Pet color={c.color} species={c.species} stage={2} look={c.look} size={size} mood={mood} animate={animate} talking />
+      <Pet color={c.color} species={c.species} stage={2} look={c.look} size={size} mood={mood} animate={animate} talking earless={earless} />
     </g>
   );
 }

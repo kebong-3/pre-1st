@@ -97,6 +97,11 @@ export const LIFE_AREA: Record<LifeId, PracticeArea> = {
   "say-lost": "help",
   "say-sorry": "friends",
   "say-help": "help",
+  "hear-alike": "help",
+  "hear-whole": "help",
+  "hear-size": "friends",
+  "hear-again": "help",
+  "hear-tiny": "help",
 };
 
 export const SCENARIO_AREA: Record<ScenarioCategory, PracticeArea> = {

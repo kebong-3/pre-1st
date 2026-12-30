@@ -45,6 +45,8 @@ export type Sim = {
   dark: boolean;
   spin: number;
   slow: number;
+  /** 걸려서 길을 다시 찾은 횟수 */
+  retry: number;
   /** 모을 것들의 지금 자리 */
   at: Runner[];
   /** 들고 있는 물건 번호(-1이면 빈손), 다 건네준 물건 */
@@ -61,6 +63,7 @@ export const GOALS = 5;
 
 export function startSimulation(st: Stage): Sim {
   return { st, solids: allSolids(st), b: startBody(st), t: 0, input: { x: 0, z: 0 }, jump: false, path: [], goal: null, mode: "walk", seat: null, near: null, picked: new Set(), quest: "on", poke: new Map(), ball: st.pitch ? startBall(st.pitch) : null, keeperZ: 0, goals: 0, resetAt: 0, paused: false, dark: false, spin: 0, slow: 0,
+    retry: 0,
     at: st.quest.items.map((i, k) => ({ x: i.x, y: i.y, z: i.z, a: k * 2.1, tire: 0, hop: 0 })), carry: -1, given: new Set(), step: 0, trail: [[st.start[0], 0, st.start[1]]],
     lamp: { green: false, left: 4, said: -99 }, cars: [{ x: -14, dir: 1 }, { x: 12, dir: 1 }, { x: -6, dir: -1 }, { x: 20, dir: -1 }] };
 }
@@ -98,11 +101,13 @@ export function walkToSpot(s: Sim, to: [number, number], id: string | null): voi
   s.path = route(s.st, s.solids, [s.b.x, s.b.z], spot ? spot.stand : to, s.b.y);
   s.goal = id;
   s.slow = 0;
+  s.retry = 0;
 }
 
 function inReach(s: Sim, id: string): boolean {
   const p = spotOf(s, id);
-  if (!p || Math.abs(p.y - s.b.y) > 1.5) return false;
+  // 친구 머리 위(1.6)로 폴짝 올라가도 그 친구와 이야기할 수 있게
+  if (!p || Math.abs(p.y - s.b.y) > (id.startsWith("npc:") ? 1.9 : 1.5)) return false;
   return Math.min(Math.hypot(p.x - s.b.x, p.z - s.b.z), Math.hypot(p.stand[0] - s.b.x, p.stand[1] - s.b.z) + p.reach - 1) < p.reach;
 }
 
@@ -431,9 +436,12 @@ function step(s: Sim, dt: number, ev: Ev[]): void {
     if (e) ev.push({ t: e });
     if (e === "bounce") s.spin = 1;
     if (s.path.length) {
-      // 무언가에 걸리면 그만 걷는다
+      // 무언가에 걸리면 그 자리에서 길을 다시 찾고, 두 번 더 걸리면 그만 걷는다
       s.slow = Math.hypot(b.x - bx, b.z - bz) < 0.01 ? s.slow + dt : 0;
-      if (s.slow > 0.7) s.path = [];
+      if (s.slow > 0.4) {
+        s.slow = 0;
+        s.path = s.retry++ < 2 ? route(s.st, s.solids, [b.x, b.z], s.path[s.path.length - 1], b.y) : [];
+      }
     }
     if (!s.path.length && s.goal) {
       const id = s.goal;

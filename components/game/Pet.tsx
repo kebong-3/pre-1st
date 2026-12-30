@@ -1,5 +1,6 @@
 "use client";
 
+import { hasEars } from "./earless";
 import { useId } from "react";
 import type { BagKind, PetLook } from "@/lib/decor";
 import { PALETTES, type Palette, type PetColor, type Stage } from "@/lib/pet";
@@ -44,6 +45,8 @@ type Props = {
   backdrop?: boolean;
   /** 말하는 얼굴: 부모의 --say(말하는 중 0/1)·--talk(입 벌림 0~1)에 맞춰 입을 움직인다(TalkFace) */
   talking?: boolean;
+  /** 귀가 산책 나갔다(학교 넷째 주) */
+  earless?: boolean;
 };
 
 export const INK = "#2B2140";
@@ -80,6 +83,7 @@ export default function Pet({
   gaze,
   backdrop = false,
   talking = false,
+  earless = false,
 }: Props) {
   const uid = useId().replace(/:/g, "");
   const p = PALETTES[color] ?? PALETTES.peach;
@@ -93,6 +97,7 @@ export default function Pet({
     animate,
   };
   const { fill, flat } = paint;
+  const bare = earless && hasEars(species);
 
   const scale = stage === 1 ? 0.8 : stage === 2 ? 0.9 : 1;
   const hasHat = stage >= 3 || Boolean(look?.hat);
@@ -201,7 +206,7 @@ export default function Pet({
             )}
 
             {/* 귀·등 뿔(몸 뒤) */}
-            <BackParts species={species} stage={stage} paint={paint} hasHat={covered} />
+            {!bare && <BackParts species={species} stage={stage} paint={paint} hasHat={covered} />}
 
             {/* 몸 */}
             <path d={BODY} fill={fill("body")} stroke={paint.line} strokeOpacity={silhouette ? 1 : 0.35} strokeWidth="2.5" />
@@ -223,7 +228,7 @@ export default function Pet({
             {!silhouette && <ellipse cx="72" cy="118" rx="5" ry="4" fill="#fff" opacity="0.6" />}
 
             {/* 앞으로 늘어진 귀(강아지) */}
-            <FrontEars species={species} stage={stage} paint={paint} />
+            {!bare && <FrontEars species={species} stage={stage} paint={paint} />}
 
             {/* 팔·날개 */}
             <Arms species={species} stage={stage} mood={mood} paint={paint} />

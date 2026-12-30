@@ -249,7 +249,7 @@ export function prepareLine(who: string | undefined, text: string | undefined): 
  * 정한 목소리 값으로 말한다(목소리 놀이). 여럿이면 줄줄이 이어 말한다(돌림 합창).
  * 풀잎을 못 쓰는 기기에서는 높낮이와 빠르기만 비슷하게 흉내 낸다.
  */
-export function speakToy(lines: { text: string; voice: PulipVoice; gapAfter?: number }[], onEnd?: () => void): boolean {
+export function speakToy(lines: { text: string; voice: PulipVoice; gapAfter?: number; volume?: number }[], onEnd?: () => void): boolean {
   if (lines.length === 0) return false;
   stopSpeaking();
   nowWho = "pet";
@@ -264,6 +264,7 @@ export function speakToy(lines: { text: string; voice: PulipVoice; gapAfter?: nu
       u.lang = "ko-KR";
       u.pitch = Math.min(2, Math.max(0.1, v.size * 2 ** (v.pitch / 12)));
       u.rate = Math.min(2, Math.max(0.5, v.speed));
+      u.volume = lines[i].volume ?? 1;
       const voice = pickVoice("ko-KR");
       if (voice) u.voice = voice;
       let moved = false;
@@ -282,7 +283,7 @@ export function speakToy(lines: { text: string; voice: PulipVoice; gapAfter?: nu
   };
   const text = lines.map((l) => l.text).join(" ");
   const ok = pulipSay(text, undefined, {
-    parts: lines.map((l) => toyPart(l.text, l.voice, l.gapAfter)),
+    parts: lines.map((l) => toyPart(l.text, l.voice, l.gapAfter, l.volume)),
     onEnd: () => my === turn && onEnd?.(),
     onFail: () => {
       if (my === turn && !device()) onEnd?.();

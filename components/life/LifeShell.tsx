@@ -29,7 +29,7 @@ const hostOf = (game: LifeGame): CastId => game.host ?? "bori";
 /** 놀이에 어울리는 음악 */
 function bgmOf(id: LifeId): BgmTrack {
   if ((EAT_IDS as readonly LifeId[]).includes(id) || id === "milk" || id === "lunch") return "lunchroom";
-  if (id === "hurt" || id.startsWith("say-")) return "tree";
+  if (id === "hurt" || id.startsWith("say-") || id.startsWith("hear-")) return "tree";
   return ["pencilcase", "sharpen", "grip", "trace", "draw", "scissors"].includes(id) ? "school" : "minigame";
 }
 /** 부르는 말: 선생님이면 "선생님", 아니면 이름 */

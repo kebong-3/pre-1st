@@ -4,6 +4,7 @@
  * 걸어 다니는 공간 화면. 손가락을 대고 끌면 걷고, 톡 누르면 그곳으로 가고, 폴짝·만지기 버튼이 있다.
  * 건물 안(room)과 새 나라(land)가 같은 화면을 쓴다. 시간 제한·실패가 없다.
  */
+import { Earless } from "@/components/game/earless";
 import TalkFace from "@/components/game/TalkFace";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
@@ -393,11 +394,15 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
     if (mode === "sit") return { emoji: "🐾", label: "일어나기" };
     return { emoji: st.pitch ? "🦶" : st.swim ? "🫧" : st.air ? "🎈" : "🐾", label: st.pitch ? "뻥!" : st.swim ? "헤엄" : st.air ? "둥실" : "폴짝" };
   })();
-  const actLabel = bring ? { emoji: holding?.emoji ?? st.quest.emoji, label: kind === "line" ? "다 왔다!" : "가져다주기" } : nearThing ? { emoji: nearThing.emoji, label: nearThing.label } : nearNpc ? { emoji: "💬", label: nearNpc.who === "pet" ? "말하기" : CHARACTERS[nearNpc.who].name } : near === "exit" ? { emoji: "🚪", label: "나가기" } : null;
+  const actLabel = bring ? { emoji: holding?.emoji ?? st.quest.emoji, label: st.quest.go ?? (kind === "line" ? "다 왔다!" : "가져다주기") } : nearThing ? { emoji: nearThing.emoji, label: nearThing.label } : nearNpc ? { emoji: "💬", label: nearNpc.who === "pet" ? "말하기" : CHARACTERS[nearNpc.who].name } : near === "exit" ? { emoji: "🚪", label: "나가기" } : null;
   const petName = pet?.name ?? "펫";
+
+  /** 귀가 산책 나간 이(대화 얼굴에서도 귀를 뗀다) */
+  const earless = (who: string) => (who === "pet" ? (st.bare ?? 0) : (st.npcs.find((n) => n.who === who)?.bare ?? 0)) > count;
 
   return (
     <>
+    <Earless.Provider value={earless}>
     <main className="fixed inset-0 overflow-hidden bg-sky-100 select-none" style={{ touchAction: "none" }} inert={Boolean(play?.ready)}>
       <div className="absolute inset-0" style={{ touchAction: "none" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
         {hydrated && <StageScene st={done && after ? after : st} simRef={simRef} apiRef={apiRef} onEvents={handle} reduce={reduce} rest={Boolean(play?.ready)} />}
@@ -547,6 +552,7 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
       )}
       {!hydrated && <p className="font-display absolute inset-0 grid place-items-center text-2xl text-slate-600">{st.emoji} 가는 중…</p>}
     </main>
+    </Earless.Provider>
     {play?.ready && play.step.play && (
       <div className="fixed inset-0 z-50 bg-amber-50">
         <Suspense fallback={null}>

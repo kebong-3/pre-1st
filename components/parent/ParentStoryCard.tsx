@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HAND_GAMES, LIFE_GAMES } from "@/lib/life";
+import { HEAR_GAMES } from "@/lib/life-hear";
 import { SAY_GAMES } from "@/lib/life-say";
 import { treeReport } from "@/lib/palm-tree";
 import { localDateKey } from "@/lib/pet";
@@ -23,6 +24,7 @@ export default function ParentStoryCard() {
   const [open, setOpen] = useState(false);
   const [leafList, setLeafList] = useState(false);
   const [sayList, setSayList] = useState(false);
+  const [hearList, setHearList] = useState(false);
   const [taleList, setTaleList] = useState(false);
   if (!hydrated) return null;
   const tale = taleOpen ? nextTale(taleDone) : null;
@@ -122,6 +124,26 @@ export default function ParentStoryCard() {
           <ul className="mt-2 flex flex-col gap-2">
             {SAY_GAMES.map((g) => (
               <li key={g.id} className="rounded-xl border border-sky-200 bg-white p-3">
+                <b>
+                  {g.emoji} {g.title}
+                </b>{" "}
+                — {g.parentTip}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="mt-3 rounded-xl bg-rose-50 p-3 text-base leading-relaxed text-stone-700">
+        <p>
+          <b>👂 학교 넷째 주 「산책 나간 귀」</b> · 듣다 만 귀가 심심해서 산책을 나가고, ‘가위’가 ‘거위’로 들려요. 엉뚱하게 들려도 다 같이 웃고, 끝까지 듣기·다시 묻기를 놀이로 해 봐요.
+        </p>
+        <button type="button" onClick={() => setHearList(!hearList)} className="mt-2 min-h-14 w-full rounded-xl bg-white px-3 text-left text-base font-bold text-stone-700" aria-expanded={hearList}>
+          듣기 놀이 다섯, 집에서 해 보기 {hearList ? "▲" : "▼"}
+        </button>
+        {hearList && (
+          <ul className="mt-2 flex flex-col gap-2">
+            {HEAR_GAMES.map((g) => (
+              <li key={g.id} className="rounded-xl border border-rose-200 bg-white p-3">
                 <b>
                   {g.emoji} {g.title}
                 </b>{" "}

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState, type ComponentType } from "react";
-import type { LifeId, SayId } from "@/lib/life";
+import type { HearId, LifeId, SayId } from "@/lib/life";
 import { useAppStore, useHydrated } from "@/lib/store";
 import Link from "next/link";
 import { LifeExit } from "./exit";
@@ -15,6 +15,14 @@ const SayGame = dynamic(() => import("./games/SayGame"), { ssr: false, loading }
 function say(id: SayId): ComponentType<GameProps> {
   return function Say({ onAgain }: GameProps) {
     return <SayGame id={id} onAgain={onAgain} />;
+  };
+}
+
+const HearGame = dynamic(() => import("./games/HearGame"), { ssr: false, loading });
+/** 듣기 놀이 다섯도 한 화면을 함께 쓴다 */
+function hear(id: HearId): ComponentType<GameProps> {
+  return function Hear({ onAgain }: GameProps) {
+    return <HearGame id={id} onAgain={onAgain} />;
   };
 }
 
@@ -51,6 +59,11 @@ const GAMES: Record<LifeId, ComponentType<GameProps>> = {
   "say-lost": say("say-lost"),
   "say-sorry": say("say-sorry"),
   "say-help": say("say-help"),
+  "hear-alike": hear("hear-alike"),
+  "hear-whole": hear("hear-whole"),
+  "hear-size": hear("hear-size"),
+  "hear-again": hear("hear-again"),
+  "hear-tiny": hear("hear-tiny"),
 };
 
 /** onExit: 걸어 다니는 이야기 위에 겹쳐 열 때. 끝까지 했으면 true, 도중에 나오면 false */

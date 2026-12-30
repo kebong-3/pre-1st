@@ -1,5 +1,6 @@
 "use client";
 
+import { hasEars } from "@/components/game/earless";
 import { useFrame } from "@react-three/fiber";
 import { useContext, useRef } from "react";
 import * as THREE from "three";
@@ -29,26 +30,29 @@ export type Pet3DProps = {
   joy?: () => number;
   /** 누구인지: 이 인물의 목소리가 나는 동안 말하듯 들썩인다 */
   who?: string;
+  /** 귀가 산책 나갔는지(매 프레임 읽음). 주면 귀를 따로 굽는다 */
+  earless?: () => boolean;
 };
 
-type Pieces = { body: Baked | null; eyes: Baked | null; smile: Baked | null; tail: Baked | null; foot: Baked | null };
+type Pieces = { body: Baked | null; eyes: Baked | null; smile: Baked | null; tail: Baked | null; foot: Baked | null; ears: Baked | null };
 const pieceCache = new Map<string, Pieces>();
 
 /** 따로 움직이는 네 부분(몸·눈·꼬리·발)을 저마다 한 덩어리로 굽는다. 같은 모습이면 다 같이 쓴다 */
-function petPieces(species: Species, color: PetColor, stage: Stage, look?: PetLook): Pieces {
-  const key = JSON.stringify([species, color, stage, look ?? null]);
+function petPieces(species: Species, color: PetColor, stage: Stage, look?: PetLook, split = false): Pieces {
+  const key = JSON.stringify([species, color, stage, look ?? null, split]);
   let got = pieceCache.get(key);
   if (!got) {
     const p = PALETTES[color];
     got =
       stage === 0
-        ? { body: bake(eggShape(p), p.light), eyes: null, smile: null, tail: null, foot: null }
+        ? { body: bake(eggShape(p), p.light), eyes: null, smile: null, tail: null, foot: null, ears: null }
         : {
-            body: bake(bodyShape(species, stage, look, p), p.base),
+            body: bake(bodyShape(species, stage, look, p, split), p.base),
             eyes: bake(eyeShape()),
             smile: bake(smileShape()),
             tail: bake(<Tail species={species} stage={stage} p={p} />),
             foot: bake(footShape(species, p)),
+            ears: split ? bake(<Ears species={species} stage={stage} p={p} covered={coversHead(look, stage)} />) : null,
           };
     pieceCache.set(key, got);
   }
@@ -68,7 +72,7 @@ function Piece({ of, shadow = false }: { of: Baked | null; shadow?: boolean }) {
 }
 
 /** 3D 펫: 2D 펫과 같은 동물·색·꾸미기를 둥근 기본 도형으로 조립 */
-function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0 }: Pet3DProps) {
+function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0, earless }: Pet3DProps) {
   const body = useRef<THREE.Group>(null);
   const footL = useRef<THREE.Group>(null);
   const footR = useRef<THREE.Group>(null);
@@ -76,7 +80,8 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0 
   const smile = useRef<THREE.Group>(null);
   const said = useRef(0);
   const tail = useRef<THREE.Group>(null);
-  const pieces = petPieces(species, color, stage, look);
+  const pieces = petPieces(species, color, stage, look, Boolean(earless) && hasEars(species));
+  const ears = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + phase;
@@ -105,6 +110,11 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0 
       eyes.current.visible = j < 0.3;
       if (smile.current) smile.current.visible = j >= 0.3;
     }
+    if (ears.current && earless) {
+      const k = ears.current.scale.x + ((earless() ? 0 : 1) - ears.current.scale.x) * 0.16;
+      ears.current.scale.setScalar(k);
+      ears.current.visible = k > 0.04;
+    }
     if (tail.current) tail.current.rotation.y = Math.sin(t * (species === "puppy" ? 14 : 3)) * (species === "puppy" ? 0.5 : 0.25);
   });
 
@@ -113,6 +123,13 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0 
     <group scale={scale}>
       <group ref={body}>
         <Piece of={pieces.body} shadow />
+        {pieces.ears && (
+          <group ref={ears} position={[0, 0.62, 0]}>
+            <group position={[0, -0.62, 0]}>
+              <Piece of={pieces.ears} />
+            </group>
+          </group>
+        )}
         <group ref={eyes} position={[0, 0.74, 0.47]}>
           <Piece of={pieces.eyes} />
         </group>
@@ -196,10 +213,16 @@ function footShape(species: Species, p: Pal) {
   );
 }
 
-function bodyShape(species: Species, stage: Stage, look: PetLook | undefined, p: Pal) {
+/** 귀를 덮는 모자를 썼는지 */
+function coversHead(look: PetLook | undefined, stage: Stage): boolean {
+  const shape = look?.hat?.shape;
+  return (Boolean(look?.hat) || stage >= 3) && ["cap", "beanie", "straw", "crown", "detective", "chef", "nurse", "nightcap", undefined].includes(shape);
+}
+
+function bodyShape(species: Species, stage: Stage, look: PetLook | undefined, p: Pal, split = false) {
   const hasHat = Boolean(look?.hat) || stage >= 3;
   const hat = look?.hat ?? { shape: "cap" as const, top: "#FFD43B", rim: "#FFB000" };
-  const covers = hasHat && ["cap", "beanie", "straw", "crown", "detective", "chef", "nurse", "nightcap", undefined].includes(hat.shape);
+  const covers = coversHead(look, stage);
   const hasBag = Boolean(look?.bag) || stage >= 3;
   const headTop = 1.14;
 
@@ -276,7 +299,7 @@ function bodyShape(species: Species, stage: Stage, look: PetLook | undefined, p:
 
         <Face3D species={species} stage={stage} p={p} covered={covers} />
 
-        <Ears species={species} stage={stage} p={p} covered={covers} />
+        {!split && <Ears species={species} stage={stage} p={p} covered={covers} />}
 
         {/* 팔 */}
         {[-1, 1].map((s) =>
