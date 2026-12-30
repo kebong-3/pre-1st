@@ -81,7 +81,7 @@ function XpToast() {
               {pet ? <MyPet size={40} animate={false} /> : "🌱"}
             </span>
             {/* 성장은 숫자 없이(lib/rewards.ts) */}
-            <span className="font-display text-xl text-emerald-600">쑥 자랐어!</span>
+            <span className="font-display text-xl whitespace-nowrap text-emerald-600">쑥 자랐어!</span>
             <span className="font-display text-base text-slate-600">{gain.label}</span>
           </motion.div>
         )}

@@ -142,7 +142,7 @@ export const TALE: TaleChapter[] = [
               { emoji: "🙈", label: "아무도 모르게 꼭꼭 숨기", ok: false, reply: "숨으면 아무도 나를 찾을 수 없어. 다시 골라 볼까?" },
             ],
           },
-          { kind: "line", who: "pet", text: "(새끼손가락을 쭉! 약속하는 몸짓)" },
+          { kind: "line", who: "pet", text: "새끼손가락 쭉! 꼭꼭 약속!" },
           { kind: "mini", id: "mg-tale-trail" },
           { kind: "line", who: "bangah", text: "어이구, 손님들이구나. 나는 방아 할머니란다. 설날에 이웃들이랑 먹으려고 떡국을 끓이고 있지." },
           { kind: "line", who: "bangah", text: "그런데 요 며칠 밤마다 부엌에서 쿵쿵 소리가 나지 뭐냐. 누가 왔다 가는 것 같아." },

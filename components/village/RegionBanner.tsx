@@ -17,6 +17,8 @@ type Shown = { region: Region; found: number | null; at: number };
 
 export default function RegionBanner() {
   const reduce = useReducedMotion();
+  // 이야기 창이 열리면 비켜 준다(글이 겹치지 않게)
+  const talking = useStoryUi((s) => s.talk !== null);
   const [shown, setShown] = useState<Shown | null>(null);
   const cur = useRef<string | null>(null);
 
@@ -61,7 +63,7 @@ export default function RegionBanner() {
 
   return (
     <AnimatePresence>
-      {shown && (
+      {shown && !talking && (
         <motion.div
           key={shown.at}
           role="status"

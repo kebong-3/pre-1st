@@ -21,7 +21,7 @@ type Pick = { species: Species; color: PetColor };
 
 const NIGHT_LINE = "이제 곧 1학년! 새 책가방을 메 보니 가슴이 콩닥콩닥. 설레기도 하고, 조금 떨리기도 하지?";
 const STAR_LINE = "그때 창밖으로 별똥별이 슝! 새싹 마을 언덕에 반짝이는 알들이 톡, 톡 내려앉았어.";
-const PICK_LINE = "알 속 친구들도 너처럼 두근두근 1학년을 기다린대. 학교에 함께 갈 단짝 알을 하나 골라 줘!";
+const PICK_LINE = "알 속 친구들도 두근두근! 학교에 같이 갈 단짝 알을 골라 줘!";
 const WARM_LINES = ["…누구야? 밖은 조금 무서워…", "그래도… 학교는 어떤 곳일까? 궁금해!", "너랑 같이라면 용기 낼 수 있어! 하나, 둘, 셋!"];
 const TAPS = WARM_LINES.length;
 
@@ -227,7 +227,7 @@ export default function HatchStory() {
               <motion.span className="text-6xl" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 10, delay: 0.2 }} aria-hidden>
                 🤙
               </motion.span>
-              <Bubble text={`${iGa(name)} 새끼손가락을 쭉 내밀었어. "우리 약속하자! 떨려도 같이, 신나도 같이. 학교 가는 날까지 매일매일 함께 준비하자!"`} />
+              <Bubble text={`${iGa(name)} 새끼손가락을 쭉! "떨려도 같이, 신나도 같이! 약속하자!"`} />
               <Next
                 onClick={() => {
                   playSfx("chime");

@@ -51,7 +51,7 @@ export const CHAPTERS: Chapter[] = [
           { who: "ttaeng", text: "땡! 안녕, 나는 새싹 종의 요정 땡글이야. 지붕 위 새싹 종이 겨울잠에 빠졌어." },
           { who: "ttaeng", text: "누가 '처음 해 보는 일'을 용기 내서 하면 종에 새싹 잎이 하나씩 돋아!" },
           { who: "ttaeng", text: "잎 여덟 장이 다 돋으면 종이 울리고, 입학식을 할 수 있어. 도와줄래?" },
-          { who: "pet", text: "(폴짝! 좋다는 몸짓)" },
+          { who: "pet", text: "폴짝! 콩닥콩닥하지만… 나도 해 볼래!" },
           { who: "ttaeng", text: "고마워! 첫 번째는 책가방 싸기야. 우리 집으로 가 보자!" },
         ],
       },

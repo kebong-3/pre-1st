@@ -100,19 +100,21 @@ export function StoryDialog() {
         initial={{ y: 24, opacity: 0, scale: 0.97 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 26 }}
-        className="glass-strong w-full max-w-md rounded-[30px] p-4 shadow-2xl"
+        className="glass-strong relative w-full max-w-md rounded-[30px] p-4 pt-3 shadow-2xl"
         role="dialog"
         aria-label="이야기"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start gap-3">
-          <Speaker who={line.who} />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-base text-violet-600">{nameOf(line.who)}</p>
-            <p className="font-display text-xl leading-snug text-slate-700">{line.text}</p>
+        {/* 얼굴은 창 위로 쏙 내밀고, 글은 창 너비를 다 쓴다(한 줄에 서너 글자씩 끊기지 않게) */}
+        <div className="flex items-end gap-2">
+          <div className="-mt-14 shrink-0 drop-shadow-lg">
+            <Speaker who={line.who} />
           </div>
+          <p className="font-display mb-1 rounded-full bg-violet-600 px-3 py-0.5 text-lg text-white">{nameOf(line.who)}</p>
+          <span className="flex-1" />
           <SpeakButton text={stripStage(line.text)} who={line.who === "note" ? undefined : line.who} />
         </div>
+        <p className="font-display mt-2 text-2xl leading-snug break-keep text-slate-800">{line.text}</p>
         {giftBtn && (
           <button
             type="button"
@@ -303,18 +305,31 @@ function Speaker({ who }: { who: Line["who"] }) {
   const look = usePetLook();
   const school = useSchoolHat();
   if (who === "note") {
-    return <span className="grid size-20 shrink-0 place-items-center rounded-3xl bg-orange-100 text-5xl">🥕</span>;
+    return <span className="grid size-24 shrink-0 place-items-center rounded-3xl bg-orange-100 text-6xl">🥕</span>;
   }
   if (who === "pet") {
-    return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={80} mood="cheer" /> : null;
+    return pet ? <Pet color={pet.color} species={pet.species} stage={stageFromXp(xp)} look={look} size={104} mood="cheer" /> : null;
   }
   const c = CHARACTERS[who];
-  return <Pet color={c.color} species={c.species} stage={3} look={castLook(who, localDateKey(), school)} size={80} mood="happy" />;
+  return <Pet color={c.color} species={c.species} stage={3} look={castLook(who, localDateKey(), school)} size={104} mood="happy" />;
 }
 
 /* ---------------- 지금 할 일 ---------------- */
 
 const DONE_TEXT = "🌸 새싹 종이 울렸어! 1학년 준비 완료! 수첩에서 다시 해 볼 수 있어.";
+
+/** 안내 줄의 네모 단추: 글이 들어갈 자리를 넉넉히 남기게 위아래로 쌓는다 */
+const GO_BTN = "chunky btn-shine font-display grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b text-base leading-none text-white";
+function GoFace({ label }: { label: string }) {
+  return (
+    <span className="flex flex-col items-center gap-0.5">
+      <span aria-hidden className="text-xl leading-none">
+        ▶
+      </span>
+      {label}
+    </span>
+  );
+}
 
 /** 화면 위: 장 제목·지금 할 일·새싹 잎. "길 안내"를 누르면 그곳으로 걸어간다 */
 /** 2부 퀘스트 안내 줄: [장 아이콘] 할 일(모은 개수) 🔊 가기 */
@@ -323,7 +338,7 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   const hint = taleHint(tp, found.length);
   const icon = stepIcon(st);
   const total = stepTotal(st);
-  const btn = "chunky btn-shine font-display grid min-h-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-amber-300 to-orange-500 px-3 text-lg text-white [--chunky:#d9480f]";
+  const btn = `${GO_BTN} from-amber-300 to-orange-500 [--chunky:#d9480f]`;
   const go = () => {
     playSfx("tick");
     useVillageUi.getState().markWalked();
@@ -350,7 +365,7 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
       <div className="flex items-center gap-2 rounded-[24px] bg-white p-1.5 shadow-lg ring-2 ring-orange-200">
-        <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-orange-100 text-3xl" aria-label={`${chapterLabel(tp.chapter)} ${tp.chapter.title}`} role="img">
+        <span className="relative grid h-14 w-12 shrink-0 place-items-center rounded-2xl bg-orange-100 text-2xl" aria-label={`${chapterLabel(tp.chapter)} ${tp.chapter.title}`} role="img">
           <span aria-hidden>{icon}</span>
           <span className="font-display absolute -top-1 -left-1 rounded-full bg-orange-500 px-1.5 text-xs text-white" aria-hidden>
             {chapterLabel(tp.chapter)}
@@ -361,15 +376,15 @@ function TaleTracker({ tp, found }: { tp: TalePos; found: number[] }) {
             </span>
           )}
         </span>
-        <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{st.hint}</p>
+        <p className="font-display line-clamp-3 min-w-0 flex-1 text-base leading-tight break-keep text-slate-700">{st.hint}</p>
         <SpeakButton text={stripStage(hint)} />
         {st.kind === "scene" ? (
           <Link href={`/tale/${tp.chapter.id}`} onClick={() => playSfx("tick")} className={btn}>
-            보기 ▶
+            <GoFace label="보기" />
           </Link>
         ) : (
           <button type="button" onClick={go} className={btn}>
-            가기 ▶
+            <GoFace label="가기" />
           </button>
         )}
       </div>
@@ -389,17 +404,17 @@ function DreamTracker() {
   return (
     <div className="mx-auto mt-2 max-w-md px-3">
       <div className="flex items-center gap-2 rounded-[24px] bg-white p-1.5 shadow-lg ring-2 ring-emerald-200">
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-3xl" role="img" aria-label="꿈 숲 놀이터">
+        <span className="grid h-14 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-2xl" role="img" aria-label="꿈 숲 놀이터">
           <span aria-hidden>🌳</span>
         </span>
-        <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{DREAM_TEXT}</p>
+        <p className="font-display line-clamp-3 min-w-0 flex-1 text-base leading-tight break-keep text-slate-700">{DREAM_TEXT}</p>
         <SpeakButton text={DREAM_TEXT} />
         <button
           type="button"
           onClick={go}
-          className="chunky btn-shine font-display grid min-h-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-emerald-300 to-emerald-500 px-3 text-lg text-white [--chunky:#2b8a3e]"
+          className={`${GO_BTN} from-emerald-300 to-emerald-500 [--chunky:#2b8a3e]`}
         >
-          가기 ▶
+          <GoFace label="가기" />
         </button>
       </div>
     </div>
@@ -414,6 +429,9 @@ export function QuestTracker() {
   const tp = useTalePos();
   const found = useAppStore((st) => st.taleFound);
   const dream = useAppStore((st) => st.taleDone.includes("t6"));
+  // 맨 처음에는 "가기"가 눈에 띄게
+  const first = chapterDone.length === 0 && storyStep === 0;
+  const walked = useVillageUi((st) => st.walked);
   const s = pos.step;
 
   // 1부를 다 했으면 2부 퀘스트 안내, 2부도 끝났으면 꿈 숲 놀이터로
@@ -445,17 +463,17 @@ export function QuestTracker() {
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-label={`${pos.chapter.no}장 ${pos.chapter.title}, 새싹 잎 ${pos.leaves}장`}
-            className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-amber-100 text-3xl"
+            className="relative grid h-14 w-12 shrink-0 place-items-center rounded-2xl bg-amber-100 text-2xl"
           >
             <span aria-hidden>{icon}</span>
             <span className="font-display absolute -top-1 -left-1 rounded-full bg-violet-600 px-1.5 text-xs text-white" aria-hidden>
               {pos.chapter.no}장
             </span>
           </button>
-          <p className="font-display line-clamp-2 min-w-0 flex-1 text-base leading-snug text-slate-700">{s.hint}</p>
+          <p className="font-display line-clamp-3 min-w-0 flex-1 text-base leading-tight break-keep text-slate-700">{s.hint}</p>
           <SpeakButton text={s.hint} />
-          <button type="button" onClick={go} className="chunky btn-shine font-display min-h-14 shrink-0 rounded-2xl bg-gradient-to-b from-lime-300 to-emerald-500 px-3 text-lg text-white [--chunky:#2b8a3e]">
-            가기 ▶
+          <button type="button" onClick={go} className={`${GO_BTN} from-lime-300 to-emerald-500 [--chunky:#2b8a3e] ${first && !walked ? "ring-4 ring-amber-300 motion-safe:animate-pulse" : ""}`}>
+            <GoFace label="가기" />
           </button>
         </div>
         {open && (

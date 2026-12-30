@@ -101,6 +101,9 @@ export default function VillageScreen() {
   // 이야기 창이 열려 있는 동안엔 건물 안내를 겹쳐 띄우지 않는다
   const b = bNear && !talking ? bNear : undefined;
   const pos = storyPos(chapterDone, storyStep);
+  // 맨 처음 온 아이: 첫 이야기를 들을 때까지 큰 단추는 접어 둔다(할 일 하나만 보이게)
+  const daysDone = useAppStore((s) => s.daysDone.length);
+  const newcomer = chapterDone.length === 0 && storyStep === 0 && daysDone === 0;
   const storyGame = pos.step?.type === "play" && b && pos.step.at === b.id ? LIFE_BY_ID.get(pos.step.game) : undefined;
   // 선택지는 3개까지: 이야기가 있으면 [이야기 / 다른 놀이 / 그만], "다른 놀이"를 누르면 원래 버튼들
   const more = useVillageUi((s) => s.more);
@@ -268,7 +271,7 @@ export default function VillageScreen() {
                   </button>
                 </div>
               </motion.div>
-            ) : (
+            ) : newcomer ? null : (
               <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="pointer-events-none! flex items-end justify-between [&>*]:pointer-events-auto">
                 {/* 바로 놀고 싶을 때: 학교 한 주(둘째 주·손바닥 나무도 여기서), 새 나라로 가는 기차. 숨바꼭질은 지도 안에 */}
                 <Link href="/week" onClick={() => playSfx("bell")} className={`${PLAY_NOW} from-lime-400 to-emerald-600 [--chunky:#2b8a3e]`}>
