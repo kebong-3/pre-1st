@@ -32,13 +32,13 @@ const GESTURE: Partial<Record<PetMood, TargetAndTransition>> = {
  * 말하는 얼굴: 대사에 맞는 표정·몸짓·표시가 나오고, 목소리가 나는 동안 입이 소리에 맞춰 움직인다.
  * 대화가 나오는 모든 화면이 이것을 쓴다.
  */
-export default function TalkFace({ who, text, size, stage = 3 }: { who: CastId | "pet"; text: string; size: number; stage?: Stage }) {
+export default function TalkFace({ who, text, size, stage = 3, own = false }: { who: CastId | "pet"; text: string; size: number; stage?: Stage; /** 다른 목소리도 나오는 화면: 제 목소리일 때만 입을 움직인다 */ own?: boolean }) {
   const reduce = useReducedMotion();
   const school = useSchoolHat();
   const box = useRef<HTMLDivElement>(null);
   const { mood, mark } = feelOf(text, who);
 
-  useMouth(box, !reduce);
+  useMouth(box, !reduce, own ? who : undefined);
 
   const c = who === "pet" ? null : CHARACTERS[who];
   return (

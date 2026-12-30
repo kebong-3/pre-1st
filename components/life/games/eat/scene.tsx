@@ -2,8 +2,9 @@
 
 /** 먹기 손놀이에서 함께 쓰는 그림: 방, 내 펫(입 벌리기·볼 빵빵), 친구, 손, 숟가락, 말풍선 */
 import { motion, useReducedMotion } from "motion/react";
-import { useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import Pet, { INK, type PetMood } from "@/components/game/Pet";
+import { useMouth } from "@/components/game/useMouth";
 import { usePetLook } from "@/components/game/usePetLook";
 import { CHARACTERS, type CastId } from "@/lib/cast";
 import { PALETTES, stageFromXp } from "@/lib/pet";
@@ -242,9 +243,11 @@ export function EatPet({
 export function Friend({ id, x, y, size = 100, mood = "happy", children }: { id: CastId; x: number; y: number; size?: number; mood?: PetMood; children?: ReactNode }) {
   const c = CHARACTERS[id];
   const f = size / 240;
+  const mouth = useRef<SVGGElement>(null);
+  useMouth(mouth, true, id);
   return (
-    <g transform={`translate(${x - 120 * f} ${y - 218 * f})`} pointerEvents="none">
-      <Pet color={c.color} species={c.species} stage={3} look={c.look} size={size} mood={mood} />
+    <g ref={mouth} transform={`translate(${x - 120 * f} ${y - 218 * f})`} pointerEvents="none">
+      <Pet color={c.color} species={c.species} stage={3} look={c.look} size={size} mood={mood} talking />
       {children && (
         <svg viewBox="0 0 240 240" width={size} height={size} className="overflow-visible">
           <g className={BODY_ANIM[mood] ?? "pet-bob"} style={{ transformOrigin: "120px 214px" }}>

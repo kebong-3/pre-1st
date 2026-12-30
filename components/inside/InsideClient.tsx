@@ -6,13 +6,11 @@
  */
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Pet from "@/components/game/Pet";
 import MyPet from "@/components/game/MyPet";
+import TalkFace from "@/components/game/TalkFace";
 import CastTag from "@/components/game/CastTag";
 import { SpeakButton } from "@/components/ui";
-import { CHARACTERS, castLook } from "@/lib/cast";
 import { INSIDES, insideHref, SCENE_H, SCENE_W, type InsideId, type InsideSpot } from "@/lib/inside";
-import { localDateKey } from "@/lib/pet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { speak, stopSpeaking } from "@/lib/tts";
@@ -114,9 +112,9 @@ export default function InsideClient({ id }: { id: InsideId }) {
             )}
             <Figure stand={art.host} scale={scale}>
               {who === "pet" ? (
-                hydrated && pet ? <MyPet size={art.host.size * scale} mood="cheer" minStage={1} /> : null
+                hydrated && pet ? <TalkFace who="pet" text={said} size={art.host.size * scale} stage={1} own /> : null
               ) : (
-                <Pet color={CHARACTERS[who].color} species={CHARACTERS[who].species} stage={3} look={castLook(who, localDateKey())} size={art.host.size * scale} mood="happy" />
+                <TalkFace who={who} text={said} size={art.host.size * scale} own />
               )}
             </Figure>
           </>

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { flushSync } from "react-dom";
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Pet from "@/components/game/Pet";
+import TalkFace from "@/components/game/TalkFace";
 import CastTag from "@/components/game/CastTag";
 import RewardPanel from "@/components/game/RewardPanel";
 import { SpeakButton } from "@/components/ui";
@@ -15,7 +16,7 @@ import { LifeExit } from "./exit";
 import { playSfx } from "@/lib/sfx";
 import { stageFromXp, XP } from "@/lib/pet";
 import { useAppStore } from "@/lib/store";
-import { isSpeaking, speak, speakWhenFree, stopSpeaking, toSpeakable } from "@/lib/tts";
+import { isSpeaking, prepareLine, speak, speakWhenFree, stopSpeaking, toSpeakable } from "@/lib/tts";
 import { hasBatchim, iGa } from "@/lib/josa";
 import { playBgm, type BgmTrack } from "@/lib/bgm";
 import { usePetLook } from "@/components/game/usePetLook";
@@ -88,26 +89,36 @@ export function useLifeSteps(game: LifeGame) {
   const assist = assistState.step === step ? assistState : { step, level: 0, misses: 0, last: "" };
   /** 엉뚱한 곳에 놓았을 때: 이유 한 문장(같은 말 되풀이 없이), 두 번째부터 목표 반짝 */
   /** 이번 단계에서 엉뚱한 곳에 놓은 횟수(보호자용 신호는 단계마다 두 번째에 한 번만) */
+  /** 방금 들려준 이유 한마디: 잠깐 말풍선에도 보여 준다(소리를 끈 아이) */
+  const [remark, setRemark] = useState<{ step: number; text: string } | null>(null);
+  const remarkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (remarkTimer.current && clearTimeout(remarkTimer.current)), []);
   const missCount = useRef({ step: -1, n: 0 });
+  const lastReason = useRef("");
   const miss = useCallback((reason: string) => {
     playSfx("boing");
     const at = stepRef.current;
     const mc = missCount.current.step === at ? missCount.current : { step: at, n: 0 };
+    if (mc.n === 0) lastReason.current = "";
     missCount.current = { step: at, n: mc.n + 1 };
     if (mc.n + 1 === 2) useAppStore.getState().notePractice(LIFE_AREA[game.id], "miss");
+    const n = mc.n + 1;
+    const text = reason === lastReason.current ? "반짝이는 곳을 봐! 거기에 놓으면 돼." : n >= 2 ? `${reason} 반짝이는 곳을 봐!` : reason;
+    lastReason.current = reason;
+    speak(toSpeakable(text), "ko-KR", {}, hostOf(game));
+    setRemark({ step: at, text });
+    if (remarkTimer.current) clearTimeout(remarkTimer.current);
+    remarkTimer.current = setTimeout(() => setRemark(null), 4200);
     setAssist((a) => {
       const base = a.step === at ? a : { step: at, level: 0, misses: 0, last: "" };
-      const misses = base.misses + 1;
-      const text = reason === base.last ? "반짝이는 곳을 봐! 거기에 놓으면 돼." : misses >= 2 ? `${reason} 반짝이는 곳을 봐!` : reason;
-      speak(toSpeakable(text), "ko-KR", {}, hostOf(game));
-      return { ...base, misses, last: reason };
+      return { ...base, misses: base.misses + 1, last: reason };
     });
   }, [game]);
   const setHelpLevel = useCallback((level: number) => {
     const at = stepRef.current;
     setAssist((a) => ({ ...(a.step === at ? a : { step: at, level: 0, misses: 0, last: "" }), level }));
   }, []);
-  return { step, next, toast, finished: step >= game.steps.length, stepRef, isBusy, markHelp, assist, miss, setHelpLevel };
+  return { step, next, toast, finished: step >= game.steps.length, stepRef, isBusy, markHelp, assist, miss, setHelpLevel, remark: remark?.step === step ? remark.text : "" };
 }
 
 type Props = {
@@ -151,6 +162,8 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
   const almost = `${iGa(call)} 거의 다 했어. 마지막은 네가 톡 눌러 줘!`;
   const say = phase === "intro" ? `${game.intro} ${game.calm}` : flow.finished ? "" : game.steps[flow.step].say;
 
+  const bubble = helping ? `좋아, 같이 해 보자! ${iGa(call)} 도와줄게.` : lastTap !== null ? almost : flow.remark || say;
+
   // 자리마다 다른 음악: 다해의 소동 → 급식실·교실·나무 아래·놀이
   useEffect(() => {
     playBgm(phase === "oops" ? "mischief" : bgmOf(game.id));
@@ -164,8 +177,14 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
     const t = setTimeout(() => {
       cancel = speakWhenFree(toSpeakable(game.steps[flow.step].say), 7000, hostOf(game));
     }, 250);
+    // 놀이하는 동안 칭찬과 다음 걸음 말을 미리 만들어 둔다
+    const ahead = setTimeout(() => {
+      prepareLine(hostOf(game), toSpeakable(game.steps[flow.step].praise ?? "잘했어!"));
+      prepareLine(hostOf(game), toSpeakable(game.steps[flow.step + 1]?.say ?? ""));
+    }, 2500);
     return () => {
       clearTimeout(t);
+      clearTimeout(ahead);
       cancel();
     };
   }, [phase, flow.step, flow.finished, game]);
@@ -276,11 +295,11 @@ export default function LifeShell({ game, flow, onHelp, children, onAgain, bg = 
           <footer className="relative z-40 mx-auto w-full max-w-lg px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             <div className="glass-strong flex items-center gap-2 rounded-[26px] p-2 shadow-lg">
               <div className="shrink-0">
-                <Pet color={teacher.color} species={teacher.species} stage={3} look={teacher.look} size={64} animate={false} mood={helping ? "cheer" : "happy"} />
+                <TalkFace who={teacher.id} text={flow.toast?.text ?? bubble} size={72} own />
               </div>
               <div className="min-w-0 flex-1">
                 <CastTag id={teacher.id} className="text-sm" />
-                <p className="font-display text-lg leading-snug text-slate-700">{helping ? `좋아, 같이 해 보자! ${iGa(call)} 도와줄게.` : lastTap !== null ? almost : say}</p>
+                <p className="font-display text-lg leading-snug text-slate-700">{bubble}</p>
               </div>
               <SpeakButton text={say} who={teacher.id} />
             </div>
@@ -330,7 +349,6 @@ function BackButton() {
 
 /** 다해 도깨비가 대신 해 주려다 벌어진 소동(처음 한 번) */
 function Oops({ oops, onNext }: { oops: { emoji: string; text: string }; onNext: () => void }) {
-  const c = CHARACTERS.dahae;
   useEffect(() => {
     playSfx("magic");
     const t = setTimeout(() => playSfx("boing"), 700);
@@ -348,7 +366,7 @@ function Oops({ oops, onNext }: { oops: { emoji: string; text: string }; onNext:
         {oops.emoji}
       </motion.p>
       <motion.div animate={{ rotate: [-5, 5, -5], y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 0.8 }}>
-        <Pet color={c.color} species={c.species} stage={4} look={c.look} size={118} animate mood="cheer" />
+        <TalkFace who="dahae" text={oops.text} size={118} stage={4} own />
       </motion.div>
       <div className="glass-strong flex w-full items-center gap-2 rounded-[26px] p-3 shadow">
         <div className="min-w-0 flex-1">
@@ -380,28 +398,33 @@ function Intro({ game, onStart }: { game: LifeGame; onStart: () => void }) {
   // 들어오자마자 읽어 준다(앞 화면에서 이미 눌렀으므로 소리가 난다)
   useEffect(() => speakWhenFree(toSpeakable(text), 1500, hostOf(game)), [text, game]);
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 px-5 pb-10">
-      <motion.div initial={{ scale: 0.5, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12 }} className="grid size-36 place-items-center rounded-[40px] bg-white text-8xl shadow-xl">
-        {game.emoji}
-      </motion.div>
-      <h1 className="font-display text-center text-4xl text-slate-700">{game.title}</h1>
-      <div className="glass-strong flex w-full items-start gap-2 rounded-[26px] p-3 shadow">
-        <Pet color={teacher.color} species={teacher.species} stage={3} look={teacher.look} size={72} animate mood="happy" />
-        <p className="font-display flex-1 text-xl leading-snug text-slate-700">
-          {game.intro}
-          <br />
-          <span className="text-violet-600">{game.calm}</span>
-        </p>
-        <SpeakButton text={text} who={teacher.id} />
+    <main className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col items-center px-5 pb-[max(16px,env(safe-area-inset-bottom))]">
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto">
+        <div className="my-auto flex w-full flex-col items-center gap-3 py-3">
+          <motion.div initial={{ scale: 0.5, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12 }} className="grid size-[clamp(88px,17dvh,144px)] shrink-0 place-items-center rounded-[36px] bg-white text-[clamp(52px,10dvh,92px)] leading-none shadow-xl">
+            {game.emoji}
+          </motion.div>
+          <h1 className="font-display text-center text-3xl break-keep text-slate-700 min-[400px]:text-4xl">{game.title}</h1>
+          <div className="glass-strong w-full rounded-[26px] p-3 shadow">
+            <div className="flex items-center gap-2">
+              <TalkFace who={teacher.id} text={text} size={84} own />
+              <CastTag id={teacher.id} className="min-w-0 flex-1 text-base" />
+              <SpeakButton text={text} who={teacher.id} />
+            </div>
+            <p className="font-display mt-1 px-1 text-xl leading-snug break-keep text-slate-700">
+              {game.intro} <span className="text-violet-600">{game.calm}</span>
+            </p>
+          </div>
+          {popo && !game.after && <FriendSays who="popo" text="나도 옆에서 보고 따라 해 볼게!" />}
+        </div>
       </div>
-      {popo && !game.after && <FriendSays who="popo" text="나도 옆에서 보고 따라 해 볼게!" />}
       <button
         type="button"
         onClick={() => {
           playSfx("pop");
           onStart();
         }}
-        className="chunky btn-shine font-display min-h-20 w-full rounded-[28px] bg-gradient-to-b from-amber-300 to-orange-400 text-3xl text-white [--chunky:#d9771c]"
+        className="chunky btn-shine font-display mt-2 min-h-20 w-full shrink-0 rounded-[28px] bg-gradient-to-b from-amber-300 to-orange-400 text-3xl text-white [--chunky:#d9771c]"
       >
         해 볼래! ▶
       </button>
@@ -505,10 +528,9 @@ function Finish({ game, helps, onAgain }: { game: LifeGame; helps: number; onAga
 
 /** 친구가 옆에서 한마디(포포는 이야기에서 만난 뒤에만) */
 function FriendSays({ who, text, delay = 0.4 }: { who: CastId; text: string; delay?: number }) {
-  const c = CHARACTERS[who];
   return (
     <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay, type: "spring", stiffness: 260, damping: 16 }} className="flex w-full items-center gap-2">
-      <Pet color={c.color} species={c.species} stage={2} look={c.look} size={64} animate mood="cheer" />
+      <TalkFace who={who} text={text} size={72} stage={2} own />
       <p className="font-display flex-1 rounded-3xl rounded-bl-md bg-yellow-50 px-4 py-2 text-lg leading-snug text-amber-800 shadow">
         <CastTag id={who} tone="amber" className="text-sm" />
         <br />

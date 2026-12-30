@@ -5,6 +5,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Pet, { type PetMood } from "@/components/game/Pet";
+import { useMouth } from "@/components/game/useMouth";
 import { usePetLook } from "@/components/game/usePetLook";
 import { CHARACTERS, type CastId } from "@/lib/cast";
 import type { LifeGame } from "@/lib/life";
@@ -174,9 +175,11 @@ export function MyPet({ x, y, size, mood = "happy", animate = true }: { x: numbe
 
 export function Cast({ id, x, y, size, mood = "happy", flip = false, animate = true }: { id: CastId; x: number; y: number; size: number; mood?: PetMood; flip?: boolean; animate?: boolean }) {
   const c = CHARACTERS[id];
+  const mouth = useRef<SVGGElement>(null);
+  useMouth(mouth, animate, id);
   return (
-    <g transform={`translate(${flip ? x + size : x} ${y})${flip ? " scale(-1 1)" : ""}`} pointerEvents="none">
-      <Pet color={c.color} species={c.species} stage={2} look={c.look} size={size} mood={mood} animate={animate} />
+    <g ref={mouth} transform={`translate(${flip ? x + size : x} ${y})${flip ? " scale(-1 1)" : ""}`} pointerEvents="none">
+      <Pet color={c.color} species={c.species} stage={2} look={c.look} size={size} mood={mood} animate={animate} talking />
     </g>
   );
 }

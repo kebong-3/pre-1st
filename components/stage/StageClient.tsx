@@ -4,6 +4,7 @@
  * 걸어 다니는 공간 화면. 손가락을 대고 끌면 걷고, 톡 누르면 그곳으로 가고, 폴짝·만지기 버튼이 있다.
  * 건물 안(room)과 새 나라(land)가 같은 화면을 쓴다. 시간 제한·실패가 없다.
  */
+import TalkFace from "@/components/game/TalkFace";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -452,10 +453,15 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(122px+env(safe-area-inset-bottom))] z-10 px-3" aria-live="polite">
         <AnimatePresence>
           {say && !talk && !reward && (
-            <motion.div key={say.at} initial={{ y: 18, opacity: 0, scale: 0.92 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 24 }} className="glass-strong mx-auto flex max-w-md items-center gap-2 rounded-[26px] p-3 pl-4 shadow-xl">
+            <motion.div key={say.at} initial={{ y: 18, opacity: 0, scale: 0.92 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 24 }} className="glass-strong mx-auto flex max-w-md items-center gap-2 rounded-[26px] p-3 shadow-xl">
+              {say.who !== "friend" && (
+                <span className="-my-1 shrink-0">
+                  <TalkFace who={say.who} text={say.text} size={72} own />
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <span className="font-display text-base text-violet-600">{say.who === "pet" ? petName : say.who === "friend" ? "친구" : CHARACTERS[say.who].name}</span>
-                <p className="font-display text-xl leading-snug break-keep text-slate-800">{say.text}</p>
+                <p className="font-display text-lg leading-snug min-[400px]:text-xl break-keep text-slate-800">{say.text}</p>
               </div>
               <span className="pointer-events-auto">
                 <SpeakButton text={say.text} who={say.who} />
