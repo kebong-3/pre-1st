@@ -153,6 +153,11 @@ export default function ParentStoryCard() {
           </ul>
         )}
       </div>
+      <div className="mt-3 rounded-xl bg-violet-50 p-3 text-base leading-relaxed text-stone-700">
+        <p>
+          <b>🌈 토요일 「무지개 잔치」</b> · 네 주 동안 모은 별(처음 해 본 마음)·잎(내 손으로 해낸 것)·풍선(꺼낸 말)·방울(끝까지 들은 말)이 한자리에 모여요. 저녁에 가족이 하나씩 나눠 보세요. 어른도 하나씩이요.
+        </p>
+      </div>
       <button type="button" onClick={() => setOpen(!open)} className="mt-3 min-h-12 w-full rounded-xl bg-stone-100 px-3 text-left text-base font-bold text-stone-700" aria-expanded={open}>
         생활 놀이 8가지 · 집에서 진짜로 연습하는 법 {open ? "▲" : "▼"}
       </button>

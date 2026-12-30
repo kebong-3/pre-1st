@@ -12,6 +12,7 @@ import { playBgm } from "@/lib/bgm";
 import { LIFE_BY_ID, type LifeId } from "@/lib/life";
 import { inBloom, leafOut, leavesOut, palmParts } from "@/lib/palm-tree";
 import { nextDayIndex, periodKey, periodStage, resumePeriod, SCHOOL_WEEKS, WEEK_NAMES, weekOf, withPalm, type SchoolDay } from "@/lib/school-week";
+import { afterParty } from "@/lib/school-party";
 import { afterHearing } from "@/lib/school-week4";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
@@ -48,7 +49,7 @@ function Week() {
   const toPick = () => setView({ at: "pick", w });
   if (view.at === "pick") return <PickDay key={w} w={w} onGo={(day, n) => setView({ at: "bell", w, day, n })} onWeeks={() => setView({ at: "weeks" })} />;
   const day = SCHOOL_WEEKS[w][view.day];
-  if (view.at === "end") return <DayEnd day={day} tree={w === 1} last={view.day === SCHOOL_WEEKS[w].length - 1 && w > 0} liked={view.liked} onLike={(liked) => setView({ ...view, liked })} onPick={toPick} />;
+  if (view.at === "end") return <DayEnd day={day} tree={w === 1} last={view.day === SCHOOL_WEEKS[w].length - 1 && w > 0} liked={view.liked} onLike={(liked) => setView({ ...view, liked })} onPick={w === 4 ? () => setView({ at: "weeks" }) : toPick} />;
   if (view.at === "bell")
     return (
       <Bell
@@ -91,6 +92,7 @@ function Period({ day, n, onBack, onFinish }: { day: SchoolDay; n: number; onBac
     const base = periodStage(day, n);
     // 셋째 주에는 나무가 이미 활짝 피어 있다(이야기 속 모습 그대로)
     if (weekOf(day.id) === 3 && n === day.periods.length - 1) return { st: base, after: afterHearing(base, SCHOOL_WEEKS[3].indexOf(day)) };
+    if (weekOf(day.id) === 4) return { st: base, after: afterParty(base, n) };
     if (weekOf(day.id) !== 1) return { st: base, after: undefined };
     const past = leavesOut(useAppStore.getState().lifeDone);
     const today = playsOf(day.periods[n]);
@@ -114,14 +116,15 @@ const WEEK_CARDS = [
   { emoji: "🧦", text: "다해와 벌거숭이 나무", look: "from-lime-400 to-emerald-600 [--chunky:#2b8a3e]" },
   { emoji: "🎈", text: "꿀꺽 삼킨 말, 둥둥!", look: "from-sky-400 to-violet-500 [--chunky:#5f3dc4]" },
   { emoji: "👂", text: "산책 나간 귀를 잡아라!", look: "from-pink-400 to-rose-500 [--chunky:#c2255c]" },
+  { emoji: "🌈", text: "깜빡이가 잔칫상을 꿀꺽!", look: "from-violet-400 to-purple-600 [--chunky:#5f3dc4]" },
 ];
 const WEEKS_HELLO = "땡! 어느 주로 가 볼까?";
 /** 한 화면에 두 주씩(선택지는 셋까지) */
 const PER_PAGE = 2;
 const PAGES = Math.ceil(SCHOOL_WEEKS.length / PER_PAGE);
 const weeksOn = (page: number) => SCHOOL_WEEKS.map((week, w) => ({ week, w })).slice(page * PER_PAGE, (page + 1) * PER_PAGE);
-const WEEK_ICONS = ["🏫", "🌳", "🎈", "👂"];
-const WEEK_HELLOS = ["땡! 학교에서 한 주를 보내 볼까?", "땡! 나무에 왜 잎이 안 돋을까? 가 보자!", "땡! 친구들이 자꾸 둥둥 떠올라! 왜 그럴까?", "땡! 어라? 귀들이 다리를 달고 산책을 나갔대!"];
+const WEEK_ICONS = ["🏫", "🌳", "🎈", "👂", "🌈"];
+const WEEK_HELLOS = ["땡! 학교에서 한 주를 보내 볼까?", "땡! 나무에 왜 잎이 안 돋을까? 가 보자!", "땡! 친구들이 자꾸 둥둥 떠올라! 왜 그럴까?", "땡! 어라? 귀들이 다리를 달고 산책을 나갔대!", "땡! 오늘은 온 학교 잔칫날! 깜빡이를 잘 봐!"];
 
 function PickWeek({ onGo }: { onGo: (w: number) => void }) {
   const done = useAppStore((s) => s.daysDone);
@@ -203,7 +206,7 @@ function PickDay({ w, onGo, onWeeks }: { w: number; onGo: (day: number, n: numbe
   const day = week[i];
   const resume = resumePeriod(day, progress);
   const count = week.filter((d) => done.includes(d.id)).length;
-  const hello = count === week.length ? "땡그랑! 한 주를 다 보냈네! 또 가고 싶은 요일은?" : WEEK_HELLOS[w];
+  const hello = count === week.length ? (week.length === 1 ? "땡그랑! 방귀 무지개 또 보러 갈까?" : "땡그랑! 한 주를 다 보냈네! 또 가고 싶은 요일은?") : WEEK_HELLOS[w];
 
   useEffect(() => {
     playBgm("school");
@@ -272,14 +275,14 @@ function PickDay({ w, onGo, onWeeks }: { w: number; onGo: (day: number, n: numbe
             {done.includes(day.id) && <span className="font-display absolute -top-4 -right-4 grid size-20 rotate-12 place-items-center rounded-full border-4 border-red-500 bg-white text-lg leading-tight text-red-500">해냈어!</span>}
           </motion.section>
         </AnimatePresence>
-        {[-1, 1].map((d) => (
+        {week.length > 1 && [-1, 1].map((d) => (
           <button key={d} type="button" onClick={() => turn(d)} aria-label={d < 0 ? "이전 요일" : "다음 요일"} className={`chunky absolute top-1/2 grid size-16 -translate-y-1/2 place-items-center rounded-full bg-white text-3xl text-slate-600 [--chunky:#e2e8f0] ${d < 0 ? "left-2" : "right-2"}`}>
             {d < 0 ? "◀" : "▶"}
           </button>
         ))}
       </div>
       <p className="font-display flex justify-center gap-2 py-2 text-xl" role="img" aria-label={`해 본 요일 ${count}일`}>
-        {week.map((d) => (
+        {week.length > 1 && week.map((d) => (
           <span key={d.id} className={`grid size-11 place-items-center rounded-full ${done.includes(d.id) ? "bg-amber-400 text-amber-950" : "bg-white/80 text-slate-600"} ${d.id === day.id ? "scale-115 ring-4 ring-orange-400" : ""}`}>
             {d.day[0]}
           </span>
@@ -453,7 +456,7 @@ function DayEnd({ day, tree, last, liked, onLike, onPick }: { day: SchoolDay; /*
             )}
             {last && (
               <button type="button" onClick={onPick} className={`${WHITE} w-full`}>
-                🗓️ 다른 요일 보기
+                🗓️ 다른 날 보기
               </button>
             )}
             <Link href="/" onClick={() => playSfx("door")} className={`${WHITE} w-full`}>

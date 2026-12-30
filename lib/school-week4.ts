@@ -29,7 +29,7 @@ const bells = (n: number): Part[] => [
   }),
 ];
 const POST: [number, number] = [-5.6, 5.4];
-const rack = (n: number): Solid => ({ x: POST[0], z: POST[1], hw: 1.65, hd: 0.2, top: 2.5, parts: bells(n) });
+export const rack = (n: number): Solid => ({ x: POST[0], z: POST[1], hw: 1.65, hd: 0.2, top: 2.5, parts: bells(n) });
 
 /* ---------- 나무와 꽃잎 더미 ---------- */
 
