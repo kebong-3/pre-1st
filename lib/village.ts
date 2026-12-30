@@ -84,7 +84,10 @@ export const BUILDINGS: Building[] = [
     wall: "#FFF0F6",
     roof: "#B197FC",
     say: "펫 라디오를 만드는 방송국이야. 들어 볼까?",
-    actions: [{ label: "펫 라디오", emoji: "📻", href: "/radio" }],
+    actions: [
+      { label: "펫 라디오", emoji: "📻", href: "/radio" },
+      { label: "목소리 놀이", emoji: "🎭", href: "/voice" },
+    ],
   },
   {
     id: "quest",

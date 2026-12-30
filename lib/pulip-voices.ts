@@ -114,6 +114,21 @@ export type PulipPart = { text: string; voice: number; size: number; pitch: numb
 
 const clamp = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v)) * 1000) / 1000;
 
+/** 정한 목소리 값 그대로 한 번에 말하기(목소리 놀이). gap이 음수면 다음 말과 겹친다 */
+export function toyPart(text: string, v: PulipVoice, gapAfter = 0): PulipPart {
+  return {
+    text: pulipText(text),
+    voice: PULIP_BASE[v.base],
+    size: v.size,
+    pitch: clamp(v.pitch, -8, 8),
+    range: clamp(v.range, 0.4, 1.8),
+    // 이보다 빠르거나 느리면 말이 뭉개진다(받아쓰기로 잰 값)
+    speed: clamp(v.speed / v.size, 0.62, 1.6),
+    volume: 1,
+    gapAfter,
+  };
+}
+
 /** 대사를 문장마다 풀잎TTS에 넘길 값으로 바꾼다 */
 export function pulipParts(text: string, who?: string | null): PulipPart[] {
   const v = pulipVoiceOf(who);

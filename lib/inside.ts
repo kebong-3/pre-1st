@@ -79,7 +79,7 @@ export const INSIDES: Record<InsideId, InsideRoom> = {
     spots: [
       { id: "mic", label: "펫 라디오", emoji: "🎙️", kind: "go", href: "/radio", line: "마이크 앞에 앉아 볼까? 펫 라디오 시작!", sfx: "bell", box: [214, 212, 102, 132] },
       { id: "onair", label: "온에어 불", emoji: "🔴", kind: "fun", line: "불이 켜지면 방송 중이야. 쉿!", sfx: "bell", box: [144, 30, 112, 74] },
-      { id: "booth", label: "녹음 부스", emoji: "🎧", kind: "fun", line: "녹음 부스야. 안에서 목소리를 녹음해.", sfx: "knock", box: [118, 110, 164, 98] },
+      { id: "booth", label: "목소리 놀이", emoji: "🎭", kind: "go", href: "/voice", line: "커튼 뒤에서 누가 부르는데? 목소리 놀이 하러 가자!", sfx: "knock", box: [118, 110, 164, 98] },
       { id: "speaker", label: "스피커", emoji: "🔊", kind: "fun", line: "둥둥! 스피커에서 노래가 나와.", sfx: "drum", box: [36, 104, 82, 132] },
       { id: "mixer", label: "소리 버튼", emoji: "🎚️", kind: "fun", line: "버튼을 올리면 소리가 커져.", sfx: "click", box: [84, 300, 126, 80] },
     ],

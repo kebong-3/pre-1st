@@ -5,7 +5,7 @@
 import { duckBgm } from "./bgm";
 import { pulipBusy, pulipReady, pulipSoon, pulipStop, pulipPrepare, pulipSay, voiceLevel } from "./pulip";
 import { playVoiceCue, voiceCueMs } from "./sfx";
-import { pulipCanRead } from "./pulip-voices";
+import { pulipCanRead, toyPart, type PulipVoice } from "./pulip-voices";
 import { chooseVoice, tunePitch, voiceOf, voiceParts } from "./voices";
 
 export type TtsLang = "ko-KR" | "en-US";
@@ -245,10 +245,61 @@ export function prepareLine(who: string | undefined, text: string | undefined): 
   if (text && pulipReady() && pulipCanRead(text)) pulipPrepare(text, who);
 }
 
+/**
+ * 정한 목소리 값으로 말한다(목소리 놀이). 여럿이면 줄줄이 이어 말한다(돌림 합창).
+ * 풀잎을 못 쓰는 기기에서는 높낮이와 빠르기만 비슷하게 흉내 낸다.
+ */
+export function speakToy(lines: { text: string; voice: PulipVoice; gapAfter?: number }[], onEnd?: () => void): boolean {
+  if (lines.length === 0) return false;
+  stopSpeaking();
+  nowWho = "pet";
+  const my = turn;
+  const device = (): boolean => {
+    if (!hasDeviceSpeech()) return false;
+    const synth = window.speechSynthesis;
+    const say = (i: number) => {
+      if (my !== turn) return;
+      const v = lines[i].voice;
+      const u = new SpeechSynthesisUtterance(lines[i].text);
+      u.lang = "ko-KR";
+      u.pitch = Math.min(2, Math.max(0.1, v.size * 2 ** (v.pitch / 12)));
+      u.rate = Math.min(2, Math.max(0.5, v.speed));
+      const voice = pickVoice("ko-KR");
+      if (voice) u.voice = voice;
+      let moved = false;
+      const next = () => {
+        if (moved || my !== turn) return;
+        moved = true;
+        if (i + 1 < lines.length) say(i + 1);
+        else onEnd?.();
+      };
+      u.onend = next;
+      u.onerror = next;
+      synth.speak(u);
+    };
+    say(0);
+    return true;
+  };
+  const text = lines.map((l) => l.text).join(" ");
+  const ok = pulipSay(text, undefined, {
+    parts: lines.map((l) => toyPart(l.text, l.voice, l.gapAfter)),
+    onEnd: () => my === turn && onEnd?.(),
+    onFail: () => {
+      if (my === turn && !device()) onEnd?.();
+    },
+  });
+  if (!ok && !device()) return false;
+  duckWhileSpeaking(guessMs(text, 0.5) + 4000);
+  return true;
+}
+
 /** 등장인물 목소리로 읽는다(첫마디 소리 + 그 인물의 높낮이·빠르기·말투 리듬) */
 export function speakAs(who: string, text: string, handlers: { onEnd?: () => void } = {}): boolean {
   return speak(text, "ko-KR", handlers, who);
 }
+
+/** 지금 말하는 인물(아무도 말하지 않거나 안내 목소리면 "") */
+export const speakingWho = (): string => (isSpeaking() ? nowWho : "");
 
 /** 지금 그 인물이 말하는 중이면 입 벌림(0~1), 아니면 0. 마을·무대의 3D 인물이 말에 맞춰 들썩인다 */
 export function talkLevel(who: string): number {

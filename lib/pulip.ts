@@ -208,17 +208,17 @@ function speakThroughSilentSwitch() {
   if (s && s.type !== "playback") s.type = "playback";
 }
 
-export type PulipHandlers = { delay?: number; onEnd?: () => void; onFail?: () => void };
+export type PulipHandlers = { delay?: number; /** 문장 값을 직접 준다(목소리 놀이) */ parts?: PulipPart[]; onEnd?: () => void; onFail?: () => void };
 
 /**
  * 말한다. 문장마다 만들어지는 대로 이어서 튼다.
  * false: 지금은 못 함(바로 다른 목소리로). onFail: 시작은 했는데 첫 문장도 못 냈을 때
  */
-export function pulipSay(text: string, who: string | undefined, { delay = 0, onEnd, onFail }: PulipHandlers): boolean {
+export function pulipSay(text: string, who: string | undefined, { delay = 0, parts: given, onEnd, onFail }: PulipHandlers): boolean {
   if (state !== "ready") return false;
   const c = soundContext();
   if (!c) return false;
-  const parts = pulipParts(text, who);
+  const parts = given ?? pulipParts(text, who);
   if (parts.length === 0) return false;
   pulipStop();
   try {

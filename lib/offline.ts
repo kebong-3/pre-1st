@@ -22,6 +22,7 @@ export const OFFLINE_ROUTES: string[] = [
   "/play",
   "/quest",
   "/radio",
+  "/voice",
   "/room",
   "/sled",
   "/land",

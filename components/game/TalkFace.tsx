@@ -1,14 +1,13 @@
 "use client";
 
 import { motion, useReducedMotion, type TargetAndTransition } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { castLook, CHARACTERS, type CastId } from "@/lib/cast";
 import { feelOf } from "@/lib/feel";
 import { localDateKey, type Stage } from "@/lib/pet";
-import { pulipBusy, voiceLevel } from "@/lib/pulip";
-import { isSpeaking } from "@/lib/tts";
 import MyPet from "./MyPet";
 import Pet, { type PetMood } from "./Pet";
+import { useMouth } from "./useMouth";
 import { useSchoolHat } from "@/components/village/taleState";
 
 /** 말을 시작할 때 몸이 먼저 하는 말(한 번만) */
@@ -39,31 +38,7 @@ export default function TalkFace({ who, text, size, stage = 3 }: { who: CastId |
   const box = useRef<HTMLDivElement>(null);
   const { mood, mark } = feelOf(text, who);
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el || reduce) return;
-    let raf = 0;
-    let open = 0;
-    let said = false;
-    let last = 0;
-    const tick = (t: number) => {
-      raf = requestAnimationFrame(tick);
-      if (t - last < 33) return;
-      last = t;
-      const on = isSpeaking();
-      if (on !== said) {
-        said = on;
-        el.style.setProperty("--say", on ? "1" : "0");
-      }
-      if (!on && open < 0.02) return;
-      // 풀잎 목소리는 진짜 소리 크기로, 기기 목소리는 크기를 알 수 없어 말하듯 오물오물
-      const want = !on ? 0 : pulipBusy() ? voiceLevel() : Math.abs(Math.sin(t / 95)) * (0.55 + 0.35 * Math.sin(t / 310));
-      open += (want - open) * (want > open ? 0.6 : 0.35);
-      el.style.setProperty("--talk", open.toFixed(2));
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [reduce]);
+  useMouth(box, !reduce);
 
   const c = who === "pet" ? null : CHARACTERS[who];
   return (
