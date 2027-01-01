@@ -16,7 +16,8 @@ export type Ev =
   | { t: "step"; i: number }
   | { t: "wait" }
   | { t: "green" }
-  | { t: "questdone" };
+  | { t: "questdone" }
+  | { t: "zone"; i: number };
 
 /** 도망 다니는 것(chase)의 지금 */
 type Runner = { x: number; y: number; z: number; a: number; tire: number; hop: number };
@@ -57,6 +58,8 @@ export type Sim = {
   trail: [number, number, number][];
   lamp: { green: boolean; left: number; said: number };
   cars: Car[];
+  /** 지금 있는 구역 번호(-1이면 아직) */
+  zone: number;
 };
 
 export const GOALS = 5;
@@ -65,7 +68,7 @@ export function startSimulation(st: Stage): Sim {
   return { st, solids: allSolids(st), b: startBody(st), t: 0, input: { x: 0, z: 0 }, jump: false, path: [], goal: null, mode: "walk", seat: null, near: null, picked: new Set(), quest: "on", poke: new Map(), ball: st.pitch ? startBall(st.pitch) : null, keeperZ: 0, goals: 0, resetAt: 0, paused: false, dark: false, spin: 0, slow: 0,
     retry: 0,
     at: st.quest.items.map((i, k) => ({ x: i.x, y: i.y, z: i.z, a: k * 2.1, tire: 0, hop: 0 })), carry: -1, given: new Set(), step: 0, trail: [[st.start[0], 0, st.start[1]]],
-    lamp: { green: false, left: 4, said: -99 }, cars: [{ x: -14, dir: 1 }, { x: 12, dir: 1 }, { x: -6, dir: -1 }, { x: 20, dir: -1 }] };
+    lamp: { green: false, left: 4, said: -99 }, cars: [{ x: -14, dir: 1 }, { x: 12, dir: 1 }, { x: -6, dir: -1 }, { x: 20, dir: -1 }], zone: -1 };
 }
 
 export const kindOf = (st: Stage) => st.quest.kind ?? "collect";
@@ -121,7 +124,7 @@ function nearest(s: Sim): string | null {
     const d = Math.min(Math.hypot(p.x - s.b.x, p.z - s.b.z), Math.hypot(p.stand[0] - s.b.x, p.stand[1] - s.b.z) + 0.4);
     if (d < bd) [bd, best] = [d, id];
   }
-  if (!best && s.st.mode === "room" && s.b.z > s.st.hd - 1.25 && Math.abs(s.b.x) < 1.2) return "exit";
+  if (!best && s.st.mode === "room" && !s.st.noExit && s.b.z > s.st.hd - 1.25 && Math.abs(s.b.x) < 1.2) return "exit";
   return best;
 }
 
@@ -374,6 +377,13 @@ export function tick(s: Sim, raw: number): Ev[] {
   const dt = Math.min(0.12, raw) / n;
   for (let i = 0; i < n; i++) step(s, dt, ev);
   s.spin = Math.max(0, s.spin - raw * 1.4);
+  if (s.st.zones) {
+    const i = s.st.zones.findIndex((q) => s.b.x >= q.x0 && s.b.x <= q.x1 && s.b.z >= q.z0 && s.b.z <= q.z1);
+    if (i >= 0 && i !== s.zone) {
+      s.zone = i;
+      ev.push({ t: "zone", i });
+    }
+  }
   if (s.mode === "walk") {
     const near = nearest(s);
     if (near !== s.near) {

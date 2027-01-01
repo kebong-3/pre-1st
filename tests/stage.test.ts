@@ -6,6 +6,7 @@ import { periodStage, SCHOOL_WEEK } from "@/lib/school-week";
 import { taleStage } from "@/lib/stage-tales";
 import { allSolids, floorUnder, inBounds, moveBody, reachOf, route, shoot, standOf, startBall, startBody, stepSoccer, topOf, wallAt, type Stage } from "@/lib/stage";
 import { LAND_IDS, LANDS, landStage } from "@/lib/stage-lands";
+import { FLOORS, floorStage } from "@/lib/school-house";
 import { roomStage } from "@/lib/stage-rooms";
 
 const all: [string, Stage][] = [...INSIDE_IDS.map((id): [string, Stage] => [`실내 ${id}`, roomStage(id)]), ...LAND_IDS.flatMap((id) => Array.from({ length: TALES }, (_, n): [string, Stage] => [`나라 ${id} ${n + 1}편`, taleStage(id, n)])), ...SCHOOL_WEEK.flatMap((d) => d.periods.map((p, n): [string, Stage] => [`${d.day} ${p.title}`, periodStage(d, n)]))];
@@ -55,7 +56,8 @@ describe.each(all)("%s", (_, st) => {
 
 it("모든 건물의 물건(inside.ts)이 3D 방에도 있다", () => {
   for (const id of INSIDE_IDS) for (const s of INSIDES[id].spots) {
-    const t = roomStage(id).things.find((g) => g.id === s.id);
+    // 학교는 세 층에 나뉘어 있다
+    const t = (id === "school" ? FLOORS.map((f) => floorStage(f)) : [roomStage(id)]).flatMap((st) => st.things).find((g) => g.id === s.id);
     expect(t, `${id}/${s.id}`).toBeTruthy();
     if (s.kind === "go") expect(t!.act).toEqual({ t: "go", href: s.href });
   }

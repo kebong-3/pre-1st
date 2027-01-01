@@ -1,5 +1,6 @@
-/** 건물 7채의 걸어 다니는 실내. 물건 이름·말·활동은 lib/inside.ts(그림책 같은 2D 실내와 같은 데이터)를 그대로 쓴다 */
+/** 건물의 걸어 다니는 실내(학교는 세 층이라 lib/school-house.ts). 물건 이름·말·활동은 lib/inside.ts(그림책 같은 2D 실내와 같은 데이터)를 그대로 쓴다 */
 import { INSIDE_IDS, INSIDES, type InsideId } from "./inside";
+import { floorStage } from "./school-house";
 import { put, type Act, type Floor, type Npc, type P3, type Part, type Quest, type Stage, type Thing } from "./stage";
 import * as K from "./stage-kit";
 import type { Sfx } from "./sfx";
@@ -34,57 +35,6 @@ function room(id: InsideId, s: Omit<Stage, "id" | "name" | "emoji" | "mode" | "h
   return { id, name: INSIDES[id].place, emoji: "🚪", mode: "room", hello: { who: INSIDES[id].host, text: INSIDES[id].hello }, ...s };
 }
 
-/* ---------- 학교: 교실·급식실·보건실·화장실·복도 ---------- */
-
-function school(): Stage {
-  const w = K.walls([...shell(15, 9, "#FFF0D0"), [-3, -9, -3, 2, 2.3, "#FFE3B3"], [6, -9, 6, 2, 2.3, "#D3F0E0"], [-15, 2, -7.4, 2, 1.2, "#FFE3B3"], [-5.4, 2, 0.3, 2, 1.2, "#FFE3B3"], [2.6, 2, 8.6, 2, 1.2, "#D3F0E0"], [10.8, 2, 15, 2, 1.2, "#D3F0E0"], [6, -3.4, 11, -3.4, 1.2, "#D0EBFF"], [13, -3.4, 15, -3.4, 1.2, "#D0EBFF"]]);
-  const desks: [number, number][] = [[-12.4, -4], [-9, -4], [-5.6, -4], [-12.4, -1.2], [-5.6, -1.2]];
-  const classmates: Npc[] = [npc("popo", -12.4, 0.2, ["삐약! 내 짝꿍 할래?", "내 자리는 창가야. 햇살이 따뜻해!"]), npc("tori", 5, 5.2, ["깡총! 복도에서는 걸어 다녀. 나처럼… 앗, 뛰었다!"])];
-  return room("school", {
-    hw: 15,
-    hd: 9,
-    start: [0, 7],
-    floors: [floor(-15, -9, -3, 2, "wood", "#E9BE84"), floor(-3, -9, 6, 2, "tile", "#FFF3BF"), floor(6, -9, 15, -3.4, "tile", "#D3F9D8"), floor(6, -3.4, 15, 2, "tile", "#D0EBFF"), floor(-15, 2, 15, 9, "wood", "#F3D3A2")],
-    decor: [
-      ...w.parts,
-      ...mat(9),
-      ...desks.flatMap(([x, z]) => [...put(K.table(1.7, 0.9, 0.85, "#FFE8CC"), x, 0, z), ...put(K.chair(K.RAINBOW[Math.abs(Math.round(x + z)) % 7]), x, 0, z + 0.95, Math.PI)]),
-      ...put(K.windowed(2.2, 1.6, "#B2F2BB"), -5.2, 2.2, -8.8),
-      ...put(K.windowed(2.4, 1.5, "#FFE066"), 3.6, 2.2, -8.8),
-      ...put(K.windowed(2.4, 1.5, "#A5D8FF"), 10.4, 2.2, -8.8),
-      ...put(K.bunting(11), -9, 3.7, -8.6),
-      ...put(K.table(6, 1.1, 0.9, "#FFC078"), 1.5, 0, -3),
-      ...put(K.table(6, 1.1, 0.9, "#FFC078"), 1.5, 0, -0.4),
-      ...[-0.6, 1.5, 3.6].flatMap((x) => [["c", x, 0.94, -3, 0.6, 0.06, 0.6, "#FFFFFF"], ["s", x, 1, -3, 0.3, 0.2, 0.3, "#FF922B"], ["c", x, 0.94, -0.4, 0.6, 0.06, 0.6, "#FFFFFF"], ["s", x, 1, -0.4, 0.3, 0.2, 0.3, "#51CF66"]] as Part[]),
-      ...put(K.kitchen(4.5, "#FFA94D"), 0.4, 0, -8.2),
-      ...put(K.pendant("#FF922B"), 1.5, 2.8, -3),
-      ...put(K.pendant("#845EF7"), -9, 2.9, -3),
-      ...put(K.plant(0.9), 14.2, 0, 8),
-      ...put(K.plant(0.9), -14.2, 0, 8),
-      ...put(K.board(3.4, 1.3, "#FFF9DB"), 10, 2, -3.2),
-      // 복도 그림 전시
-      ...[-13, -11.6, -10.2].flatMap((x, i): Part[] => [["b", x, 0.75, 2.14, 1, 0.7, 0.04, "#FFFFFF"], ["s", x, 0.75, 2.17, 0.4, 0.4, 0.03, K.RAINBOW[i * 2]]]),
-    ],
-    solids: [...w.solids, ...desks.map(([x, z]) => ({ x, z, hw: 0.9, hd: 0.5, top: 0.86 })), { x: 1.5, z: -3, hw: 3, hd: 0.55, top: 0.92 }, { x: 1.5, z: -0.4, hw: 3, hd: 0.55, top: 0.92 }, { x: 0.4, z: -8.2, hw: 2.3, hd: 0.5, top: 1.1 }],
-    things: [
-      spot("school", "board", -9, -8.8, put([...K.board(5, 1.9), ["b", -1.2, 0.3, 0.1, 1.4, 0.07, 0.02, "#FFFFFF"], ["b", 0.9, 0.1, 0.1, 1.8, 0.07, 0.02, "#FFD43B"], ["b", -1, -0.3, 0.1, 1, 0.07, 0.02, "#FFC9C9"]], 0, 2, 0), { hw: 2.6, hd: 0.2, top: 3 }, { stand: [-9, -7.4], reach: 2.6 }),
-      spot("school", "desk", -9, -1.2, [...K.table(1.8, 1, 0.85, "#FFD8A8"), ["b", -0.3, 0.88, 0, 0.5, 0.05, 0.6, "#4DABF7"], ["b", 0.4, 0.9, 0.1, 0.4, 0.04, 0.06, "#FFD43B"]], { hw: 0.9, hd: 0.5, top: 0.86 }),
-      spot("school", "timetable", -12.8, -8.8, put([["b", 0, 0, 0, 1.3, 1.6, 0.08, "#FFFFFF"], ...[0, 1, 2, 3, 4].flatMap((c) => [0, 1, 2, 3].map((r): Part => ["b", -0.46 + c * 0.23, 0.5 - r * 0.32, 0.06, 0.19, 0.26, 0.02, K.RAINBOW[(c + r * 2) % 7]]))], 0, 2, 0), { hw: 0.7, hd: 0.15, top: 2.8 }, { stand: [-12.8, -7.4] }),
-      spot("school", "locker", -2.6, 2.55, K.locker(6), { hw: 2.5, hd: 0.35, top: 1.9 }, { burst: "🎒" }),
-      spot("school", "shoes", -8.6, 6.4, K.shoeRack(4), { hw: 1.25, hd: 0.35, top: 1.1 }, { burst: "👟" }),
-      spot("school", "plant", -14, -7.2, K.plant(1.1), { hw: 0.4, hd: 0.4, top: 1.4 }, { burst: "💧" }),
-      item("blocks", "의자", "🪑", -9, 0.1, K.chair("#FF8787"), undefined, "의자를 당겨 앉으면 선생님이 잘 보여!", "click", { act: seat(-9, 0.15, 0.55, Math.PI), ry: Math.PI, stand: [-7.7, 0.4] }),
-      item("tray", "급식판", "🍛", 4.4, -7.6, [...K.table(1.6, 1, 0.95, "#FFFFFF"), ["b", 0, 1, 0, 1, 0.08, 0.7, "#ADB5BD"], ["s", -0.25, 1.06, 0, 0.36, 0.22, 0.36, "#FFFFFF"], ["s", 0.22, 1.06, -0.1, 0.3, 0.2, 0.3, "#FF922B"], ["s", 0.22, 1.06, 0.18, 0.26, 0.18, 0.26, "#51CF66"]], { hw: 0.8, hd: 0.5, top: 1 }, "냠냠! 먹고 싶은 만큼만 달라고 말해도 돼.", "nom", { burst: "🍚" }),
-      item("nursebed", "보건실 침대", "🩹", 13.2, -6.4, K.bed("#A5D8FF"), { hw: 1, hd: 1.5, top: 0.7 }, "배가 아프면 여기 누워서 쉬어요.", "pop", { act: { t: "sit", at: [13.2, 0.9, -6], sleep: true }, stand: [11.6, -5.6], reach: 2 }),
-      item("height", "키 재기", "📏", 7.4, -8.4, [["b", 0, 1.2, 0, 0.6, 2.4, 0.12, "#FFF3BF"], ...[0, 1, 2, 3, 4, 5, 6].map((i): Part => ["b", 0.12, 0.3 + i * 0.3, 0.07, 0.3, 0.04, 0.02, "#FF6B6B"]), ["b", 0, 0.05, 0.4, 0.8, 0.1, 0.8, "#4DABF7"]], { hw: 0.4, hd: 0.2, top: 2.4 }, "쑥쑥! 어제보다 조금 더 자랐나 봐!", "levelup", { burst: "🌱" }),
-      item("toilet", "화장실", "🚽", 13.6, -2.2, K.toilet(), { hw: 0.4, hd: 0.5, top: 0.7 }, "급할 땐 손 들고 화장실 가고 싶어요!", "pour", { act: seat(13.6, -2, 0.6), stand: [12.4, -1.2], burst: "🧻", reach: 2 }),
-      item("sink", "세면대", "🫧", 8, -2.8, K.sink("#74C0FC"), { hw: 0.5, hd: 0.35, top: 1 }, "뽀득뽀득, 손가락 사이도 씻어요.", "bubble", { burst: "🫧" }),
-      item("bell", "학교 종", "🔔", 4.6, 2.6, [["c", 0, 0.9, 0, 0.1, 1.8, 0.1, "#8A5A3C"], ["k", 0, 1.9, 0, 0.7, 0.6, 0.7, "#FFD43B"], ["s", 0, 1.62, 0, 0.2, 0.2, 0.2, "#E67700"]], { hw: 0.3, hd: 0.3, top: 2 }, "땡땡땡! 쉬는 시간이다!", "bell", { burst: "🎵" }),
-    ],
-    npcs: [npc("bori", -6.8, -7, ["천천히 둘러봐요. 급할 것 없어요.", "모르는 건 손을 들고 물어보면 돼요."]), npc("nabi", 1.4, -6.6, ["냐옹! 오늘 반찬은 내가 만들었어!", "조금만 주세요, 하면 조금만 줄게."]), ...classmates],
-    quest: q("흩어진 책", "📕", "복도랑 교실에 책이 흩어졌어요. 사물함에 넣어 줄래요?", "locker", "사물함", pickAt("📕", [[-13, 0.6, -2.6], [4.8, 0.6, -5], [11, 0.6, 6], [9.4, 0.6, -6]]), "bori", "와, 복도가 반짝반짝해요! 정리를 정말 잘하네요."),
-  });
-}
 function q(name: string, emoji: string, ask: string, to: string, toName: string, items: Quest["items"], who: Quest["done"][number]["who"], text: string): Quest {
   return { name, emoji, ask, to, toName, items, done: [{ who, text }] };
 }
@@ -381,7 +331,7 @@ function heart(): Stage {
   });
 }
 
-const MAKE: Record<InsideId, () => Stage> = { school, home, library, radio, quest, bus, heart };
+const MAKE: Record<InsideId, () => Stage> = { school: () => floorStage(1), home, library, radio, quest, bus, heart };
 const made = new Map<InsideId, Stage>();
 export function roomStage(id: InsideId): Stage {
   if (!made.has(id)) {

@@ -40,6 +40,7 @@ export const INVITES: Invite[] = [
   { id: "sound", who: "nabi", emoji: "🐣", title: "소리 찾기", text: "냐옹! 톡톡이가 무슨 소리를 들었대. 귀 쫑긋하고 같이 찾아볼래?", spot: "sound", ready: (s) => s.daysDone.includes("week4-fri") || Boolean(s.lifeDone["hear-tiny"]), done: seen("sound") },
   { id: "pals", who: "kongi", emoji: "🛝", title: "놀이터 친구들", text: "야호! 놀이터에 다 모였어! 너만 오면 딱 맞아. 빨리 와!", spot: "pals", done: (s) => s.storySeen.some((k) => k.startsWith("pal-")) },
   { id: "voice", who: "tori", emoji: "🎭", title: "목소리 놀이", text: "깡총! 내가 커튼 뒤에 숨으면, 목소리만 듣고 맞힐 수 있어?", href: "/voice", done: seen("voice:guess") },
+  { id: "sim", who: "ttaeng", emoji: "🌋", title: "3층 학교", text: "땡! 학교가 3층이 됐어! 과학실에서 뭔가 부글부글거려. 가 볼래?", href: "/school", done: (s) => s.daysDone.some((d) => d.startsWith("sim-")) },
   { id: "school", who: "bori", emoji: "🏫", title: "학교 가기", text: "오늘 교실에서 무슨 일이 생길까요? 같이 가 봐요. 선생님이 기다릴게요.", href: "/week", done: (s) => s.schoolDays.every((d) => s.daysDone.includes(d)) },
   land("candy", "maekom", "🍭", "과자 나라", "킁킁! 달콤한 냄새가 나! 나랑 과자 나라에 가 볼래?"),
   land("sea", "sagak", "🐠", "바닷속 나라", "천천히, 꼬르륵… 바닷속은 조용해서 좋아. 같이 갈래?"),

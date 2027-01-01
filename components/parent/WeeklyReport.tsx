@@ -10,6 +10,7 @@ import { AREA_LABEL, areaCounts, recommendAreas } from "@/lib/recommend";
 import { nextWeekChecklist, playSummary, weeklyQuestions } from "@/lib/report";
 import { useAppStore } from "@/lib/store";
 import { ALL_SCHOOL_DAYS } from "@/lib/school-week";
+import { SIM_DAYS } from "@/lib/school-sim";
 import { talesFinished } from "@/lib/stage-tales";
 import { villageReport } from "@/lib/villageBook";
 import { PRACTICE } from "@/lib/practice";
@@ -32,6 +33,7 @@ export default function WeeklyReport() {
   const tales = talesFinished(storySeen);
   const daysDone = useAppStore((s) => s.daysDone);
   const weekDone = ALL_SCHOOL_DAYS.filter((d) => daysDone.includes(d.id));
+  const simDone = SIM_DAYS.filter((d) => daysDone.includes(d.id));
   const pw = usePracticeWeek();
 
   const r = useMemo(() => {
@@ -168,6 +170,23 @@ export default function WeeklyReport() {
                   {d.emoji} {d.day} · {d.title}
                 </strong>
                 <span className="block text-sm text-stone-600">{d.heart}</span>
+                <span className="mt-1 block">{d.home}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {simDone.length > 0 && (
+        <section className="report-card rounded-2xl bg-white p-4 shadow-sm">
+          <h2 className="text-lg font-bold">🗺️ 3층 학교에서 보낸 하루</h2>
+          <p className="mt-1 text-sm text-stone-600">등교부터 수업, 급식, 돌봄교실, 방과후 교실, 어른과 함께 집에 오기까지를 걸어 보며 겪었어요. 시간과 순서는 학교마다 달라요. 우리 학교 안내문으로 확인해 주세요.</p>
+          <ul className="mt-2 flex flex-col gap-3">
+            {simDone.map((d) => (
+              <li key={d.id} className="rounded-xl bg-violet-50 p-3">
+                <strong>
+                  {d.emoji} {d.title}
+                </strong>
                 <span className="mt-1 block">{d.home}</span>
               </li>
             ))}

@@ -5,6 +5,8 @@
  */
 import type { BgmTrack } from "./bgm";
 import type { CastId } from "./cast";
+import type { InsideId } from "./inside";
+import type { LabId } from "./labs";
 import type { LifeId } from "./life";
 import type { PetColor } from "./pet";
 import type { Sfx } from "./sfx";
@@ -57,6 +59,8 @@ export type Act =
   | { t: "ride"; ride: Ride }
   | { t: "launch"; v: P3 }
   | { t: "swing" }
+  /** 계단: 다른 층으로(학교) */
+  | { t: "floor"; to: 1 | 2 | 3 }
   | { t: "lamp" };
 
 export type Thing = {
@@ -121,7 +125,7 @@ export type Step = {
   who: CastId | "pet";
   text: string;
   /** 이 자리에 닿으면 열리는 손놀이(끝나거나 나오면 그 자리에서 이어진다) */
-  play?: LifeId;
+  play?: LifeId | LabId;
 };
 /**
  * 이야기마다 노는 법이 다르다.
@@ -143,6 +147,10 @@ export type Quest = {
   items: Pick[];
   done: { who: CastId | "pet"; text: string }[];
 };
+/** 이름 있는 구역(교실·복도). 먼저 맞는 것이 이긴다 */
+export type Zone = { name: string; emoji: string; x0: number; x1: number; z0: number; z1: number; /** 문 위 간판(복도에서만 보인다) */ sign?: P3 };
+/** 두 자리를 오가는 이름 없는 친구 */
+export type Kid = { species: Species; color: PetColor; from: [number, number]; to: [number, number]; pace: number };
 export type Floor = { x: number; z: number; w: number; d: number; kind: "wood" | "tile" | "carpet" | "grass" | "plain" | "road"; color: string; y?: number };
 export type Pitch = { x: number; z: number; hw: number; hd: number; goalW: number; keeper: CastId };
 export type Pit = { x: number; z: number; hw: number; hd: number; n: number };
@@ -187,6 +195,12 @@ export type Stage = {
   /** 처음 별 가로등이 서는 자리 */
   posts?: [number, number][];
   bgm?: BgmTrack;
+  /** 밖으로 나가는 문이 없는 층 */
+  noExit?: boolean;
+  /** 물건을 눌러 다른 활동으로 갔다가 돌아올 건물 */
+  home?: InsideId;
+  zones?: Zone[];
+  kids?: Kid[];
 };
 
 /* ---------- 모양 옮기기 ---------- */

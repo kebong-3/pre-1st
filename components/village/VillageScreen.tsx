@@ -299,8 +299,8 @@ export default function VillageScreen() {
               </motion.div>
             ) : newcomer ? null : (
               <motion.div key="bar" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="pointer-events-none! flex items-end justify-between [&>*]:pointer-events-auto">
-                {/* 바로 놀고 싶을 때: 학교 한 주(둘째 주·손바닥 나무도 여기서), 새 나라로 가는 기차. 숨바꼭질은 지도 안에 */}
-                <Link href="/week" onClick={() => playSfx("bell")} className={`${PLAY_NOW} from-lime-400 to-emerald-600 [--chunky:#2b8a3e]`}>
+                {/* 바로 놀고 싶을 때: 세 층짜리 학교의 하루(학교 한 주로도 이어진다), 새 나라로 가는 기차. 숨바꼭질은 지도 안에 */}
+                <Link href="/school" onClick={() => playSfx("bell")} className={`${PLAY_NOW} from-lime-400 to-emerald-600 [--chunky:#2b8a3e]`}>
                   <span className="text-4xl" aria-hidden>
                     🏫
                   </span>

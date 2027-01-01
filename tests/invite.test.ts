@@ -10,7 +10,7 @@ import { seeded } from "@/lib/village";
 
 const empty: InviteSource = { daysDone: [], storySeen: [], lifeDone: {}, schoolDays: ALL_SCHOOL_DAYS.map((d) => d.id) };
 const all: InviteSource = {
-  daysDone: empty.schoolDays,
+  daysDone: [...empty.schoolDays, "sim-science"],
   storySeen: ["cloud", "hide", "sound", "pal-freeze", "voice:guess", ...STORIES.map((s) => `show:${s.id}`), ...LAND_IDS.flatMap((l) => [0, 1, 2].map((n) => landKey(taleId(l, n))))],
   lifeDone: {},
   schoolDays: empty.schoolDays,

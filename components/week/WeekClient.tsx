@@ -9,6 +9,7 @@ import AnalogClock from "@/components/minigame/AnalogClock";
 import StageClient from "@/components/stage/StageClient";
 import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
+import { isLabId } from "@/lib/labs";
 import { LIFE_BY_ID, type LifeId } from "@/lib/life";
 import { inBloom, leafOut, leavesOut, palmParts } from "@/lib/palm-tree";
 import { nextDayIndex, periodKey, periodStage, resumePeriod, SCHOOL_WEEKS, WEEK_NAMES, weekOf, withPalm, type SchoolDay } from "@/lib/school-week";
@@ -107,7 +108,7 @@ function Period({ day, n, onBack, onFinish }: { day: SchoolDay; n: number; onBac
   });
   return <StageClient st={st} after={after} land back={{ emoji: "🗓️", label: day.day, go: onBack }} onFinish={onFinish} />;
 }
-const playsOf = (p: SchoolDay["periods"][number]): LifeId[] => (p.quest.steps ?? []).flatMap((s) => s.play ?? []);
+const playsOf = (p: SchoolDay["periods"][number]): LifeId[] => (p.quest.steps ?? []).flatMap((s) => (s.play && !isLabId(s.play) ? s.play : []));
 
 /* ---------- 주 고르기 ---------- */
 

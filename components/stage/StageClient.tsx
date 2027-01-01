@@ -17,6 +17,7 @@ import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
 import { CHARACTERS, type CastId } from "@/lib/cast";
 import { insideHref, type InsideId } from "@/lib/inside";
+import { isLabId } from "@/lib/labs";
 import { playSfx, type Sfx } from "@/lib/sfx";
 import type { Stage, Step, Thing } from "@/lib/stage";
 import { landKey } from "@/lib/land-stars";
@@ -29,6 +30,8 @@ const StageScene = dynamic(() => import("./StageScene"), { ssr: false });
 const loadLife = () => import("@/components/life/LifeClient");
 /** 이야기 도중에 겹쳐 여는 손놀이 */
 const LifeClient = dynamic(loadLife, { ssr: false, loading: () => <p className="font-display grid min-h-dvh place-items-center text-2xl text-slate-600">준비하는 중…</p> });
+
+const LabPlay = dynamic(() => import("@/components/school/LabPlay"), { ssr: false, loading: () => <p className="font-display grid min-h-dvh place-items-center text-2xl text-slate-600">준비하는 중…</p> });
 
 /** friend: 줄 서서 따라오는 이름 없는 친구들 */
 type Who = CastId | "pet" | "friend";
@@ -51,7 +54,7 @@ const GOAL_LINES: { who: Who; text: string }[] = [
   { who: "popo", text: "삐약삐약! 다섯 골! 최고로 신난다!" },
 ];
 
-export default function StageClient({ st, after, land, onNext, onFinish, back }: { st: Stage; /** 이야기가 끝나는 순간부터 보여 줄 모습(물건 모양만 다른 같은 무대) */ after?: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void; /** 이야기가 끝나면 상 화면 대신 부른다(학교 한 주) */ onFinish?: () => void; /** 왼쪽 위 돌아가기 */ back?: { emoji: string; label: string; go: () => void } }) {
+export default function StageClient({ st, after, land, onNext, onFinish, onFloor, onStep, tally, hud, back }: { st: Stage; /** 이야기가 끝나는 순간부터 보여 줄 모습(물건 모양만 다른 같은 무대) */ after?: Stage; land: boolean; /** 다음 이야기로(없으면 단추를 안 보인다) */ onNext?: () => void; /** 이야기가 끝나면 상 화면 대신 부른다(학교 한 주) */ onFinish?: () => void; /** 계단을 밟았을 때 */ onFloor?: (to: 1 | 2 | 3, stairs: string) => void; /** 할 일 하나를 마쳤을 때(이 무대 안의 번호) */ onStep?: (i: number) => void; /** 여러 층에 걸친 할 일 수(이 무대 앞에서 한 것, 모두) */ tally?: { from: number; total: number }; /** 오른쪽 위 추가 단추 */ hud?: React.ReactNode; /** 왼쪽 위 돌아가기 */ back?: { emoji: string; label: string; go: () => void } }) {
   const router = useRouter();
   const hydrated = useHydrated();
   const pet = useAppStore((s) => s.pet);
@@ -61,6 +64,8 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
   const simRef = useRef<Sim>(first);
   const apiRef = useRef<StageApi | null>(null);
   const [near, setNear] = useState<string | null>(null);
+  /** 막 들어선 방 이름 */
+  const [zone, setZone] = useState<{ i: number; at: number } | null>(null);
   const [mode, setMode] = useState<Sim["mode"]>("walk");
   const [count, setCount] = useState(0);
   const [done, setDone] = useState(false);
@@ -94,8 +99,8 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
     const q = st.quest;
     const held = kind === "carry" && s.carry >= 0 ? q.items[s.carry] : null;
     const text = kind === "steps" ? q.steps![Math.min(s.step, q.steps!.length - 1)].tip : held ? `이 물건은 ${held.toName}! 화살표를 따라가 보자!` : q.ask;
-    speakOut(kind === "steps" || held ? "pet" : (st.npcs[0]?.who ?? "pet"), text, 6000);
-  }, [speakOut, st, kind]);
+    speakOut(kind === "steps" || held || (land && !total) ? "pet" : (st.npcs[0]?.who ?? "pet"), text, 6000);
+  }, [speakOut, st, kind, land, total]);
 
   useEffect(() => {
     const list = timers.current;
@@ -153,11 +158,12 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
       playSfx("open");
       later(420, () => {
         stopSpeaking();
-        rememberInside(st.id as InsideId);
-        router.push(insideHref(href, st.id as InsideId));
+        const from = st.home ?? (st.id as InsideId);
+        rememberInside(from);
+        router.push(insideHref(href, from));
       });
     },
-    [later, router, st.id],
+    [later, router, st.home, st.id],
   );
 
   /** 할 일을 다 했을 때: 꽃가루 → 마무리 대화 */
@@ -223,6 +229,15 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
       const s = simRef.current;
       const at = list.find((e) => e.t === "step");
       const opens = at?.t === "step" ? st.quest.steps![at.i] : null;
+      const stairs = list.find((e) => e.t === "act" && e.thing.act.t === "floor");
+      if (stairs?.t === "act" && stairs.thing.act.t === "floor") {
+        // 층을 옮기는 동안은 걷기를 멈추고, 이 층의 마무리는 하지 않는다
+        s.paused = true;
+        setSay(null);
+        playSfx("step");
+        onFloor?.(stairs.thing.act.to, stairs.thing.id);
+        return;
+      }
       const pickLine = (k: string) => WHOOPS[k][Math.floor(Math.random() * WHOOPS[k].length)];
       for (const e of list) {
         if (e.t === "jump") playSfx("jump");
@@ -281,6 +296,7 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
           playSfx("ding");
           apiRef.current?.burst(`${q.emoji}✨`, 10);
           setCount(progressOf(s));
+          onStep?.(e.i);
           if (q.play) openPlay(q, e.i === total - 1);
           else if (e.i < total - 1) later(q.to.startsWith("npc:") ? 0 : 2300, () => speakOut(q.who, q.text, 5200));
         } else if (e.t === "wait") {
@@ -296,7 +312,8 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
           setCount(progressOf(s));
           const l = GOAL_LINES[(e.n - 1) % GOAL_LINES.length];
           later(700, () => speakOut(l.who, l.text, 3400));
-        } else if (e.t === "act") act(e.thing);
+        } else if (e.t === "zone") setZone({ i: e.i, at: performance.now() });
+        else if (e.t === "act") act(e.thing);
         else if (e.t === "talk") {
           const n = st.npcs[e.npc];
           playSfx("pop");
@@ -318,11 +335,11 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
           return;
         }
         if (thing.burst) apiRef.current?.burst(thing.burst, 10);
-        if (a.t !== "say" && a.t !== "launch" && a.t !== "lamp") setMode(a.t);
+        if (a.t !== "say" && a.t !== "launch" && a.t !== "lamp" && a.t !== "floor") setMode(a.t);
         if (!opens?.play) speakOut(land ? "pet" : st.hello.who, thing.line, 3600);
       }
     },
-    [goActivity, land, later, router, speakOut, finale, openPlay, st, total, kind],
+    [goActivity, land, later, router, speakOut, finale, openPlay, onFloor, onStep, st, total, kind],
   );
 
   const nextTalk = () => {
@@ -440,9 +457,10 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
               <span aria-hidden className="text-2xl">
                 {done ? "🌟" : (stepNow?.emoji ?? holding?.emoji ?? st.quest.emoji)}
               </span>
-              {count} / {total}
+              {(tally?.from ?? 0) + count} / {tally?.total ?? total}
             </button>
           )}
+          {hud}
           {!land &&
             mode === "walk" &&
             goSpots.map((g) => (
@@ -453,6 +471,13 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
             ))}
         </div>
       </header>
+
+      {/* 들어선 방 이름 */}
+      {zone && !talk && !reward && st.zones && (
+        <p key={zone.at} className="zone-sign font-display pointer-events-none absolute inset-x-0 top-[calc(max(10px,env(safe-area-inset-top))+154px)] z-10 mx-auto w-fit rounded-[22px] border-4 border-white bg-amber-300 px-5 py-2 text-2xl text-amber-950 shadow-lg" role="status">
+          {st.zones[zone.i].emoji} {st.zones[zone.i].name}
+        </p>
+      )}
 
       {/* 말풍선 */}
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(122px+env(safe-area-inset-bottom))] z-10 px-3" aria-live="polite">
@@ -556,7 +581,7 @@ export default function StageClient({ st, after, land, onNext, onFinish, back }:
     {play?.ready && play.step.play && (
       <div className="fixed inset-0 z-50 bg-amber-50">
         <Suspense fallback={null}>
-          <LifeClient id={play.step.play} onExit={closePlay} />
+          {isLabId(play.step.play) ? <LabPlay id={play.step.play} onExit={closePlay} /> : <LifeClient id={play.step.play} onExit={closePlay} />}
         </Suspense>
       </div>
     )}

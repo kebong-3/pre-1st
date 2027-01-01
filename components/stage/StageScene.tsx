@@ -12,7 +12,7 @@ import { labelTexture, LOOK, setLook, toonGradient } from "@/components/village/
 import { castLook, CHARACTERS } from "@/lib/cast";
 import { localDateKey, stageFromXp, type Stage as PetStage } from "@/lib/pet";
 import { landKey, STAR_LANDS } from "@/lib/land-stars";
-import { solidAt, type Floor, type Npc, type Part, type Pick, type Pit, type Pitch, type Solid, type Stage, type Thing } from "@/lib/stage";
+import { solidAt, type Floor, type Kid, type Npc, type Part, type Pick, type Pit, type Pitch, type Solid, type Stage, type Thing, type Zone } from "@/lib/stage";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import Parts from "./Parts";
@@ -175,6 +175,7 @@ function emojiTexture(e: string, glow = false) {
 function ThingView({ g, simRef }: { g: Thing; simRef: Ref<Sim> }) {
   const root = useRef<THREE.Group>(null);
   const icon = useRef<THREE.Sprite>(null);
+  const tag = useRef<THREE.Sprite>(null);
   const seat = useRef<THREE.Group>(null);
   const tall = useMemo(() => Math.min(4.6, Math.max(g.solid?.top ?? 0, ...g.parts.map((p) => p[2] + p[5] / 2), 1)), [g]);
   const swing = g.act.t === "swing";
@@ -197,6 +198,8 @@ function ThingView({ g, simRef }: { g: Thing; simRef: Ref<Sim> }) {
       i.visible = v > 0.03;
       i.position.y = tall + 0.55 + (on ? 0.25 : 0) + Math.sin(s.t * 3 + g.x) * 0.09;
     }
+    // 카메라와 펫 사이에 낀 이름표는 화면을 가리므로 숨긴다
+    if (tag.current) tag.current.visible = s.st.mode !== "room" || g.z < s.b.z + 1.5;
     if (seat.current) seat.current.rotation.x = s.seat?.thing === g ? -s.seat.a : Math.sin(s.t * 1.4 + g.x) * 0.12;
   });
   return (
@@ -213,7 +216,7 @@ function ThingView({ g, simRef }: { g: Thing; simRef: Ref<Sim> }) {
         <spriteMaterial map={emojiTexture(g.emoji, true)} depthTest={false} transparent />
       </sprite>
       {g.tag && g.act.t !== "go" && (
-        <sprite position={[0, tall + 1.9, 0.3]} scale={[2.9, 0.9, 1]} renderOrder={4}>
+        <sprite ref={tag} position={[0, tall + 1.9, 0.3]} scale={[2.9, 0.9, 1]} renderOrder={4}>
           <spriteMaterial map={labelTexture(g.label, "#FFF9DB")} transparent />
         </sprite>
       )}
@@ -374,6 +377,61 @@ function Buddy({ it, i, simRef }: { it: Pick; i: number; simRef: Ref<Sim> }) {
       <sprite ref={bubble} position-y={2.5} scale={1}>
         <spriteMaterial map={emojiTexture(it.emoji, true)} transparent />
       </sprite>
+    </group>
+  );
+}
+
+/** 교실 문 위의 간판. 그 방에 들어가면 펫을 가리지 않게 사라진다 */
+function DoorSign({ i, z, simRef }: { i: number; z: Zone; simRef: Ref<Sim> }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const o = g.current;
+    if (!o) return;
+    const inside = simRef.current.b.z < z.z1 + 0.4;
+    o.scale.setScalar(o.scale.x + ((inside ? 0.001 : 1) - o.scale.x) * 0.2);
+    o.visible = o.scale.x > 0.05;
+  });
+  return (
+    <group ref={g} position={z.sign}>
+      <sprite position-y={0.1} scale={[2.9, 0.9, 1]} renderOrder={4}>
+        <spriteMaterial map={labelTexture(z.name, ["#FFF3BF", "#FFE3E3", "#E5DBFF", "#D3F9D8", "#D0EBFF"][i % 5])} transparent />
+      </sprite>
+      <sprite position-y={0.95} scale={0.85} renderOrder={5}>
+        <spriteMaterial map={emojiTexture(z.emoji, true)} transparent />
+      </sprite>
+    </group>
+  );
+}
+
+/** 두 자리를 오가는 친구. 펫이 가까이 오면 멈춰 서서 바라본다 */
+function KidView({ k, i, simRef }: { k: Kid; i: number; simRef: Ref<Sim> }) {
+  const g = useRef<THREE.Group>(null);
+  const walk = useRef({ u: 0, dir: 1, wait: i, go: false });
+  useFrame((_, dt) => {
+    const o = g.current;
+    const s = simRef.current;
+    if (!o || s.paused) return;
+    const w = walk.current;
+    const near = Math.hypot(s.b.x - o.position.x, s.b.z - o.position.z) < 2.2;
+    w.wait = Math.max(0, w.wait - dt);
+    w.go = !near && w.wait === 0;
+    const dx = k.to[0] - k.from[0];
+    const dz = k.to[1] - k.from[1];
+    if (w.go) {
+      w.u += (w.dir * k.pace * dt) / Math.hypot(dx, dz);
+      if (w.u <= 0 || w.u >= 1) {
+        w.u = Math.max(0, Math.min(1, w.u));
+        w.dir *= -1;
+        w.wait = 1.6;
+      }
+    }
+    const want = near ? Math.atan2(s.b.x - o.position.x, s.b.z - o.position.z) : Math.atan2(dx * w.dir, dz * w.dir);
+    o.rotation.y += angleTo(o.rotation.y, want) * 0.12;
+    o.position.set(k.from[0] + dx * w.u, 0, k.from[1] + dz * w.u);
+  });
+  return (
+    <group ref={g} position={[k.from[0], 0, k.from[1]]} scale={0.85}>
+      <Pet3D species={k.species} color={k.color} stage={2 as PetStage} look={{}} isMoving={() => walk.current.go} joy={() => 0} phase={i * 1.7} />
     </group>
   );
 }
@@ -950,6 +1008,10 @@ export default function StageScene({ st, simRef, apiRef, onEvents, reduce, rest 
       ))}
       <Items st={st} simRef={simRef} />
       <Buddies st={st} simRef={simRef} />
+      {st.zones?.map((z, i) => (z.sign ? <DoorSign key={i} i={i} z={z} simRef={simRef} /> : null))}
+      {st.kids?.map((k, i) => (
+        <KidView key={i} k={k} i={i} simRef={simRef} />
+      ))}
       {st.light && <Road light={st.light} simRef={simRef} />}
       {st.posts && <StarPosts posts={st.posts} />}
       {st.wheel && <Wheel w={st.wheel} simRef={simRef} />}
