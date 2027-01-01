@@ -2,7 +2,7 @@
 
 import { hasEars } from "@/components/game/earless";
 import { useFrame } from "@react-three/fiber";
-import { useContext, useRef } from "react";
+import { useContext, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { PetLook } from "@/lib/decor";
 import { PALETTES, type PetColor, type Stage } from "@/lib/pet";
@@ -32,6 +32,8 @@ export type Pet3DProps = {
   who?: string;
   /** 귀가 산책 나갔는지(매 프레임 읽음). 주면 귀를 따로 굽는다 */
   earless?: () => boolean;
+  /** 발마다 신길 것(왼발 -1, 오른발 1). 발과 같이 움직인다 */
+  shoe?: (side: -1 | 1) => ReactNode;
 };
 
 type Pieces = { body: Baked | null; eyes: Baked | null; smile: Baked | null; tail: Baked | null; foot: Baked | null; ears: Baked | null };
@@ -72,7 +74,7 @@ function Piece({ of, shadow = false }: { of: Baked | null; shadow?: boolean }) {
 }
 
 /** 3D 펫: 2D 펫과 같은 동물·색·꾸미기를 둥근 기본 도형으로 조립 */
-function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0, earless }: Pet3DProps) {
+function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0, earless, shoe }: Pet3DProps) {
   const body = useRef<THREE.Group>(null);
   const footL = useRef<THREE.Group>(null);
   const footR = useRef<THREE.Group>(null);
@@ -142,9 +144,11 @@ function Pet3DBody({ species, color, stage, look, isMoving, joy, who, phase = 0,
       </group>
       <group ref={footL} position={[-0.22, 0.08, 0.12]}>
         <Piece of={pieces.foot} />
+        {shoe?.(-1)}
       </group>
       <group ref={footR} position={[0.22, 0.08, 0.12]}>
         <Piece of={pieces.foot} />
+        {shoe?.(1)}
       </group>
     </group>
   );

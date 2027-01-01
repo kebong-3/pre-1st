@@ -34,6 +34,8 @@ import RegionBanner from "./RegionBanner";
 import { ALL_REGIONS } from "@/lib/regions";
 import { VillageMenu, VillageTopBar } from "./VillageMenu";
 import CinemaOverlay from "./CinemaOverlay";
+import WingHud from "./WingHud";
+import { useWingUi } from "./wingUi";
 import TreasureCard from "./TreasureCard";
 import { useCinema } from "./cinema";
 import { useRegionNow } from "./regionUi";
@@ -49,7 +51,7 @@ import GateCard from "./GateCard";
 import { useGateUi } from "./gateUi";
 import FoundCard from "./FoundCard";
 import { useNatureUi } from "./natureUi";
-import { player, useVillageUi, useYardUi, walkTo } from "./playerState";
+import { player, useTravelUi, useVillageUi, useYardUi, walkTo } from "./playerState";
 import { goToBuilding } from "./World";
 import ErrandTracker from "./ErrandTracker";
 import PlayPanel, { PlayToast, TravelPill } from "./PlayPanel";
@@ -91,7 +93,9 @@ export default function VillageScreen() {
   const walked = useVillageUi((s) => s.walked);
   const [mapOpen, setMapOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const touring = useCinema((s) => s.shot !== null);
+  const gifting = useWingUi((s) => s.step !== null);
+  const travelling = useTravelUi((s) => s.on);
+  const touring = useCinema((s) => s.shot !== null) || gifting;
   const panel = usePlayUi((s) => s.panel);
   const hideOn = useHideUi((s) => s.on);
   const seeking = useSoundUi((s) => s.on);
@@ -333,11 +337,12 @@ export default function VillageScreen() {
       {!touring && !talking && !panel && !hiding && !b && !found && !palCard && <YardPad />}
       {!touring && !pal && <PlayToast />}
       <InvitePlane
-        calm={!newcomer && !touring && !talking && !panel && !hiding && !b && !gate && !found && !pal && !inYardNow && !mapOpen && !menuOpen && !byCloud && !byTheater}
+        calm={!newcomer && !travelling && !touring && !talking && !panel && !hiding && !b && !gate && !found && !pal && !inYardNow && !mapOpen && !menuOpen && !byCloud && !byTheater}
         onSpot={(id) => MAP_SPOTS.find((s) => s.id === id)?.go()}
       />
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <CinemaOverlay />
+      <WingHud />
       <TreasureCard />
       <VillageMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
       <StoryDialog />

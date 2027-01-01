@@ -58,6 +58,9 @@ import RegionSigns from "./RegionSigns";
 import Treasures from "./Treasures";
 import { SHOTS, useCinema } from "./cinema";
 import Ant from "./Ant";
+import { rampUp } from "@/lib/wings";
+import { petShoe, useWearing, WingFx } from "./WingShoes";
+import { useWingUi } from "./wingUi";
 import Ocean from "./Ocean";
 import Sparkles from "./Sparkles";
 import { Glow, LightPool } from "./glow";
@@ -68,7 +71,7 @@ import NewsBoard from "./NewsBoard";
 import Playthings from "./Playthings";
 import { leapOff, yardFrame } from "./yardPlay";
 import { yardBusy, yardFloor } from "@/lib/yard";
-import { endTravel, player, useVillageUi, walkTo } from "./playerState";
+import { endTravel, player, wingNow, useVillageUi, walkTo } from "./playerState";
 import { useStoryUi } from "./storyUi";
 import Scenery, { onGroundTap } from "./Scenery";
 import Still from "./Still";
@@ -147,6 +150,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <Gather part={part} reduce={reduce} />
       <Playthings night={night} reduce={reduce} />
       <BigPlay reduce={reduce} />
+      <WingFx reduce={reduce} />
       <PlayPark night={night} reduce={reduce} />
       <Garden reduce={reduce} />
       <Winter reduce={reduce} />
@@ -917,6 +921,7 @@ function Player() {
   const pet = useAppStore((s) => s.pet);
   const xp = useAppStore((s) => s.xp);
   const look = usePetLook();
+  const wearing = useWearing();
   const g = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const setNear = useVillageUi((s) => s.setNear);
@@ -994,7 +999,16 @@ function Player() {
     }
     if (g.current) g.current.rotation.x = 0;
     const dt = Math.min(rawDt, 0.25);
-    const step = (player.travel?.speed ?? WALK_SPEED) * dt;
+    const trip = player.travel;
+    const gift = useWingUi.getState().step;
+    if (gift) {
+      // 신발을 받는 동안에는 그 자리에서 화면을 본다
+      player.stick = null;
+      player.path = [];
+      player.ry += Math.atan2(Math.sin(-player.ry), Math.cos(-player.ry)) * Math.min(1, dt * 8);
+    }
+    const sinceGo = trip ? (performance.now() - trip.goAt) / 1000 : 0;
+    const step = trip ? (sinceGo < 0 ? 0 : trip.speed * (trip.wing ? rampUp(sinceGo) : 1)) * dt : WALK_SPEED * dt;
     const k = player.keys;
     const [sx, sz] = player.stick ?? [0, 0];
     const kx = sx + (k.has("ArrowRight") || k.has("KeyD") ? 1 : 0) - (k.has("ArrowLeft") || k.has("KeyA") ? 1 : 0);
@@ -1007,6 +1021,11 @@ function Player() {
       player.path = [];
       player.onArrive = null;
       player.pos = stepDirection(player.pos, kx, kz, step);
+    } else if (player.path.length && sinceGo < 0) {
+      // 숨을 모으는 중: 갈 쪽을 바라본다
+      const aim = player.path[player.path.length > 1 && dist(player.path[0], player.pos) < 0.6 ? 1 : 0];
+      const turn = Math.atan2(aim[0] - player.pos[0], aim[1] - player.pos[1]) - player.ry;
+      player.ry += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9);
     } else if (player.path.length) {
       let remain = step;
       // 한 프레임에 여러 지점을 지나갈 수도 있다
@@ -1076,6 +1095,16 @@ function Player() {
       g.current.rotation.y = player.ry;
       if (up && y.flip > 0 && !y.b.ground) g.current.rotation.x = (1 - y.flip) ** 2 * (1 + 2 * y.flip) * Math.PI * 2;
       g.current.rotation.z = y.dizzy > 0 ? Math.sin(y.t * 11) * 0.22 : 0;
+      // 날개 신발: 숨을 모을 때는 웅크려 바들바들, 달릴 때는 살짝 떠서 앞으로 기울인다
+      const w = wingNow();
+      const sq = w.phase === "charge" ? 1 - Math.sin(Math.min(1, w.k * 1.25) * Math.PI) * 0.2 : w.phase === "dash" ? 1.06 : w.phase === "land" ? 1 - Math.sin(Math.min(1, w.k * 2) * Math.PI) * 0.14 : 1;
+      g.current.scale.set(1.5 / Math.sqrt(sq), 1.5 * sq, 1.5 / Math.sqrt(sq));
+      if (w.phase === "charge") g.current.position.x += Math.sin(performance.now() / 18) * 0.03 * w.k;
+      if (w.phase === "dash") {
+        const k = Math.min(1, w.k * 6);
+        g.current.position.y += 0.5 * k;
+        g.current.rotation.x = 0.34 * k;
+      } else if (w.open > 0) g.current.position.y += 0.35 * w.open;
     }
     if (shadow.current) shadow.current.position.set(player.pos[0], (yarding ? yardFloor(player.yard) : groundY(player.pos)) + 0.03, player.pos[1]);
     const b = buildingAtDoor(player.pos);
@@ -1086,7 +1115,7 @@ function Player() {
   return (
     <>
       <group ref={g} scale={1.5}>
-        <Pet3D who="pet" species={pet.species} color={pet.color} stage={stageFromXp(xp)} look={look} isMoving={() => player.moving} />
+        <Pet3D who="pet" species={pet.species} color={pet.color} stage={stageFromXp(xp)} look={look} isMoving={() => player.moving} shoe={wearing ? petShoe : undefined} />
       </group>
       <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.75, 24]} />
@@ -1150,7 +1179,11 @@ function CameraRig() {
     const portrait = size.width / size.height < 0.8;
     const far = portrait ? 1.35 : 1;
     const cam = camera as THREE.PerspectiveCamera;
-    const fov = portrait ? 58 : 42;
+    // 날개 신발로 튀어 나갈 때는 화각이 확 넓어졌다 돌아온다
+    const w = wingNow();
+    const base = portrait ? 58 : 42;
+    const goal = base + (w.phase === "dash" ? 11 : w.phase === "charge" ? -5 * w.k : 0);
+    const fov = Math.abs(cam.fov - goal) < 0.05 || first.current ? goal : cam.fov + (goal - cam.fov) * (1 - Math.exp(-dt * 9));
     if (cam.fov !== fov) {
       cam.fov = fov;
       cam.updateProjectionMatrix();
@@ -1172,6 +1205,12 @@ function CameraRig() {
       want = new THREE.Vector3(...s.cam);
       lookAt = new THREE.Vector3(...s.look);
       speed = 1.1;
+    }
+    // 날개 신발을 받는 장면: 낮게 다가가고, 아래 카드에 가리지 않게 펫을 화면 위쪽에
+    if (shot === null && useWingUi.getState().step) {
+      want = new THREE.Vector3(player.pos[0], 6.4 * far, player.pos[1] + 9.4 * far);
+      lookAt = new THREE.Vector3(player.pos[0], portrait ? -0.9 : 0.2, player.pos[1] + 0.6);
+      speed = 2.6;
     }
     // 이웃과 이야기하는 중: 둘 사이로 다가가 낮게(아래 대화창에 가리지 않게 둘을 화면 위쪽에)
     const ui = useStoryUi.getState();
