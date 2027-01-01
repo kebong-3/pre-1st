@@ -372,6 +372,10 @@ export const MAILBOX_STAND: Vec2 = off(MAILBOX, -1, 1.3);
 export const NEWSBOARD: Vec2 = off(FOUNTAIN.pos, 3.6, 4.6);
 export const NEWSBOARD_STAND: Vec2 = off(NEWSBOARD, -0.4, 1.6);
 
+/** 분수 북동쪽 인형 극장. 펫은 앞(남쪽)에 선다 */
+export const THEATER: Vec2 = [9, -17];
+export const THEATER_STAND: Vec2 = off(THEATER, 0, 3.2);
+
 /** 광장 전나무(12월엔 크리스마스 트리, 분수 남서쪽). 펫은 앞(남쪽)에 선다 */
 export const XMAS_TREE: Vec2 = off(FOUNTAIN.pos, -4, 7.5);
 export const XMAS_STAND: Vec2 = off(XMAS_TREE, 0, 1.9);
@@ -406,6 +410,7 @@ export const PLACES: Place[] = [
   { id: "isle", emoji: "🌸", label: "바람 꽃섬", stand: off(ISLE.pos, 3.4, 0.6) },
   { id: "pier", emoji: "🎣", label: "바닷가 부두", stand: [(PIER.x0 + PIER.x1) / 2, PIER.z0 + 2] },
   { id: "stars", emoji: "🔭", label: "별 망원경", stand: TELESCOPE_STAND },
+  { id: "show", emoji: "🎪", label: "엉터리 인형극", stand: THEATER_STAND },
   { id: "news", emoji: "📰", label: "마을 소식판", stand: NEWSBOARD_STAND },
   { id: "mailbox", emoji: "💌", label: "우리 집 우체통", stand: MAILBOX_STAND },
 ];
@@ -472,6 +477,7 @@ export const RESERVED: { pos: Vec2; r: number }[] = [
   { pos: TELESCOPE, r: 1.6 },
   { pos: MAILBOX, r: 1.2 },
   { pos: NEWSBOARD, r: 1.4 },
+  { pos: THEATER, r: 2.6 },
   { pos: XMAS_TREE, r: 1.8 },
   { pos: COTTAGE, r: 4.2 },
 ];
@@ -556,6 +562,8 @@ function makeScenery(): Obstacle[] {
     ...GATES.map((g) => play(`gate-${g.id}`, g.pos, g.r)),
     play("mailbox", MAILBOX, 0.35),
     play("newsboard", NEWSBOARD, 0.6),
+    play("theater-l", off(THEATER, -1, 0), 1),
+    play("theater-r", off(THEATER, 1, 0), 1),
     play("xmas-tree", XMAS_TREE, 1.1),
     play("cottage", COTTAGE, 1.9),
     play("snow-mound", SNOW_MOUND, 0.7),

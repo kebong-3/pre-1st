@@ -197,9 +197,9 @@ function make(p: PulipPart, my: number, done: (p: Pcm | null) => void, stay = fa
  * 곧 할 말을 미리 만들어 둔다(다음 대사). 지금 하는 말 뒤에 줄을 서고,
  * 멈추거나 새 말을 시작해도 버리지 않으므로 짧은 다음 한 줄에만 쓴다.
  */
-export function pulipPrepare(text: string, who: string | undefined): void {
+export function pulipPrepare(text: string, who: string | undefined, parts?: PulipPart[]): void {
   if (state !== "ready" || !text.trim()) return;
-  for (const p of pulipParts(text, who)) make(p, turn, () => undefined, true);
+  for (const p of parts ?? pulipParts(text, who)) make(p, turn, () => undefined, true);
 }
 
 /** 아이폰은 옆면 무음 스위치가 켜져 있으면 이 소리만 안 들린다. 읽어 주기는 들려야 하니 "재생"으로 알린다 */

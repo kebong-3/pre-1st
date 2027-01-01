@@ -77,6 +77,7 @@ import SkyDome, { type SkyColors } from "./SkyDome";
 import HideSeek from "./HideSeek";
 import SoundSeek from "./SoundSeek";
 import CloudRide from "./CloudRide";
+import Theater from "./Theater";
 import PalYard from "./PalYard";
 import StoryWorld from "./StoryWorld";
 
@@ -164,6 +165,7 @@ export default function World({ part, reduce }: { part: DayPart; reduce: boolean
       <HideSeek reduce={reduce} />
       <SoundSeek reduce={reduce} />
       <CloudRide reduce={reduce} />
+      <Theater reduce={reduce} />
       <PalYard reduce={reduce} />
       <Player />
       <TapMarker />

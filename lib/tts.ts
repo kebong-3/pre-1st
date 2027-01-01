@@ -248,6 +248,11 @@ export function prepareLine(who: string | undefined, text: string | undefined): 
   if (text && pulipReady() && pulipCanRead(text)) pulipPrepare(text, who);
 }
 
+/** speakToy로 읽을 다음 한 줄을 미리 만들어 둔다 */
+export function prepareToy(text: string, voice: PulipVoice): void {
+  if (text && pulipReady()) pulipPrepare(text, undefined, [toyPart(text, voice)]);
+}
+
 /**
  * 정한 목소리 값으로 말한다(목소리 놀이). 여럿이면 줄줄이 이어 말한다(돌림 합창).
  * 풀잎을 못 쓰는 기기에서는 높낮이와 빠르기만 비슷하게 흉내 낸다.

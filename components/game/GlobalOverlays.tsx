@@ -56,7 +56,7 @@ function BgmRouter() {
   useEffect(() => {
     if (pathname === "/" || pathname.startsWith("/life")) return;
     // 보호자 화면·라디오(긴 읽어 주기)에서는 음악을 쉰다
-    if (pathname.startsWith("/parent") || /^\/(radio|voice)/.test(pathname)) stopBgm();
+    if (pathname.startsWith("/parent") || /^\/(radio|voice|show)/.test(pathname)) stopBgm();
     else if (/^\/inside\/(school|bus)/.test(pathname)) playBgm("school");
     else if (/^\/inside\/(library|heart)/.test(pathname)) playBgm("story");
     else if (pathname === "/inside/quest") playBgm("minigame");

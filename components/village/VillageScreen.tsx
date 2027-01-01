@@ -3,6 +3,7 @@
 import { HideBar, HideTop } from "./HideHud";
 import { useHideUi } from "./hideUi";
 import { goCloud } from "./CloudRide";
+import { TheaterInvite, useTheaterUi } from "./Theater";
 import { FlyBar, FlyInvite, FlyTop } from "./FlyHud";
 import { useCloudHere, useFlyUi } from "./flyUi";
 import { SoundBar, SoundInvite, SoundTop } from "./SoundHud";
@@ -97,6 +98,7 @@ export default function VillageScreen() {
   /** 찾기 놀이 중(숨바꼭질·소리 찾기·구름 타기) */
   const hiding = hideOn || seeking || flying;
   const byCloud = useFlyUi((s) => s.near);
+  const byTheater = useTheaterUi((s) => s.near);
   const pal = usePalUi((s) => s.asking || s.game !== null);
   const inYardNow = useYardUi((s) => s.pad !== null);
   const palCard = usePalUi((s) => s.asking !== null || s.cutting || s.mine || s.won);
@@ -205,7 +207,7 @@ export default function VillageScreen() {
         {/* 카드·단추만 손가락을 받고, 사이 빈 곳은 마을로 통과시킨다 */}
         <div className="mx-auto max-w-md [&>*]:pointer-events-auto">
           <TravelPill />
-          {!b && !gate && !found && !panel && !hiding && !pal && !talking && (inYardNow ? <PalInvite /> : byCloud ? <FlyInvite /> : <SoundInvite />)}
+          {!b && !gate && !found && !panel && !hiding && !pal && !talking && (inYardNow ? <PalInvite /> : byCloud ? <FlyInvite /> : byTheater ? <TheaterInvite /> : <SoundInvite />)}
           <AnimatePresence>
             {hint && !inYardNow && !b && !gate && !found && !panel && !hiding && !pal && (
               <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="pointer-events-none! mb-2 flex items-center justify-center gap-2 [&>button]:pointer-events-auto">
