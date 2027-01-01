@@ -12,18 +12,18 @@ afterEach(() => {
 });
 
 describe("안내 목소리 고르기", () => {
-  it("여섯이 서로 다르고, 모르는 값이면 처음 목소리로 돌아간다", () => {
-    expect(new Set(GUIDES.map((g) => JSON.stringify(g.voice))).size).toBe(6);
+  it("셋이 서로 다르고, 모르는 값이면 처음 목소리로 돌아간다", () => {
+    expect(new Set(GUIDES.map((g) => JSON.stringify(g.voice))).size).toBe(3);
     expect(new Set(GUIDES.map((g) => g.voice.base)).size).toBe(3);
     expect(guideOf("엉뚱한 값").id).toBe("clear");
     expect(pulipVoiceOf(undefined)).toBe(PULIP_VOICES.guide);
   });
   it("고르면 안내하는 말만 바뀌고 인물 목소리는 그대로다", () => {
     const bori = pulipParts("안녕?", "bori");
-    setGuide("big");
-    expect(guideId()).toBe("big");
-    expect(box.get("voice-guide")).toBe("big");
-    expect(pulipVoiceOf(undefined)).toBe(guideOf("big").voice);
+    setGuide("cozy");
+    expect(guideId()).toBe("cozy");
+    expect(box.get("voice-guide")).toBe("cozy");
+    expect(pulipVoiceOf(undefined)).toBe(guideOf("cozy").voice);
     expect(pulipParts("안녕?", "bori")).toEqual(bori);
   });
   it("빠르기는 모두에게, 알아들을 만한 만큼만 바뀐다", () => {

@@ -1,64 +1,47 @@
 /**
- * 풀잎TTS(PulipTTS, Apache-2.0)로 인물마다 다른 목소리 만들기.
- * 바탕 목소리는 풀잎·서리·바람 셋뿐이라, 다섯 가지를 섞어 스물두 인물을 나눈다.
- * - base: 바탕 목소리
- * - size: 목 크기. 만든 소리를 이 배율로 틀어 소리통을 바꾼다(1보다 크면 작은 몸, 작으면 큰 몸)
- * - pitch: 높낮이(반음)
- * - range: 억양 폭(작으면 덤덤, 크면 들썩들썩)
- * - speed: 빠르기
- * 문장마다의 말투 리듬은 lib/voices.ts의 voiceParts, 그 말의 기분은 lib/feel.ts에서 얹는다.
+ * 풀잎TTS(PulipTTS, Apache-2.0) 목소리 셋을 누가 쓰는지.
+ * - 주인공(내 펫)은 풀잎, 보리 선생님은 서리, 놀이 안내와 이야기 해설은 바람.
+ * - 나머지 친구들은 미리 녹음한 제 목소리가 먼저다(lib/recorded.ts). 녹음이 없는 말만 아래 바탕 목소리로 읽는다.
+ * - 아무도 늘이거나 줄이지 않는다. 억지로 빠르거나 느리거나 높게 만든 목소리는 어색하게 들린다.
+ * 크기·높이·억양을 바꾸는 값은 목소리 요술 상자와 인형극(일부러 웃긴 목소리)에서만 쓴다.
  */
-import { feelOf } from "./feel";
 import { guideId, guideOf, GUIDES, paceK } from "./guide-voice";
-import { voiceOf, voiceParts, type VoiceWho } from "./voices";
+import { voiceParts, type VoiceWho } from "./voices";
 
 export const PULIP_BASE = { pulip: 0, seori: 1, baram: 2 } as const;
 export type PulipVoice = { base: keyof typeof PULIP_BASE; size: number; pitch: number; range: number; speed: number };
 
+const plain = (base: keyof typeof PULIP_BASE): PulipVoice => ({ base, size: 1, pitch: 0, range: 1, speed: 1 });
+
 export const PULIP_VOICES: Record<VoiceWho | "guide", PulipVoice> = {
-  // 놀이 안내(인물이 없는 말): 처음에는 가장 또렷한 풀잎 그대로. 아이가 고르면 바뀐다(lib/guide-voice.ts)
+  // 놀이 안내(인물이 없는 말): 처음에는 바람. 아이가 고르면 바뀐다(lib/guide-voice.ts)
   guide: GUIDES[0].voice,
-  narrator: { base: "seori", size: 1, pitch: 0, range: 1.1, speed: 0.93 },
-  bori: { base: "baram", size: 0.84, pitch: -3.5, range: 1, speed: 0.92 },
-  popo: { base: "pulip", size: 1.1, pitch: 1, range: 0.75, speed: 0.88 },
-  tori: { base: "baram", size: 1.02, pitch: 1.5, range: 1.2, speed: 1.06 },
-  nuri: { base: "baram", size: 0.75, pitch: -5.5, range: 0.75, speed: 0.8 },
-  nabi: { base: "seori", size: 1.04, pitch: 1.5, range: 1.35, speed: 0.94 },
-  ttaeng: { base: "pulip", size: 1.22, pitch: 0, range: 1.2, speed: 1 },
-  kkokkal: { base: "baram", size: 1.18, pitch: 3, range: 1.4, speed: 1.1 },
-  hotteok: { base: "baram", size: 1.1, pitch: 0, range: 1.35, speed: 0.95 },
-  bangah: { base: "seori", size: 0.93, pitch: -2.5, range: 1.25, speed: 0.82 },
-  dahae: { base: "baram", size: 0.78, pitch: -1.5, range: 1.4, speed: 0.96 },
-  somi: { base: "seori", size: 1.02, pitch: 0.5, range: 1.05, speed: 1.08 },
-  neuti: { base: "seori", size: 0.86, pitch: -4, range: 0.85, speed: 0.82 },
-  banjjak: { base: "baram", size: 0.92, pitch: -5.5, range: 1.25, speed: 0.82 },
-  kongi: { base: "pulip", size: 1.12, pitch: -1, range: 1.35, speed: 1.12 },
-  sagak: { base: "baram", size: 1.14, pitch: 1, range: 0.65, speed: 0.84 },
-  maekom: { base: "baram", size: 1.1, pitch: 3.5, range: 1.2, speed: 0.95 },
-  pet: { base: "pulip", size: 1.32, pitch: 1.5, range: 1.25, speed: 1 },
-  mongle: { base: "seori", size: 1.18, pitch: 2, range: 0.85, speed: 0.86 },
-  dj: { base: "baram", size: 0.95, pitch: 0, range: 1.45, speed: 1 },
-  classmate: { base: "pulip", size: 1.05, pitch: -2.5, range: 1.25, speed: 1.06 },
+  narrator: plain("baram"),
+  bori: plain("seori"),
+  pet: plain("pulip"),
+  popo: plain("pulip"),
+  tori: plain("baram"),
+  nuri: plain("baram"),
+  nabi: plain("seori"),
+  ttaeng: plain("pulip"),
+  kkokkal: plain("baram"),
+  hotteok: plain("baram"),
+  bangah: plain("seori"),
+  dahae: plain("baram"),
+  somi: plain("seori"),
+  neuti: plain("seori"),
+  banjjak: plain("baram"),
+  kongi: plain("pulip"),
+  sagak: plain("baram"),
+  maekom: plain("baram"),
+  mongle: plain("seori"),
+  dj: plain("baram"),
+  classmate: plain("pulip"),
 };
 
 export function pulipVoiceOf(who: string | undefined | null): PulipVoice {
   return (who && (PULIP_VOICES as Record<string, PulipVoice>)[who]) || (who ? PULIP_VOICES.narrator : guideOf(guideId()).voice);
 }
-
-/** 그 말의 기분이 목소리에 묻어난다(반음, 억양 배율, 빠르기 배율) */
-const MOODS: Partial<Record<ReturnType<typeof feelOf>["mood"], [number, number, number]>> = {
-  cheer: [1, 1.15, 1.03],
-  giggle: [0.7, 1.15, 1.04],
-  surprised: [1.4, 1.2, 1.05],
-  love: [0.4, 1.08, 0.96],
-  yummy: [0.5, 1.1, 0.98],
-  sad: [-1, 0.8, 0.92],
-  worried: [0.4, 0.85, 0.96],
-  sleepy: [-1, 0.7, 0.87],
-  dizzy: [0, 1.25, 0.9],
-  shy: [0.3, 0.85, 0.94],
-  proud: [-0.5, 1.1, 0.97],
-};
 
 const JAMO: Record<string, string> = {
   ㄱ: "기역", ㄴ: "니은", ㄷ: "디귿", ㄹ: "리을", ㅁ: "미음", ㅂ: "비읍", ㅅ: "시옷", ㅇ: "이응", ㅈ: "지읒", ㅊ: "치읓", ㅋ: "키읔", ㅌ: "티읕", ㅍ: "피읖", ㅎ: "히읗",
@@ -130,11 +113,9 @@ export function toyPart(text: string, v: PulipVoice, gapAfter = 0, volume = 1): 
   };
 }
 
-/** 대사를 문장마다 풀잎TTS에 넘길 값으로 바꾼다 */
+/** 대사를 문장마다 풀잎TTS에 넘길 값으로 바꾼다. 빠르기는 보호자가 고른 것만 따른다 */
 export function pulipParts(text: string, who?: string | null): PulipPart[] {
   const v = pulipVoiceOf(who);
-  const own = voiceOf(who);
-  const [dp, dr, ds] = MOODS[feelOf(text, who ?? undefined).mood] ?? [0, 1, 1];
   const pace = paceK();
   const parts = voiceParts(text, who)
     .map((p) => ({ ...p, text: pulipText(p.text) }))
@@ -143,11 +124,10 @@ export function pulipParts(text: string, who?: string | null): PulipPart[] {
     text: p.text,
     voice: PULIP_BASE[v.base],
     size: v.size,
-    pitch: clamp(v.pitch + dp + 12 * Math.log2(p.pitch / own.pitch), -7, 7),
-    range: clamp(v.range * dr, 0.55, 1.55),
-    // 목 크기만큼 빨리(느리게) 틀 테니 그만큼 되돌려 놓는다
-    speed: clamp((v.speed * pace * ds * (p.rate / own.rate)) / v.size, 0.6, 1.6),
-    volume: Math.max(0.7, p.volume),
-    gapAfter: i === parts.length - 1 ? 0 : p.gapAfter,
+    pitch: v.pitch,
+    range: v.range,
+    speed: clamp(v.speed * pace, 0.6, 1.6),
+    volume: 1,
+    gapAfter: i === parts.length - 1 ? 0 : Math.min(420, p.gapAfter),
   }));
 }

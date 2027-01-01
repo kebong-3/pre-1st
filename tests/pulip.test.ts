@@ -1,41 +1,27 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { GUIDES } from "@/lib/guide-voice";
 import { OFFLINE_ROUTES, serviceWorkerSource } from "@/lib/offline";
 import { PULIP_VOICES, pulipCanRead, pulipParts, pulipText, pulipVoiceOf } from "@/lib/pulip-voices";
 import { VOICES } from "@/lib/voices";
 
 describe("풀잎 목소리", () => {
-  it("모든 인물에게 목소리가 있고, 귀로 가릴 만큼 서로 다르다", () => {
+  it("모든 인물에게 목소리가 있고, 아무도 늘이거나 줄이지 않는다", () => {
     for (const who of Object.keys(VOICES)) expect(PULIP_VOICES, who).toHaveProperty(who);
-    const all = Object.entries(PULIP_VOICES);
-    for (let i = 0; i < all.length; i++)
-      for (let j = i + 1; j < all.length; j++) {
-        const [an, a] = all[i];
-        const [bn, b] = all[j];
-        // 바탕이 같으면 높이(목 크기 포함)·억양·빠르기 가운데 뚜렷이 다른 게 있어야 한다
-        const semis = Math.abs(a.pitch + 12 * Math.log2(a.size) - b.pitch - 12 * Math.log2(b.size));
-        const far = semis / 1.5 + Math.abs(a.range - b.range) / 0.3 + Math.abs(a.speed - b.speed) / 0.12;
-        expect(a.base !== b.base || far >= 1, `${an}·${bn}`).toBe(true);
-      }
-  });
-
-  it("바탕 목소리 셋을 골고루 쓴다", () => {
-    for (const base of ["pulip", "seori", "baram"]) expect(Object.values(PULIP_VOICES).filter((v) => v.base === base).length).toBeGreaterThanOrEqual(5);
-  });
-
-  it("문장마다 알아들을 만한 값만 넘기고, 기분에 따라 달라진다", () => {
-    for (const who of Object.keys(PULIP_VOICES))
+    for (const v of [...Object.values(PULIP_VOICES), ...GUIDES.map((g) => g.voice)]) expect(v).toMatchObject({ size: 1, pitch: 0, range: 1, speed: 1 });
+    for (const who of [undefined, ...Object.keys(PULIP_VOICES)])
       for (const text of ["안녕? 반가워! 나는… 음, 천천히 말할게.", "으악! 큰일이야!", "속상해서 눈물이 났어."])
-        for (const p of pulipParts(text, who)) {
-          expect(p.speed).toBeGreaterThanOrEqual(0.6);
-          expect(p.speed).toBeLessThanOrEqual(1.6);
-          expect(Math.abs(p.pitch)).toBeLessThanOrEqual(7);
-          expect(p.range).toBeGreaterThanOrEqual(0.5);
-          expect(p.range).toBeLessThanOrEqual(1.7);
-          expect(p.volume).toBeGreaterThanOrEqual(0.7);
-        }
-    expect(pulipParts("신난다!", "bori")[0].pitch).toBeGreaterThan(pulipParts("속상해!", "bori")[0].pitch);
-    expect(pulipParts("하나. 둘.", "bori").at(-1)!.gapAfter).toBe(0);
+        for (const p of pulipParts(text, who)) expect(p, `${who} ${text}`).toMatchObject({ size: 1, pitch: 0, range: 1, speed: 1, volume: 1 });
+  });
+
+  it("주인공은 풀잎, 선생님은 서리, 안내와 해설은 바람이다", () => {
+    expect([PULIP_VOICES.pet.base, PULIP_VOICES.bori.base, PULIP_VOICES.guide.base, PULIP_VOICES.narrator.base]).toEqual(["pulip", "seori", "baram", "baram"]);
+  });
+
+  it("문장 사이는 쉬고, 읽을 글자가 없으면 말하지 않는다", () => {
+    const parts = pulipParts("하나. 둘.", "bori");
+    expect(parts[0].gapAfter).toBeGreaterThan(0);
+    expect(parts.at(-1)!.gapAfter).toBe(0);
     expect(pulipParts("🎉", "bori")).toEqual([]);
   });
 

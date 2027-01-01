@@ -1,6 +1,6 @@
 "use client";
 
-/** 목소리 오디션: 여섯이 서로 읽어 주겠다고 나선다. 톡 하면 무대로 뛰어나와 한마디, 마음에 들면 "너로 정했어!" */
+/** 목소리 오디션: 셋이 서로 읽어 주겠다고 나선다. 톡 하면 무대로 뛰어나와 한마디, 마음에 들면 "너로 정했어!" */
 
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -13,14 +13,12 @@ import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import { speak, speakToy, stopSpeaking } from "@/lib/tts";
 
-const PER = 3;
-const ENTER = { clear: "tick", cozy: "slide", brave: "toot", big: "drum", tiny: "ding", pet: "squeak" } as const;
+const ENTER = { clear: "toot", cozy: "slide", pet: "squeak" } as const;
 
 export default function Audition({ onHome }: { onHome: () => void }) {
   const reduce = useReducedMotion() ?? false;
   const mine = useSyncExternalStore(subscribeGuide, guideId, () => "clear" as GuideId);
   const finishFun = useAppStore((s) => s.finishFun);
-  const [page, setPage] = useState(0);
   const [who, setWho] = useState<GuideId | null>(null);
   /** 방금 뽑힌 목소리 */
   const [won, setWon] = useState(false);
@@ -89,7 +87,7 @@ export default function Audition({ onHome }: { onHome: () => void }) {
         </div>
 
         <div className="grid grid-cols-3 gap-2" role="group" aria-label="목소리 고르기">
-          {GUIDES.slice(page * PER, page * PER + PER).map((g) => (
+          {GUIDES.map((g) => (
             <button key={g.id} type="button" onClick={() => call(g)} aria-pressed={who === g.id} className={`chunky font-display relative flex min-h-32 flex-col items-center justify-center gap-1 rounded-3xl px-1 text-lg leading-tight break-keep text-slate-700 ${who === g.id ? "bg-amber-200 [--chunky:#e0b04a]" : "bg-white [--chunky:#e2e8f0]"}`}>
               <Body g={g} size={60} />
               {g.name}
@@ -99,17 +97,7 @@ export default function Audition({ onHome }: { onHome: () => void }) {
             </button>
           ))}
         </div>
-        <div className="mt-auto grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              playSfx("slide");
-              setPage(1 - page);
-            }}
-            className={`chunky font-display min-h-16 rounded-3xl bg-white text-xl text-slate-700 [--chunky:#e2e8f0] ${now ? "" : "col-span-2"}`}
-          >
-            다른 목소리 ▶
-          </button>
+        <div className="mt-auto grid min-h-16">
           {now && (
             <button
               type="button"

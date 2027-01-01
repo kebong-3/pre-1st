@@ -57,7 +57,7 @@ export type VoiceProfile = {
 };
 
 export const VOICES: Record<VoiceWho, VoiceProfile> = {
-  bori: { pitch: 0.95, rate: 0.9, volume: 1, style: "calm", gender: "male", age: "adult", slot: 0, gap: 380, cue: "teacher", feel: "어른 남자 선생님", about: "느긋하고 다정한 선생님 목소리" },
+  bori: { pitch: 0.95, rate: 0.9, volume: 1, style: "calm", gender: "female", age: "adult", slot: 0, gap: 380, cue: "teacher", feel: "차분한 어른 선생님", about: "차분하고 다정한 선생님 목소리" },
   popo: { pitch: 1.45, rate: 0.86, volume: 0.85, style: "shy", gender: "female", age: "child", slot: 1, gap: 520, cue: "chirp", feel: "수줍은 여자아이", about: "작고 수줍은 삐약 목소리" },
   tori: { pitch: 1.25, rate: 1.06, volume: 1, style: "bouncy", gender: "male", age: "teen", slot: 1, gap: 260, cue: "hop", feel: "씩씩한 6학년 형·오빠", about: "깡총깡총 씩씩한 선배 목소리" },
   nuri: { pitch: 0.72, rate: 0.77, volume: 1, style: "slow", gender: "male", age: "elder", slot: 2, gap: 600, cue: "ahem", feel: "할아버지", about: "낮고 느린 할아버지 목소리" },

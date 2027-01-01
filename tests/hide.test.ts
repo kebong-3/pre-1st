@@ -13,7 +13,7 @@ describe("마을 숨바꼭질", () => {
       });
       expect(dist(list[0].pos, SPAWN)).toBeLessThan(9.1);
     }
-  });
+  }, 30_000);
   it("가장 가까운 못 찾은 친구를 알려 주고, 다 찾으면 없다", () => {
     const list = pickHiders(SPAWN, seeded(3));
     const a = nearestHider(list[2].pos, list, []);

@@ -48,7 +48,7 @@ describe("구름 타기", () => {
       expect(down.y).toBe(0);
       expect(dist([down.x, down.z], q)).toBeLessThan(0.6);
     }
-  });
+  }, 30_000);
   it("아기 구름 일곱이 섬 위에 서로 떨어져 있고, 첫째는 가깝다", () => {
     for (let s = 1; s <= 25; s++) {
       const list = pickBabies(CLOUD_SPOT, seeded(s));

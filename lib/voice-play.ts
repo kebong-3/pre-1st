@@ -4,6 +4,7 @@
  */
 import { CHARACTERS, type CastId } from "./cast";
 import { PULIP_VOICES, type PulipVoice } from "./pulip-voices";
+import { voiceOf } from "./voices";
 
 /* ---------- 누구 목소리게? ---------- */
 
@@ -23,12 +24,13 @@ export const GUESS_LINES = [
 export const NOT_ME = ["나 아니야! 나는 여기 있잖아.", "땡! 나는 이런 목소리야. 다르지?", "어, 나 불렀어? 커튼 뒤에는 다른 친구야!"];
 export const FOUND = ["들켰다! 어떻게 알았어?", "딩동댕! 귀가 정말 밝구나!", "맞아, 나야! 숨어 있느라 혼났네!"];
 
+const baseOf = (id: string) => (PULIP_VOICES as Record<string, PulipVoice>)[id].base;
+
 /** 두 목소리가 얼마나 다르게 들리는지(클수록 가리기 쉽다) */
 export function voiceGap(a: string, b: string): number {
-  const x = (PULIP_VOICES as Record<string, PulipVoice>)[a];
-  const y = (PULIP_VOICES as Record<string, PulipVoice>)[b];
-  const semi = (v: PulipVoice) => v.pitch + 12 * Math.log2(v.size) + (v.base === "pulip" ? 6 : 0);
-  return Math.abs(semi(x) - semi(y)) + Math.abs(x.speed - y.speed) * 12 + Math.abs(x.range - y.range) * 3 + (x.base === y.base ? 0 : 2);
+  const x = voiceOf(a);
+  const y = voiceOf(b);
+  return Math.abs(12 * Math.log2(x.pitch / y.pitch)) + Math.abs(x.rate - y.rate) * 12 + (x.gender === y.gender ? 0 : 3) + (x.age === y.age ? 0 : 2) + (baseOf(a) === baseOf(b) ? 0 : 3);
 }
 
 function shuffle<T>(list: readonly T[], rand: () => number): T[] {
@@ -46,12 +48,12 @@ export function makeGuess(rand: () => number = Math.random): GuessRound[] {
   const lines = shuffle(GUESS_LINES, rand);
   return Array.from({ length: GUESS_ROUNDS }, (_, r) => {
     const answer = r === GUESS_ROUNDS - 1 ? ("pet" as const) : all[r];
-    const others = all.filter((id) => id !== answer).sort((a, b) => voiceGap(answer, b) - voiceGap(answer, a));
-    // 앞쪽일수록 많이 다른 친구들 가운데서 고른다
+    const others = all.filter((id) => id !== answer && baseOf(id) !== baseOf(answer)).sort((a, b) => voiceGap(answer, b) - voiceGap(answer, a));
+    // 앞쪽일수록 많이 다른 친구들 가운데서 고른다. 녹음이 없는 기기에서도 가릴 수 있게 셋의 바탕 목소리는 늘 다르다
     const band = others.slice(Math.min(r, 3) * 2, Math.min(r, 3) * 2 + 6);
     const first = band[Math.floor(rand() * band.length)];
     // 셋이 서로도 달라야 한 명씩 지워 갈 수 있다
-    const second = band.filter((id) => id !== first).sort((a, b) => voiceGap(first, b) - voiceGap(first, a))[Math.floor(rand() * 2)];
+    const second = others.filter((id) => baseOf(id) !== baseOf(first)).sort((a, b) => voiceGap(first, b) - voiceGap(first, a))[Math.floor(rand() * 2)];
     return { answer, choices: shuffle([answer, first, second], rand), line: lines[r % lines.length] };
   });
 }
