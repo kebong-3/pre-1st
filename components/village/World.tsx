@@ -483,6 +483,16 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
     );
   }
 
+  if (b.id === "school") {
+    return (
+      <group ref={group} position={[b.pos[0], 0, b.pos[1]]} onClick={onTap}>
+        <Still key={String(night)} own>
+          <SchoolFront b={b} night={night} />
+        </Still>
+        <Sign tex={sign} y={h * 0.36} z={front + 1.72} />
+      </group>
+    );
+  }
   return (
     <group ref={group} position={[b.pos[0], 0, b.pos[1]]} onClick={onTap}>
       <Still key={String(night)} own>
@@ -532,33 +542,6 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
         )),
       )}
       {/* 건물마다 특징 */}
-      {b.id === "school" && (
-        <group>
-          <mesh castShadow position={[0, h + 1.4, 0]}>
-            <boxGeometry args={[2.4, 2.8, 2.4]} />
-            <Toon color={b.wall} />
-          </mesh>
-          <mesh castShadow position={[0, h + 3.4, 0]} rotation={[0, Math.PI / 4, 0]}>
-            <coneGeometry args={[1.9, 1.4, 4]} />
-            <Toon color={b.roof} />
-          </mesh>
-          <mesh position={[0, h + 1.7, 1.22]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.75, 0.75, 0.08, 28]} />
-            <Toon color="#ffffff" />
-          </mesh>
-          <mesh position={[0, h + 1.85, 1.28]}>
-            <boxGeometry args={[0.08, 0.5, 0.04]} />
-            <Toon color="#FF6B6B" />
-          </mesh>
-          <mesh position={[0.18, h + 1.7, 1.28]} rotation={[0, 0, Math.PI / 2]}>
-            <boxGeometry args={[0.08, 0.4, 0.04]} />
-            <Toon color="#3B2F5C" />
-          </mesh>
-          <group userData={{ live: true }}>
-            <Flag x={w / 2 + 1.2} z={front + 0.5} />
-          </group>
-        </group>
-      )}
       {b.id === "radio" && (
         <group position={[w / 2 - 1, h, -0.5]}>
           <mesh castShadow position={[0, 2, 0]}>
@@ -635,6 +618,116 @@ function BuildingMesh({ b, night }: { b: Building; night: boolean }) {
   );
 }
 const GOLDISH = "#FFC93C";
+
+/** 3층 학교: 층마다 창문 줄, 현관 지붕, 시계탑과 종루(종은 StoryWorld의 Bell이 건다) */
+function SchoolFront({ b, night }: { b: Building; night: boolean }) {
+  const [w, d, h] = b.size;
+  const front = d / 2;
+  const storey = h / 3;
+  const cols = [-4.9, -3.3, -1.7, 1.7, 3.3, 4.9];
+  return (
+    <>
+      <mesh castShadow receiveShadow position={[0, h / 2, 0]}>
+        <boxGeometry args={[w, h, d]} />
+        <Toon color={b.wall} />
+      </mesh>
+      {/* 1층 아랫단 벽돌색, 층 사이 띠 */}
+      <mesh position={[0, 0.35, 0]}>
+        <boxGeometry args={[w + 0.12, 0.7, d + 0.12]} />
+        <Toon color="#E8A87C" />
+      </mesh>
+      {[1, 2].map((i) => (
+        <mesh key={i} position={[0, storey * i, 0]}>
+          <boxGeometry args={[w + 0.16, 0.18, d + 0.16]} />
+          <Toon color={b.roof} />
+        </mesh>
+      ))}
+      {/* 평평한 옥상과 난간 */}
+      <mesh castShadow position={[0, h + 0.2, 0]}>
+        <boxGeometry args={[w + 0.5, 0.4, d + 0.5]} />
+        <Toon color={b.roof} />
+      </mesh>
+      {PAL.snow && (
+        <mesh position={[0, h + 0.46, 0]}>
+          <boxGeometry args={[w + 0.2, 0.14, d + 0.2]} />
+          <Toon color="#F8FBFD" />
+        </mesh>
+      )}
+      {/* 창문: 층마다 여섯 칸(1층 가운데는 현관) */}
+      {[0, 1, 2].map((f) =>
+        cols.map((x, i) => (
+          <group key={`${f}${i}`} position={[x, storey * f + storey * 0.56, front + 0.03]}>
+            <mesh>
+              <boxGeometry args={[1.24, 1.3, 0.06]} />
+              <Toon color="#ffffff" />
+            </mesh>
+            <mesh position={[0, 0, 0.03]}>
+              <boxGeometry args={[1.06, 1.12, 0.05]} />
+              <meshToonMaterial color={night ? "#FFE39A" : "#A5D8FF"} emissive={night ? "#FFC94D" : "#000000"} emissiveIntensity={night ? 0.9 : 0} />
+            </mesh>
+            <mesh position={[0, 0.05, 0.07]}>
+              <boxGeometry args={[0.07, 1.12, 0.03]} />
+              <Toon color="#ffffff" />
+            </mesh>
+          </group>
+        )),
+      )}
+      {/* 현관: 유리문 둘, 기둥 둘, 차양 */}
+      <mesh position={[0, 1.05, front + 0.04]}>
+        <boxGeometry args={[2, 2.1, 0.08]} />
+        <Toon color="#B5754A" />
+      </mesh>
+      {[-0.47, 0.47].map((x) => (
+        <mesh key={x} position={[x, 1.05, front + 0.1]}>
+          <boxGeometry args={[0.78, 1.84, 0.05]} />
+          <meshToonMaterial color={night ? "#FFE39A" : "#C5F6FA"} emissive={night ? "#FFC94D" : "#000000"} emissiveIntensity={night ? 0.7 : 0} />
+        </mesh>
+      ))}
+      <mesh castShadow position={[0, 2.5, front + 0.85]}>
+        <boxGeometry args={[4, 0.26, 1.7]} />
+        <Toon color={b.roof} />
+      </mesh>
+      {[-1.8, 1.8].map((x) => (
+        <mesh key={x} castShadow position={[x, 1.2, front + 1.5]}>
+          <cylinderGeometry args={[0.12, 0.12, 2.4, 10]} />
+          <Toon color="#ffffff" />
+        </mesh>
+      ))}
+      {/* 시계탑 + 종루 */}
+      <mesh castShadow position={[0, h + 1.5, 0]}>
+        <boxGeometry args={[2.8, 2.4, 2.6]} />
+        <Toon color={b.wall} />
+      </mesh>
+      <mesh position={[0, h + 1.6, 1.33]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.85, 0.85, 0.08, 28]} />
+        <Toon color="#ffffff" />
+      </mesh>
+      <mesh position={[0, h + 1.8, 1.4]}>
+        <boxGeometry args={[0.09, 0.55, 0.04]} />
+        <Toon color="#FF6B6B" />
+      </mesh>
+      <mesh position={[0.2, h + 1.6, 1.4]} rotation={[0, 0, Math.PI / 2]}>
+        <boxGeometry args={[0.09, 0.44, 0.04]} />
+        <Toon color="#3B2F5C" />
+      </mesh>
+      {[-1.25, 1.25].map((x) =>
+        [-1.1, 1.1].map((z) => (
+          <mesh key={`${x}${z}`} castShadow position={[x, h + 3.7, z]}>
+            <cylinderGeometry args={[0.13, 0.13, 2, 8]} />
+            <Toon color="#ffffff" />
+          </mesh>
+        )),
+      )}
+      <mesh castShadow position={[0, h + 5.5, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <coneGeometry args={[2.5, 1.7, 4]} />
+        <Toon color={b.roof} />
+      </mesh>
+      <group userData={{ live: true }}>
+        <Flag x={w / 2 + 1.2} z={front + 0.5} />
+      </group>
+    </>
+  );
+}
 
 function Sign({ tex, y, z }: { tex: THREE.Texture; y: number; z: number }) {
   return (

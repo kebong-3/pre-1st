@@ -55,7 +55,7 @@ export const BUILDINGS: Building[] = [
     label: "새싹 초등학교",
     emoji: "🏫",
     pos: at(0, -22),
-    size: [12, 7, 6],
+    size: [12, 7, 9],
     wall: "#FFF4E0",
     roof: "#FF8C7A",
     say: "새싹 초등학교야! 안에 들어가서 학교를 탐험해 볼까?",

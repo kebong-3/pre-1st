@@ -142,7 +142,7 @@ export const CHAPTERS: Chapter[] = [
         type: "talk",
         npc: "popo",
         at: "school",
-        hint: "현관 기둥 옆 포포에게 가 봐!",
+        hint: "현관 앞 포포에게 가 봐!",
         lines: [
           { who: "popo", text: "내 그림 찾았어! 노란 병아리 스티커!" },
           { who: "popo", text: "왼발, 오른발… 발 그림을 보니까 안 헷갈려." },
@@ -236,7 +236,7 @@ export const CHAPTERS: Chapter[] = [
         type: "talk",
         npc: "nabi",
         at: "school",
-        hint: "급식실 나비 언니에게 인사해 봐!",
+        hint: "학교 텃밭에서 급식 채소를 따는 나비 언니에게 인사해 봐!",
         lines: [
           { who: "nabi", text: "냠냠 꼭꼭! 냐옹! 급식실에 온 걸 환영해." },
           { who: "tori", text: "급식은 줄을 서서 받아. 앞 친구 등을 보고 서면 돼." },
@@ -284,7 +284,7 @@ export const CHAPTERS: Chapter[] = [
         type: "talk",
         npc: "nabi",
         at: "school",
-        hint: "학교 앞 나비 언니에게 가 봐!",
+        hint: "학교 텃밭에 있는 나비 언니에게 가 봐!",
         lines: [
           { who: "nabi", text: "오늘의 우유 도착! 냐옹!" },
           { who: "note", text: "(당근 쪽지) '여는 곳'을 찾고, 날개를 먼저 활짝! 그다음 가운데를 쏙!" },
@@ -392,22 +392,7 @@ export function storyReturnFor(from?: string | null): string {
 /* ---------- 이웃이 서 있는 곳 ---------- */
 
 /** 이웃마다 평소 건물 */
-const NPC_HOME: Record<VillageId, BuildingId> = { bori: "school", popo: "home", tori: "quest", nuri: "bus", nabi: "school", ttaeng: "school", kkokkal: "home", hotteok: "library", bangah: "library" };
-/** 같은 건물 앞에서 겹치지 않게(문 기준 x, z) */
-export const NPC_OFFSET: Record<VillageId, [number, number]> = {
-  bori: [-2.6, 0.2],
-  popo: [2.5, 0.8],
-  tori: [3.6, -0.3],
-  nuri: [-3.4, 0.9],
-  nabi: [-4.2, -0.6],
-  ttaeng: [1.6, -1.2],
-  /** 꼬깔이는 집 문이 아니라 광장 전나무 옆에 선다(npcSpot) */
-  kkokkal: [0, 0],
-  /** 2부 둘은 눈꽃 언덕 오두막 앞(npcSpot) */
-  hotteok: [0, 0],
-  bangah: [0, 0],
-};
-
+const NPC_HOME: Record<VillageId, BuildingId> = { bori: "school", popo: "home", tori: "quest", nuri: "bus", nabi: "school", ttaeng: "heart", kkokkal: "home", hotteok: "library", bangah: "library" };
 /** 지금 이야기에서 이웃이 서 있을 건물(null이면 아직 안 나옴) */
 export function npcBuilding(id: VillageId, pos: StoryPos): BuildingId | null {
   const s = pos.step;

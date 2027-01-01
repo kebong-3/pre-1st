@@ -17,10 +17,11 @@ import { playSfx } from "@/lib/sfx";
 import { useAppStore } from "@/lib/store";
 import type { Emote } from "@/lib/emote";
 import { errandMet, errandOf, errandToday } from "@/lib/errand";
-import { NPC_OFFSET, metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
+import { metPopo, npcBuilding, stepPlace, storyPos, villageFlags } from "@/lib/story";
+import { spotOf } from "@/lib/npc-spots";
 import { taleNpcVisible, taleOpen } from "@/lib/tale";
 import { useSchoolHat, useTalePos } from "./taleState";
-import { BANGAH_SPOT, blocked, BUILDING_BY_ID, doorOf, findPath, HOTTEOK_SPOT, KKOKKAL_PARTY, KKOKKAL_SPOT, MAILBOX, off, seeded, type Vec2 } from "@/lib/village";
+import { blocked, BUILDING_BY_ID, doorOf, findPath, FOUNTAIN, MAILBOX, off, seeded, type Vec2 } from "@/lib/village";
 
 const SCHOOL = BUILDING_BY_ID.get("school")!;
 import Pet3D from "./Pet3D";
@@ -35,21 +36,8 @@ const NPC_IDS = VILLAGE_IDS;
 /** 2부를 다 끝냈으면 꼬깔이는 꿈 숲 섬에서 파티 중 */
 const partyNow = () => useAppStore.getState().taleDone.includes("t6");
 
-/** 이웃이 설 자리: 건물 문 옆(막혀 있으면 조금씩 옮김) */
-export function npcSpot(id: VillageId, building: string, party = partyNow()): Vec2 {
-  if (id === "kkokkal") return party ? KKOKKAL_PARTY : KKOKKAL_SPOT;
-  if (id === "bangah") return BANGAH_SPOT;
-  if (id === "hotteok") return HOTTEOK_SPOT;
-  const b = BUILDING_BY_ID.get(building);
-  if (!b) return [0, 0];
-  const d = doorOf(b);
-  const [ox, oz] = NPC_OFFSET[id];
-  for (const k of [1, 0.7, 1.3, 0.4, 1.6]) {
-    const p: Vec2 = [d[0] + ox * k, d[1] + oz * k + (k - 1)];
-    if (!blocked(p[0], p[1])) return p;
-  }
-  return [d[0] + ox, d[1] + 1.2];
-}
+/** 이웃이 설 자리(lib/npc-spots.ts) */
+export const npcSpot = (id: VillageId, building: string, party = partyNow()): Vec2 => spotOf(id, building, party);
 
 /** 지금 그 이웃이 서 있는 건물(1부 진행에 따라 바뀐다) */
 export function npcBuildingNow(id: VillageId): string {
@@ -305,7 +293,7 @@ function Bell({ leaves, night, reduce }: { leaves: number; night: boolean; reduc
     if (g.current && !reduce) g.current.rotation.z = Math.sin(clock.elapsedTime * 1.6) * (leaves >= 8 ? 0.18 : 0.04);
   });
   return (
-    <group position={[0, 10.9, -22]}>
+    <group position={[SCHOOL.pos[0], SCHOOL.size[2] + 4.1, SCHOOL.pos[1]]}>
       <group ref={g}>
         <mesh position={[0, -0.2, 0]}>
           <sphereGeometry args={[0.55, 18, 14, 0, Math.PI * 2, 0, Math.PI / 1.6]} />
@@ -410,7 +398,7 @@ function Crosswalk() {
 
 function WelcomeMat() {
   return (
-    <group position={[0, 0.04, -17.3]}>
+    <group position={[SCHOOL.pos[0], 0.04, doorOf(SCHOOL)[1] + 0.9]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[2.6, 1.2]} />
         <meshBasicMaterial color="#FF8FA3" />
@@ -427,9 +415,9 @@ function ClassLights({ night }: { night: boolean }) {
   // 학교 창문 앞 작은 그림(별·하트·꽃) 붙이기
   const tex = useMemo(() => ["⭐", "💗", "🌼", "🐣"].map((t) => labelTexture(t, "#FFF9DB")), []);
   return (
-    <group position={[0, 0, -22]}>
-      {[-4.6, -2.6, 2.6, 4.6].map((x, i) => (
-        <mesh key={x} position={[x, 3.3, 3.56]}>
+    <group position={[SCHOOL.pos[0], 0, SCHOOL.pos[1]]}>
+      {[-4.9, -3.3, 3.3, 4.9].map((x, i) => (
+        <mesh key={x} position={[x, 3.5, 3.62]}>
           <planeGeometry args={[0.6, 0.2]} />
           <meshBasicMaterial map={tex[i]} transparent opacity={night ? 0.9 : 1} />
         </mesh>
@@ -449,7 +437,7 @@ function Bubbles({ reduce }: { reduce: boolean }) {
       const m = refs.current[i];
       if (!m) return;
       const t = reduce ? b.o : (clock.elapsedTime * b.s + b.o) % 4;
-      m.position.set(Math.cos(b.a + t * 0.3) * (1 + t * 0.4), 1.4 + t * 1.2, -6 + Math.sin(b.a + t * 0.3) * (1 + t * 0.4));
+      m.position.set(Math.cos(b.a + t * 0.3) * (1 + t * 0.4), 1.4 + t * 1.2, FOUNTAIN.pos[1] + Math.sin(b.a + t * 0.3) * (1 + t * 0.4));
       (m.material as THREE.MeshBasicMaterial).opacity = 0.55 * (1 - t / 4);
     });
   });
@@ -471,14 +459,14 @@ function Steam({ reduce }: { reduce: boolean }) {
     refs.current.forEach((m, i) => {
       if (!m) return;
       const t = reduce ? i * 0.6 : (clock.elapsedTime * 0.5 + i * 0.6) % 1.8;
-      m.position.set(SCHOOL.pos[0] + 4.5 + Math.sin(t * 3) * 0.2, 8 + t * 1.4, SCHOOL.pos[1] - 1);
+      m.position.set(SCHOOL.pos[0] + 4.5 + Math.sin(t * 3) * 0.2, SCHOOL.size[2] + 2.3 + t * 1.4, SCHOOL.pos[1] - 1);
       m.scale.setScalar(0.5 + t * 0.5);
       (m.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - t / 1.8);
     });
   });
   return (
     <>
-      <mesh castShadow position={[SCHOOL.pos[0] + 4.5, 7, SCHOOL.pos[1] - 1]}>
+      <mesh castShadow position={[SCHOOL.pos[0] + 4.5, SCHOOL.size[2] + 1, SCHOOL.pos[1] - 1]}>
         <cylinderGeometry args={[0.35, 0.4, 2.2, 10]} />
         <Toon color="#CED4DA" />
       </mesh>
@@ -542,7 +530,7 @@ function CherryTrees({ bloom, reduce }: { bloom: boolean; reduce: boolean }) {
 function Banner() {
   const tex = useMemo(() => labelTexture("🌸 입학을 축하합니다 🌸", "#FFF0F6", "#D6336C"), []);
   return (
-    <group position={[0, 0, -16]}>
+    <group position={[SCHOOL.pos[0], 0, doorOf(SCHOOL)[1] + 4.6]}>
       {[-3.4, 3.4].map((x) => (
         <mesh key={x} castShadow position={[x, 1.8, 0]}>
           <cylinderGeometry args={[0.1, 0.1, 3.6, 8]} />
