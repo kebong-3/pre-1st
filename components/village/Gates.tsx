@@ -128,17 +128,25 @@ export default function Gates({ reduce }: { reduce: boolean }) {
   );
 }
 
+/** 하늘을 나는 것이 카메라 코앞을 지나가며 화면을 가리지 않게, 가까워지면 머리 위로 넘어간다(올릴 높이) */
+const hopOver = (x: number, z: number, cam: THREE.Camera) => {
+  const k = Math.min(1, Math.max(0, (20 - Math.hypot(x - cam.position.x, z - cam.position.z)) / 10));
+  return k * k * (3 - 2 * k) * 12;
+};
+
 /** 별빛 기차: 하늘 위 무지개 길을 따라 마을을 한 바퀴 돈다 */
 function SkyTrain({ reduce }: { reduce: boolean }) {
   const cars = useRef<THREE.Group>(null);
   const list = useMemo(() => [engine, car("#FFD43B", 0), car("#69DB7C", 0), car("#74C0FC", 0), car("#B197FC", 0)], []);
   const trail = useMemo(() => range(16).map((i): Part[] => [["s", 0, 1, 0, 0.5 - i * 0.02, 0.5 - i * 0.02, 0.5 - i * 0.02, `*${C[i % 7]}`]]), []);
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const t = reduce ? 1 : clock.elapsedTime;
     cars.current?.children.forEach((o, i) => {
       const a = t * 0.11 - (i < 5 ? i * 0.052 : 0.25 + (i - 5) * 0.022);
       const R = 40;
-      o.position.set(Math.cos(a) * R, 13.5 + Math.sin(a * 5) * 1.6, Math.sin(a) * R - 6);
+      const x = Math.cos(a) * R;
+      const z = Math.sin(a) * R - 6;
+      o.position.set(x, 13.5 + Math.sin(a * 5) * 1.6 + hopOver(x, z, camera), z);
       o.rotation.y = -a - Math.PI / 2;
       // 위아래로 흐르는 길에 맞춰 기울기
       o.rotation.z = Math.cos(a * 5) * 0.2;

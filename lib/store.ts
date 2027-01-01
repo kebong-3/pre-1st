@@ -274,6 +274,9 @@ type Actions = {
 export type AppState = PersistedState & Actions;
 
 const nowIso = () => new Date().toISOString();
+/** 끝낸 날·본 이야기는 놀이를 열고 별을 한 번만 주는 기준이라, 있는 것보다 넉넉히 남긴다(모자라면 첫날 기록부터 사라진다) */
+const MAX_DAYS = 120;
+const MAX_SEEN = 1000;
 const pushLog = (log: Activity[], a: Activity) => [...log, a].slice(-MAX_LOG);
 let gainKey = 0;
 
@@ -442,7 +445,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     pendingReward: pendingReward.success && pendingReward.data && CHAPTER_BY_ID.has(pendingReward.data) ? pendingReward.data : null,
     lifeDone: lifeDone.success ? lifeDone.data : {},
     chapterDone: chapterDone.success ? [...new Set(chapterDone.data)] : [],
-    storySeen: storySeen.success ? [...new Set(storySeen.data)].slice(-300) : [],
+    storySeen: storySeen.success ? [...new Set(storySeen.data)].slice(-MAX_SEEN) : [],
     progress: progress.success
       ? {
           ...progress.data,
@@ -466,7 +469,7 @@ export function sanitizePersisted(raw: unknown): PersistedState {
     levelUp: levelUp.success && levelUp.data.to > levelUp.data.from ? (levelUp.data as LevelUp) : null,
     dayProgress: dayProgress.success ? dayProgress.data : null,
     dayStamps: dayStamps.success ? dayStamps.data : 0,
-    daysDone: daysDone.success ? [...new Set(daysDone.data)].slice(-20) : [],
+    daysDone: daysDone.success ? [...new Set(daysDone.data)].slice(-MAX_DAYS) : [],
     ants: ants.success ? [...new Set(ants.data)].slice(-MAX_ANTS) : [],
     taleDone: taleDone.success ? [...new Set(taleDone.data)].slice(0, 30) : [],
     taleStep: taleStep.success ? taleStep.data : 0,
@@ -831,7 +834,7 @@ export const useAppStore = create<AppState>()(
       finishFun: (key) => {
         const st = get();
         if (st.storySeen.includes(key)) return false;
-        set({ storySeen: [...st.storySeen, key].slice(-300), progress: { ...st.progress, stars: st.progress.stars + 1 } });
+        set({ storySeen: [...st.storySeen, key].slice(-MAX_SEEN), progress: { ...st.progress, stars: st.progress.stars + 1 } });
         return true;
       },
       errandDid: (what) => {
@@ -861,7 +864,7 @@ export const useAppStore = create<AppState>()(
       },
       markStorySeen: (id) => {
         const seen = get().storySeen;
-        if (!seen.includes(id)) set({ storySeen: [...seen, id].slice(-300) });
+        if (!seen.includes(id)) set({ storySeen: [...seen, id].slice(-MAX_SEEN) });
       },
 
       resetAll: () => set({ ...INITIAL, lastGain: null }),

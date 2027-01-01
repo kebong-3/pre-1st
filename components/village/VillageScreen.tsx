@@ -3,6 +3,7 @@
 import { HideBar, HideTop } from "./HideHud";
 import { useHideUi } from "./hideUi";
 import { goCloud } from "./CloudRide";
+import InvitePlane from "./InvitePlane";
 import { TheaterInvite, useTheaterUi } from "./Theater";
 import { FlyBar, FlyInvite, FlyTop } from "./FlyHud";
 import { useCloudHere, useFlyUi } from "./flyUi";
@@ -331,6 +332,10 @@ export default function VillageScreen() {
       )}
       {!touring && !talking && !panel && !hiding && !b && !found && !palCard && <YardPad />}
       {!touring && !pal && <PlayToast />}
+      <InvitePlane
+        calm={!newcomer && !touring && !talking && !panel && !hiding && !b && !gate && !found && !pal && !inYardNow && !mapOpen && !menuOpen && !byCloud && !byTheater}
+        onSpot={(id) => MAP_SPOTS.find((s) => s.id === id)?.go()}
+      />
       {mapOpen && <MapSheet onClose={() => setMapOpen(false)} />}
       <CinemaOverlay />
       <TreasureCard />
