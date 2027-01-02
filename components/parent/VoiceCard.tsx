@@ -111,7 +111,7 @@ export default function VoiceCard() {
       </div>
       {who && <p className="mt-2 text-sm text-stone-600">{VOICES[who].about}</p>}
       <p className="mt-3 text-xs text-stone-500">
-        읽는 글은 이 기기 안에서 소리로 바뀌고 밖으로 나가지 않아요. 목소리: 풀잎TTS(PulipTTS, Apache License 2.0). 진짜 사람의 녹음이 아닌 합성 목소리예요.
+        읽는 글은 이 기기 안에서 소리로 바뀌고 밖으로 나가지 않아요. 목소리: 풀잎TTS(PulipTTS), Qwen3-TTS(이상 Apache License 2.0), Supertonic 3(OpenRAIL-M). 모두 진짜 사람의 녹음이 아닌 합성 목소리예요. 「천천히」나 「조금 빨리」를 고르면 친구들도 풀잎TTS 목소리로 읽어요.
       </p>
     </section>
   );

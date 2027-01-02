@@ -10,12 +10,10 @@ describe("인물별 목소리", () => {
     for (const id of ["pet", "mongle", "narrator", "dj", "classmate"] as const) expect(VOICES[id]).toBeDefined();
   });
 
-  it("높낮이·빠르기는 Web Speech 범위 안이고, 알아듣기 쉽게 너무 극단적이지 않다", () => {
+  it("높낮이는 Web Speech 범위 안이고, 알아듣기 쉽게 너무 극단적이지 않다", () => {
     for (const v of Object.values(VOICES)) {
       expect(v.pitch).toBeGreaterThanOrEqual(0.6);
       expect(v.pitch).toBeLessThanOrEqual(1.9);
-      expect(v.rate).toBeGreaterThanOrEqual(0.75);
-      expect(v.rate).toBeLessThanOrEqual(1.15);
       expect(v.volume).toBeGreaterThan(0);
       expect(v.volume).toBeLessThanOrEqual(1);
       expect(v.gap).toBeGreaterThanOrEqual(150);
@@ -26,14 +24,14 @@ describe("인물별 목소리", () => {
     }
   });
 
-  it("인물마다 높낮이·빠르기 짝과 첫마디 소리가 서로 다르다", () => {
-    expect(new Set(ALL.map((id) => `${VOICES[id].pitch}/${VOICES[id].rate}`)).size).toBe(ALL.length);
+  it("인물마다 높낮이·쉼 짝과 첫마디 소리가 서로 다르다", () => {
+    expect(new Set(ALL.map((id) => `${VOICES[id].pitch}/${VOICES[id].gap}`)).size).toBe(ALL.length);
     const cues = ALL.map((id) => VOICES[id].cue).filter((c) => c !== "none");
     expect(new Set(cues).size).toBe(cues.length);
   });
 
   it("목소리가 하나뿐인 기기에서도 인물끼리 충분히 다르게 들린다", () => {
-    const eff = ALL.map((id) => ({ id, p: tunePitch(VOICES[id].pitch, id, "한국어"), r: VOICES[id].rate }));
+    const eff = ALL.map((id) => ({ id, p: tunePitch(VOICES[id].pitch, id, "한국어"), r: VOICES[id].gap / 1000 }));
     for (let i = 0; i < eff.length; i++)
       for (let j = i + 1; j < eff.length; j++) {
         const d = Math.abs(eff[i].p - eff[j].p) + Math.abs(eff[i].r - eff[j].r) * 2;
@@ -42,14 +40,14 @@ describe("인물별 목소리", () => {
   });
 
   it("나이·성별 느낌이 설정에 드러난다", () => {
-    // 할아버지는 가장 낮고 느리게, 할머니는 할아버지보다 높고 느리게, 아이는 높고 빠르게, 아기 동물은 아주 높게
+    // 할아버지는 가장 낮게, 할머니는 할아버지보다 높게, 아이는 높게, 아기 동물은 아주 높게
     const kids = ALL.filter((id) => VOICES[id].age === "child");
     const elders = ALL.filter((id) => VOICES[id].age === "elder");
     expect(VOICES.nuri.gender).toBe("male");
     expect(VOICES.bangah.gender).toBe("female");
     expect(VOICES.nuri.pitch).toBe(Math.min(...ALL.map((id) => VOICES[id].pitch)));
     expect(VOICES.bangah.pitch).toBeGreaterThan(VOICES.nuri.pitch);
-    for (const e of elders) for (const k of kids) expect(VOICES[e].rate).toBeLessThan(VOICES[k].rate);
+    for (const e of elders) expect(VOICES[e].gap).toBeGreaterThan(VOICES.kongi.gap);
     for (const k of kids) expect(VOICES[k].pitch).toBeGreaterThan(VOICES.bori.pitch);
     expect(VOICES.pet.age).toBe("baby");
     expect(VOICES.pet.pitch).toBe(Math.max(...ALL.map((id) => VOICES[id].pitch)));
@@ -60,7 +58,7 @@ describe("인물별 목소리", () => {
 
   it("사각이는 아이들 가운데 가장 느긋하다(말은 또박또박, 쉼을 길게): 같은 말을 할 때 가장 오래 걸린다", () => {
     const line = "음… 천천히 보면 보여. 이쪽이 맞는 것 같아. 같이 해 볼래?";
-    const ms = (id: VoiceWho) => voiceParts(line, id).reduce((n, p) => n + ([...p.text].length * 230) / p.rate + p.gapAfter, 0);
+    const ms = (id: VoiceWho) => voiceParts(line, id).reduce((n, p) => n + ([...p.text].length * 230) + p.gapAfter, 0);
     const kids = ALL.filter((id) => VOICES[id].age === "child" && id !== "sagak");
     for (const k of kids) expect(ms("sagak"), k).toBeGreaterThan(ms(k));
     for (const k of kids) expect(ms("kongi")).toBeLessThanOrEqual(ms(k));
@@ -118,8 +116,6 @@ describe("말투 리듬", () => {
         for (const p of voiceParts(l, id)) {
           expect(p.pitch).toBeGreaterThan(0);
           expect(p.pitch).toBeLessThanOrEqual(2);
-          expect(p.rate).toBeGreaterThanOrEqual(0.5);
-          expect(p.rate).toBeLessThanOrEqual(1.5);
         }
   });
 });

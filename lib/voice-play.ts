@@ -30,7 +30,7 @@ const baseOf = (id: string) => (PULIP_VOICES as Record<string, PulipVoice>)[id].
 export function voiceGap(a: string, b: string): number {
   const x = voiceOf(a);
   const y = voiceOf(b);
-  return Math.abs(12 * Math.log2(x.pitch / y.pitch)) + Math.abs(x.rate - y.rate) * 12 + (x.gender === y.gender ? 0 : 3) + (x.age === y.age ? 0 : 2) + (baseOf(a) === baseOf(b) ? 0 : 3);
+  return Math.abs(12 * Math.log2(x.pitch / y.pitch)) + Math.abs(x.gap - y.gap) / 120 + (x.gender === y.gender ? 0 : 3) + (x.age === y.age ? 0 : 2) + (baseOf(a) === baseOf(b) ? 0 : 3);
 }
 
 function shuffle<T>(list: readonly T[], rand: () => number): T[] {

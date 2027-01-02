@@ -55,7 +55,7 @@ describe("인물 목소리로 읽기", () => {
     expect(speak("멈추고, 보고, 건너자. 서두를 것 없단다.", "ko-KR", { onEnd: () => (ended = true) }, "nuri")).toBe(true);
     expect(spoken).toHaveLength(1);
     expect(spoken[0].voice?.name).toContain("InJoon");
-    expect(spoken[0].rate).toBeLessThan(0.85);
+    expect(spoken[0].rate).toBe(1);
     spoken[0].onend?.();
     // 쉬는 동안에도 "읽는 중"
     expect(isSpeaking()).toBe(true);
@@ -81,7 +81,7 @@ describe("인물 목소리로 읽기", () => {
     expect(b.voice?.name).toContain("SunHi");
     expect(new Set(spoken.map((u) => `${u.pitch}/${u.rate}`)).size).toBe(4);
     expect(g.pitch).toBeLessThan(b.pitch);
-    expect(k.rate).toBeGreaterThan(g.rate);
+    expect(new Set(spoken.map((u) => u.rate))).toEqual(new Set([1]));
     expect(p.pitch).toBeGreaterThan(k.pitch);
   });
 

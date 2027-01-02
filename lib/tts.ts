@@ -179,7 +179,7 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
       lastWho = who;
       lastWhoAt = Date.now();
       const cued = withCue && playVoiceCue(cue, brief);
-      duckWhileSpeaking(parts.reduce((n, p) => n + guessMs(p.text, p.rate) + p.gapAfter, 3000));
+      duckWhileSpeaking(parts.reduce((n, p) => n + guessMs(p.text, 1) + p.gapAfter, 3000));
       const voice = chooseVoice(synth.getVoices(), who, lang) ?? pickVoice(lang);
       const my = turn;
       let done = false;
@@ -194,7 +194,8 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
         const p = parts[i];
         const u = new SpeechSynthesisUtterance(p.text);
         u.lang = lang;
-        u.rate = p.rate * paceK();
+        // 빠르기는 보호자가 고른 것만(인물마다 늘이거나 줄이지 않는다)
+        u.rate = paceK();
         u.pitch = tunePitch(p.pitch, who, voice?.name);
         u.volume = p.volume;
         if (voice) u.voice = voice;
@@ -218,7 +219,7 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
         u.onerror = next;
         // onend가 오지 않는 기기에서도 다음 문장으로 넘어간다(다음 문장은 줄 서서 기다리므로 끊기지 않는다).
         // 마지막 문장은 예전처럼 onend만 믿는다(일찍 끝났다고 알리면 다음 화면이 말을 끊을 수 있다)
-        if (i < parts.length - 1) guard = setTimeout(next, guessMs(p.text, p.rate));
+        if (i < parts.length - 1) guard = setTimeout(next, guessMs(p.text, paceK()));
         synth.speak(u);
       };
       // 첫마디 소리와 말이 겹치지 않게 그만큼 기다렸다 읽는다(목소리가 나오기까지 걸리는 짧은 시간은 뺀다)
@@ -231,7 +232,7 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
     }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
-    u.rate = (lang === "ko-KR" ? 0.9 : 0.8) * paceK();
+    u.rate = (lang === "ko-KR" ? 1 : 0.8) * paceK();
     // 기기 목소리에서도 고른 안내 목소리의 높낮이만큼은 흉내 낸다
     const g = guideOf(guideId()).voice;
     u.pitch = lang === "ko-KR" ? Math.min(1.7, Math.max(0.6, 1.1 * g.size * 2 ** (g.pitch / 12))) : 1.05;
