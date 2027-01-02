@@ -1,4 +1,4 @@
-/** 무대 뒤 그림(종이로 오려 붙인 듯): 교실 칠판 · 급식실 · 신발장 */
+/** 무대 뒤 그림(종이로 오려 붙인 듯): 교실 칠판 · 급식실 · 신발장 · 보건실 · 도서관 · 빗길 · 운동장 · 숲 · 방송실 */
 export default function Backdrop({ id }: { id: string }) {
   return (
     <svg aria-hidden viewBox="0 0 320 240" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 top-6 bottom-16 h-[calc(100%-5.5rem)] w-full">
@@ -60,6 +60,92 @@ export default function Backdrop({ id }: { id: string }) {
             }),
           )}
           <path d="M0 196h320v44H0z" fill="#5ea7e5" />
+        </>
+      )}
+      {id === "tooth" && (
+        <>
+          <rect x="110" y="26" width="100" height="100" rx="26" fill="#fff" />
+          <path d="M136 52q24-16 48 0 6 20-4 54-8 8-12-16-8-12-16 0-4 24-12 16-10-34-4-54z" fill="#e7f5ff" stroke="#a5d8ff" strokeWidth="4" />
+          <path d="M146 72q14 10 28 0" fill="none" stroke="#495057" strokeWidth="4" strokeLinecap="round" />
+          <rect x="18" y="92" width="70" height="96" rx="8" fill="#fff" />
+          <path d="M44 116h18v18h18v18H62v18H44v-18H26v-18h18z" fill="#ff8787" />
+          <rect x="226" y="128" width="88" height="16" rx="8" fill="#fff" />
+          <rect x="226" y="144" width="88" height="48" rx="6" fill="#99e9f2" />
+          <path d="M0 192h320v48H0z" fill="#f783ac" />
+        </>
+      )}
+      {id === "shh" && (
+        <>
+          <rect x="24" y="18" width="272" height="172" rx="10" fill="#8a5730" />
+          {[0, 1, 2].map((r) => (
+            <g key={r}>
+              <rect x="34" y={28 + r * 54} width="252" height="46" rx="4" fill="#5f3b1e" />
+              {Array.from({ length: 13 }, (_, i) => (
+                <rect key={i} x={38 + i * 19} y={34 + r * 54 + (i % 3) * 4} width="15" height={40 - (i % 3) * 4} rx="2" fill={["#ff8787", "#ffd43b", "#69db7c", "#74c0fc", "#f783ac"][(i + r * 2) % 5]} />
+              ))}
+            </g>
+          ))}
+          <path d="M0 192h320v48H0z" fill="#845ef7" />
+        </>
+      )}
+      {id === "rain" && (
+        <>
+          {[[60, 50], [160, 34], [262, 54]].map(([x, y]) => (
+            <path key={x} d={`M${x - 40} ${y + 22}a20 20 0 0 1 8-38 28 28 0 0 1 52-4 22 22 0 0 1 20 42z`} fill="#f1f3f5" />
+          ))}
+          <g stroke="#e7f5ff" strokeWidth="5" strokeLinecap="round">
+            {Array.from({ length: 18 }, (_, i) => (
+              <path key={i} d={`M${16 + i * 18} ${88 + (i % 4) * 22}l-6 20`} />
+            ))}
+          </g>
+          <path d="M0 184h320v56H0z" fill="#868e96" />
+          <ellipse cx="86" cy="206" rx="58" ry="10" fill="#a5d8ff" />
+          <ellipse cx="236" cy="216" rx="66" ry="11" fill="#a5d8ff" />
+        </>
+      )}
+      {id === "race" && (
+        <>
+          <path d="M0 34q160 50 320 0" fill="none" stroke="#868e96" strokeWidth="3" />
+          {Array.from({ length: 9 }, (_, i) => {
+            const x = 20 + i * 35;
+            const y = 34 + 25 * (1 - ((x - 160) / 160) ** 2);
+            return <path key={i} d={`M${x - 11} ${y}h22l-11 24z`} fill={["#ff6b6b", "#4dabf7", "#51cf66"][i % 3]} />;
+          })}
+          <path d="M0 150q160-34 320 0v90H0z" fill="#69db7c" />
+          <path d="M0 184h320v56H0z" fill="#e8a765" />
+          <g stroke="#fff" strokeWidth="5">
+            <path d="M0 200h320M0 222h320" strokeDasharray="22 14" />
+          </g>
+        </>
+      )}
+      {id === "picnic" && (
+        <>
+          <circle cx="270" cy="46" r="24" fill="#ffd43b" />
+          {[30, 96, 226, 292].map((x, i) => (
+            <g key={x}>
+              <rect x={x - 7} y="120" width="14" height="60" fill="#8a5730" />
+              <circle cx={x} cy={104 - (i % 2) * 12} r="36" fill={i % 2 ? "#51cf66" : "#37b24d"} />
+            </g>
+          ))}
+          <path d="M0 172q160-22 320 0v68H0z" fill="#82c91e" />
+          <path d="M70 194h180l26 34H44z" fill="#ff8787" />
+          <path d="M100 194l-14 34M145 194l-5 34M190 194l7 34M225 194l14 34M58 210h204" stroke="#fff" strokeWidth="6" />
+        </>
+      )}
+      {id === "radio" && (
+        <>
+          <rect x="38" y="30" width="244" height="92" rx="12" fill="#495057" />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <g key={i}>
+              <rect x={56 + i * 36} y="46" width="10" height="58" rx="5" fill="#212529" />
+              <circle cx={61 + i * 36} cy={58 + ((i * 17) % 36)} r="9" fill={["#ffd43b", "#69db7c", "#74c0fc"][i % 3]} />
+            </g>
+          ))}
+          <rect x="120" y="128" width="80" height="26" rx="8" fill="#ff6b6b" />
+          <text x="160" y="147" fontSize="17" fontWeight="bold" textAnchor="middle" fill="#fff">
+            방송 중
+          </text>
+          <path d="M0 176h320v64H0z" fill="#c92a2a" />
         </>
       )}
     </svg>

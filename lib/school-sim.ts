@@ -22,7 +22,7 @@ export type Phase = {
   npcs?: { f: FloorNo; n: Npc }[];
   gag?: Gag;
 };
-export type ClubId = "cook" | "art" | "gym";
+export type ClubId = "cook" | "art" | "gym" | "pc" | "board";
 export type SimDay = {
   id: string;
   title: string;
@@ -41,14 +41,41 @@ const go = (f: FloorNo, to: string, emoji: string, tip: string, who: Say["who"],
 const at = (f: FloorNo, who: CastId, x: number, z: number, ...lines: string[]): { f: FloorNo; n: Npc } => ({ f, n: { who, x, z, lines } });
 const T = (hour: number, minute = 0) => ({ hour, minute });
 
-/* ---------- 방과후 교실 셋 ---------- */
+/* ---------- 방과후 교실 다섯(하루에 셋씩) ---------- */
 
 export const CLUBS: { id: ClubId; name: string; emoji: string; text: string; color: string }[] = [
   { id: "cook", name: "꼬마 요리 교실", emoji: "🍙", text: "주먹밥이 점점 커진대!", color: "from-amber-300 to-orange-400 [--chunky:#d9771c]" },
   { id: "art", name: "물감 교실", emoji: "🎨", text: "다해랑 마음껏 철퍽!", color: "from-pink-400 to-rose-500 [--chunky:#c2255c]" },
   { id: "gym", name: "통통 체육 교실", emoji: "🤸", text: "강당 천장까지 슈웅!", color: "from-sky-400 to-blue-500 [--chunky:#1c5fb8]" },
+  { id: "pc", name: "딸깍 컴퓨터 교실", emoji: "💻", text: "화면에서 고양이가 튀어나와!", color: "from-violet-400 to-indigo-500 [--chunky:#4c3bb0]" },
+  { id: "board", name: "통통 알까기 교실", emoji: "⚫", text: "돌을 쓱 밀어 판 밖으로 통!", color: "from-lime-400 to-green-600 [--chunky:#2b8a3e]" },
 ];
+const TODAY: Record<string, ClubId[]> = { "sim-science": ["cook", "art", "gym"], "sim-art": ["board", "pc", "gym"], "sim-music": ["pc", "board", "cook"] };
+/** 요일마다 열리는 교실이 다르다 */
+export const clubsOf = (day: SimDay) => TODAY[day.id].map((id) => CLUBS.find((c) => c.id === id)!);
 const CLUB_PHASE: Record<ClubId, Phase> = {
+  pc: {
+    time: T(3), title: "방과후 컴퓨터 교실", emoji: "💻",
+    intro: [say("tori", "깡총! 컴퓨터실은 2층 맨 끝이야. 내가 먼저 가 있을게!"), say("pet", "딸깍딸깍! 나도 눌러 볼래!")],
+    steps: [
+      go(2, "npc:tori", "🙋", "2층 컴퓨터실에서 토리에게 나 왔어, 말하자!", "tori", "깡총, 어서 와! 마우스는 달걀 쥐듯 살살 잡아."),
+      go(2, "pc", "💻", "그림 컴퓨터를 딸깍 눌러 보자!", "pet", "으악! 고양이가 화면 밖으로 뛰쳐나왔어!"),
+      go(2, "keys", "⌨️", "통통 글자판 위에서 콩콩! 고양이 이름을 써 주자.", "tori", "깡총! 네 발자국이 글자가 됐어. 뿡뿡이라고!"),
+      go(2, "pc", "🐱", "고양이를 다시 화면 속으로 데려다주자. 딸깍!", "tori", "야옹, 안녕! 컴퓨터를 끌 때도 인사하면 좋지."),
+    ],
+    done: [say("tori", "깡총! 오늘 그림은 내가 저장해 둘게."), say("pet", "끝나면 다시 3층 돌봄교실로 가면 돼.")],
+  },
+  board: {
+    time: T(3), title: "방과후 알까기 교실", emoji: "⚫",
+    intro: [say("nuri", "허허, 3층 놀이방에서 기다리마. 오늘은 알까기란다."), say("pet", "알을 까? 병아리가 나오는 거야?")],
+    steps: [
+      go(3, "npc:nuri", "🙋", "3층 놀이방에서 누리 할아버지께 저 왔어요, 말하자!", "nuri", "허허, 잘 왔다. 이름표에 동그라미를 쳐 두었단다."),
+      go(3, "baduk", "⚫", "알까기 탁자에서 돌을 쓱 밀어 통 튕기자!", "nuri", "허허허! 내 수염까지 돌이 날아왔구나!", "flick"),
+      go(3, "top", "🌀", "거인 팽이를 휙 돌려 보자!", "pet", "어질어질… 팽이는 섰는데 내가 돌아!"),
+    ],
+    done: [say("nuri", "허허, 흩어진 돌은 같이 주워 담자꾸나."), say("pet", "끝나면 다시 돌봄교실로 가면 돼.")],
+    npcs: [at(3, "nuri", 22.9, -5.4, "허허, 돌은 살살 밀어도 멀리 간단다.", "판 밖으로 떨어져도 다시 놓으면 돼.")],
+  },
   cook: {
     time: T(3), title: "방과후 요리 교실", emoji: "🍙",
     intro: [say("kkokkal", "포항항! 요리 교실에 온 걸 환영해. 모자부터 쓰고!"), say("pet", "출석하고, 손 씻고, 주먹밥 굴리기다!")],
@@ -284,7 +311,7 @@ export function resumeSim(p: { dayId: string; sceneId: string } | null | undefin
   const [id, n, club] = p.sceneId.split(":");
   const k = Number(n);
   if (id !== day.id || !Number.isInteger(k) || k < 0 || k >= day.phases.length) return null;
-  return { day, n: k, club: CLUBS.some((c) => c.id === club) ? (club as ClubId) : "cook" };
+  return { day, n: k, club: clubsOf(day).find((c) => c.id === club)?.id ?? clubsOf(day)[0].id };
 }
 export const isSimId = (id: string | undefined | null) => Boolean(id && simDay(id));
 /** 다음에 보낼 하루: 아직 안 해 본 첫날, 다 했으면 처음부터 돌아가며 */

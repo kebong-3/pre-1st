@@ -1,6 +1,6 @@
 /**
  * 새싹 초등학교 안(3층). 층마다 남쪽에 긴 복도, 북쪽에 교실이 늘어서고 양 끝에 계단이 있다.
- * 1층 급식실·현관·보건실·교무실 / 2층 과학실·미술실·음악실·도서실 / 3층 우리 반·돌봄교실·방과후 교실·강당. 화장실은 층마다.
+ * 1층 방송실·급식실·현관·보건실·교무실·마음 쉼터 / 2층 컴퓨터실·과학실·미술실·음악실·도서실·영화방 / 3층 옆 반·우리 반·돌봄교실·방과후 교실·강당·놀이방. 화장실은 층마다.
  * 실제 학교의 이름이나 위치는 담지 않는다. 하루 이야기는 lib/school-sim.ts.
  */
 import { put, type Floor, type Npc, type P3, type Part, type Solid, type Stage, type Thing, type Zone } from "./stage";
@@ -12,12 +12,12 @@ export type Side = "w" | "e";
 /** 시작 자리: 계단 쪽, 현관문, 또는 좌표 */
 export type Start = Side | "door" | [number, number];
 
-const HW = 26;
+const HW = 32;
 const HD = 8;
 /** 교실 앞벽(복도와의 경계) */
 const FRONT = 1.5;
 /** 계단실 안쪽 끝 */
-const WELL = 22;
+const WELL = 28;
 
 type Box = { hw: number; hd: number; top: number };
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -30,25 +30,31 @@ type Room = { name: string; emoji: string; x0: number; x1: number; wall: string;
 
 const ROOMS: Record<FloorNo, Room[]> = {
   1: [
+    { name: "방송실", emoji: "🎙️", x0: -28, x1: -22, wall: "#D0BFFF", door: -25, floor: ["carpet", "#E5DBFF"] },
     { name: "급식실", emoji: "🍱", x0: -22, x1: -8, wall: "#FFD8A8", door: -12, floor: ["tile", "#FFF3BF"] },
     { name: "현관", emoji: "👟", x0: -8, x1: 4, wall: "#B2F2BB", floor: ["tile", "#E6FCF5"], hall: true },
     { name: "보건실", emoji: "🩹", x0: 4, x1: 11, wall: "#FFDEEB", door: 7.5, floor: ["tile", "#FFF0F6"] },
     { name: "교무실", emoji: "🗂️", x0: 11, x1: 17, wall: "#D0EBFF", door: 14, floor: ["wood", "#E9BE84"] },
     { name: "화장실", emoji: "🚻", x0: 17, x1: 22, wall: "#C5F6FA", door: 19.5, floor: ["tile", "#D0EBFF"] },
+    { name: "마음 쉼터", emoji: "💗", x0: 22, x1: 28, wall: "#FFC9C9", door: 25, floor: ["carpet", "#FFDEEB"] },
   ],
   2: [
+    { name: "컴퓨터실", emoji: "💻", x0: -28, x1: -22, wall: "#A5D8FF", door: -25, floor: ["tile", "#E7F5FF"] },
     { name: "과학실", emoji: "🔬", x0: -22, x1: -12, wall: "#D0BFFF", door: -17, floor: ["tile", "#E5DBFF"] },
     { name: "미술실", emoji: "🎨", x0: -12, x1: -2, wall: "#FFC9C9", door: -7, floor: ["wood", "#F3D3A2"] },
     { name: "음악실", emoji: "🎵", x0: -2, x1: 7, wall: "#FFEC99", door: 2.5, floor: ["carpet", "#FFD8A8"] },
     { name: "도서실", emoji: "📚", x0: 7, x1: 17, wall: "#B2F2BB", door: 12, floor: ["carpet", "#C3FAE8"] },
     { name: "화장실", emoji: "🚻", x0: 17, x1: 22, wall: "#C5F6FA", door: 19.5, floor: ["tile", "#D0EBFF"] },
+    { name: "영화방", emoji: "🎬", x0: 22, x1: 28, wall: "#B197FC", door: 25, floor: ["carpet", "#9775FA"] },
   ],
   3: [
+    { name: "옆 반", emoji: "🐤", x0: -28, x1: -22, wall: "#FFEC99", door: -25, floor: ["wood", "#F3D3A2"] },
     { name: "우리 반", emoji: "🪑", x0: -22, x1: -12, wall: "#FFE3B3", door: -13.8, floor: ["wood", "#E9BE84"] },
     { name: "돌봄교실", emoji: "🧸", x0: -12, x1: -3, wall: "#FCC2D7", door: -7.5, floor: ["carpet", "#FFDEEB"] },
     { name: "방과후 교실", emoji: "🧑‍🍳", x0: -3, x1: 6, wall: "#99E9F2", door: 1.5, floor: ["tile", "#FFF9DB"] },
     { name: "강당", emoji: "🤸", x0: 6, x1: 17, wall: "#A5D8FF", door: 11.5, floor: ["wood", "#F2C98A"] },
     { name: "화장실", emoji: "🚻", x0: 17, x1: 22, wall: "#C5F6FA", door: 19.5, floor: ["tile", "#D0EBFF"] },
+    { name: "놀이방", emoji: "♟️", x0: 22, x1: 28, wall: "#C0EB75", door: 25, floor: ["wood", "#FFE8CC"] },
   ],
 };
 export const roomsOf = (f: FloorNo) => ROOMS[f];
@@ -63,7 +69,7 @@ function stairs(up: boolean, w: number): Part[] {
 export const stairsId = (dir: "up" | "down", side: Side) => `${dir}-${side}`;
 function wells(f: FloorNo): Thing[] {
   return (["w", "e"] as const).flatMap((side) => {
-    const cx = side === "w" ? -24 : 24;
+    const cx = side === "w" ? -30 : 30;
     const both = f === 2;
     const one = (dir: "up" | "down"): Thing => {
       const x = both ? cx + (dir === "up" ? -0.95 : 0.95) : cx;
@@ -74,7 +80,7 @@ function wells(f: FloorNo): Thing[] {
   });
 }
 /** 계단을 막 올라왔거나 내려왔을 때 서는 자리 */
-export const landing = (side: Side): [number, number] => [side === "w" ? -24 : 24, 3.2];
+export const landing = (side: Side): [number, number] => [side === "w" ? -30 : 30, 3.2];
 
 function shell(f: FloorNo): { parts: Part[]; solids: Solid[]; floors: Floor[]; zones: Zone[] } {
   const rooms = ROOMS[f];
@@ -108,7 +114,7 @@ function shell(f: FloorNo): { parts: Part[]; solids: Solid[]; floors: Floor[]; z
     floors: [
       floor(-HW, -HD, HW, HD, "wood", "#F3D3A2", 0.01),
       ...rooms.map((r) => floor(r.x0, -HD, r.x1, r.hall ? HD : FRONT, r.floor[0], r.floor[1], 0.02)),
-      ...[-1, 1].map((s) => floor(s * 24 - 2, -HD, s * 24 + 2, FRONT, "tile", TINT[f], 0.02)),
+      ...[-1, 1].map((s) => floor(s * 30 - 2, -HD, s * 30 + 2, FRONT, "tile", TINT[f], 0.02)),
     ],
     zones: [
       ...rooms.map((r): Zone => ({ name: r.name, emoji: r.emoji, x0: r.x0, x1: r.x1, z0: -HD, z1: r.hall ? HD : FRONT, ...(r.door === undefined ? {} : { sign: [r.door, 2.7, FRONT] as P3 }) })),
@@ -166,10 +172,14 @@ function first(): Pick<Stage, "decor" | "solids" | "things" | "npcs"> {
       item("gate", "집에 가는 문", "🏡", 3, 7.1, [["c", 0, 0.8, 0, 0.14, 1.6, 0.14, "#8A5A3C"], ["b", 0, 1.6, 0, 1.3, 0.7, 0.12, "#FFD43B"], ["s", 0, 1.6, 0.08, 0.4, 0.4, 0.06, "#FF6B6B"]], { hw: 0.2, hd: 0.2, top: 1.8 }, "집에 갈 때는 어른 손을 꼭 잡고!", "door", { stand: [1.9, 6.2], burst: "💖" }),
       item("height", "키 재기", "📏", 5, -7.3, [["b", 0, 1.2, 0, 0.6, 2.4, 0.12, "#FFF3BF"], ...range(7).map((i): Part => ["b", 0.12, 0.3 + i * 0.3, 0.07, 0.3, 0.04, 0.02, "#FF6B6B"]), ["b", 0, 0.05, 0.4, 0.8, 0.1, 0.8, "#4DABF7"]], { hw: 0.4, hd: 0.2, top: 2.4 }, "쑥쑥! 머리 위 새싹까지 재면 더 커!", "levelup", { burst: "🌱" }),
       item("nurse", "보건실 의자", "🩹", 6.8, -3.4, K.stool("#FF8787"), undefined, "아프면 언제든 여기 와서 말하면 돼.", "ding", { stand: [6.8, -2.2], burst: "🩹" }),
-      item("mic", "방송 마이크", "🎙️", 15.6, -2.8, [...K.table(1.5, 0.9, 0.9, "#845EF7"), ["c", 0, 1.1, 0, 0.08, 0.5, 0.08, "#343A40"], ["s", 0, 1.45, 0, 0.3, 0.34, 0.3, "#FFD43B"]], { hw: 0.75, hd: 0.45, top: 1 }, "아아! 마이크 시험… 뿌웅! 앗, 내 배꼽 소리!", "toot", { burst: "🎙️" }),
+      item("mic", "방송 마이크", "🎙️", -25, -5.4, [...K.table(1.5, 0.9, 0.9, "#845EF7"), ["c", 0, 1.1, 0, 0.08, 0.5, 0.08, "#343A40"], ["s", 0, 1.45, 0, 0.3, 0.34, 0.3, "#FFD43B"]], { hw: 0.75, hd: 0.45, top: 1 }, "아아! 마이크 시험… 뿌웅! 앗, 내 배꼽 소리!", "toot", { burst: "🎙️", tag: true }),
+      item("songs", "노래 상자", "📻", -23.2, -6.4, [["b", 0, 0.6, 0, 1.2, 1.2, 0.8, "#5F3DC4"], ["c", -0.28, 0.8, 0.42, 0.4, 0.06, 0.4, "#FFD43B", Math.PI / 2], ["c", 0.28, 0.8, 0.42, 0.4, 0.06, 0.4, "#FF8787", Math.PI / 2], ["b", 0, 0.3, 0.42, 0.8, 0.16, 0.04, "#E5DBFF"]], { hw: 0.6, hd: 0.45, top: 1.3 }, "점심시간 노래를 틀었어! 온 학교가 들썩들썩!", "song", { burst: "🎶" }),
+      item("printer", "교장실 도장", "🔖", 15.6, -2.8, [...K.table(1.5, 0.9, 0.9, "#FFD8A8"), ["c", 0, 1.1, 0, 0.4, 0.36, 0.4, "#FA5252"], ["s", 0, 1.38, 0, 0.3, 0.3, 0.3, "#8A5A3C"]], { hw: 0.75, hd: 0.45, top: 1 }, "쾅! 참 잘 왔어요 도장을 이마에 찍어 줬어!", "knock", { burst: "💮" }),
+      item("heartsofa", "마음 소파", "💗", 24, -5.6, K.sofa(2.4, "#FFA8A8"), { hw: 1.2, hd: 0.55, top: 0.6 }, "속상할 때 여기 앉으면 폭 안아 주는 것 같아.", "bounce", { act: { t: "sit", at: [24, 0.6, -5.4] }, stand: [24, -4.1], reach: 2, tag: true }),
+      item("feelbox", "마음 우체통", "💌", 27, -4.4, [["c", 0, 0.5, 0, 0.16, 1, 0.16, "#8A5A3C"], ["b", 0, 1.2, 0, 0.9, 0.7, 0.6, "#FF6B6B"], ["b", 0, 1.3, 0.31, 0.5, 0.08, 0.04, "#343A40"]], { hw: 0.45, hd: 0.3, top: 1.6 }, "말하기 어려우면 그림으로 그려 쏙 넣어도 돼.", "page", { burst: "💌" }),
       ...restroom().things,
     ],
-    npcs: [npc("nabi", -16.4, -6.2, "냐옹! 먹고 싶은 만큼 말해 주렴.", "꼬르륵 소리가 부엌까지 들렸단다!"), npc("nuri", -3.6, 5, "허허, 복도에서는 사뿐사뿐 걷자꾸나.", "길을 모르면 언제든 물어보렴."), npc("somi", 8.2, -5.2, "어디가 아픈지 손가락으로 짚어도 돼요.", "마음이 콩닥거려도 와도 돼요."), npc("neuti", 14, -6.9, "교무실에는 선생님들이 있어요. 똑똑, 하고 들어와요.", "내 갈기에 새집이 생겼어요. 쉿!")],
+    npcs: [npc("nabi", -16.4, -6.2, "냐옹! 먹고 싶은 만큼 말해 주렴.", "꼬르륵 소리가 부엌까지 들렸단다!"), npc("nuri", -3.6, 5, "허허, 복도에서는 사뿐사뿐 걷자꾸나.", "길을 모르면 언제든 물어보렴."), npc("somi", 8.2, -5.2, "어디가 아픈지 손가락으로 짚어도 돼요.", "마음이 콩닥거려도 와도 돼요."), npc("banjjak", -26.9, -5.2, "방송실 전구도 반짝반짝 닦았지!", "온 학교에 네 목소리가 들린단다."), npc("neuti", 14, -6.9, "교무실에는 선생님들이 있어요. 똑똑, 하고 들어와요.", "내 갈기에 새집이 생겼어요. 쉿!")],
   };
 }
 
@@ -198,6 +208,10 @@ function second(): Pick<Stage, "decor" | "solids" | "things" | "npcs"> {
     ],
     things: [
       item("lab", "부글부글 실험대", "🌋", -17, -5.6, [...K.table(2.8, 1.3, 0.9, "#5F3DC4"), ["k", 0, 1.5, 0, 1.5, 1.2, 1.3, "#A0714F"], ["s", 0, 2.1, 0, 0.5, 0.24, 0.5, "*#FF6B6B"]], { hw: 1.4, hd: 0.65, top: 1 }, "화산 모형이야! 안에서 꼬르륵 소리가 나.", "bubble", { burst: "🫧", tag: true, reach: 1.9 }),
+      item("pc", "그림 컴퓨터", "💻", -25, -5.4, [...K.table(1.8, 0.9, 0.85, "#FFFFFF"), ["b", 0, 1.35, -0.1, 1.1, 0.75, 0.08, "#343A40"], ["b", 0, 1.35, -0.04, 1, 0.64, 0.04, "*#74C0FC"], ["b", 0, 0.9, 0.24, 0.8, 0.05, 0.26, "#CED4DA"]], { hw: 0.9, hd: 0.45, top: 1 }, "마우스를 딸깍! 고양이가 튀어나와 야옹 했어!", "click", { burst: "🖱️🐱", tag: true }),
+      item("keys", "통통 글자판", "⌨️", -23.1, -2.6, [["b", 0, 0.16, 0, 1.1, 0.32, 1.7, "#495057"], ...range(8).map((i): Part => ["b", -0.25 + (i % 2) * 0.5, 0.36, -0.6 + Math.floor(i / 2) * 0.4, 0.4, 0.14, 0.32, C[i % 7]])], { hw: 0.5, hd: 0.8, top: 0.4 }, "발로 콩콩! 가나다라… 방귀라고 써졌어!", "xylo", { burst: "🔤", stand: [-24.3, -2.4] }),
+      item("film", "커다란 영화", "🎬", 25, -7.5, [["b", 0, 1.7, 0, 4.4, 2.2, 0.12, "#343A40"], ["b", 0, 1.7, 0.07, 4.1, 1.9, 0.04, "*#FFF3BF"], ["s", -0.8, 1.6, 0.1, 0.9, 0.8, 0.06, "#FF922B"], ["s", 0.9, 1.5, 0.1, 0.7, 0.6, 0.06, "#51CF66"]], { hw: 2.2, hd: 0.15, top: 2.8 }, "주인공이 화면 밖으로 손을 흔들었어! 안녕?", "chime", { burst: "🍿", stand: [25, -5.9], reach: 2 }),
+      item("beanfilm", "영화 자루", "🍿", 24, -3.4, K.beanbag("#FFD43B"), { hw: 0.6, hd: 0.5, top: 0.4 }, "푹 앉아서 보니까 팝콘이 저절로 날아와!", "nom", { act: { t: "sit", at: [24, 0.5, -3.3], ry: Math.PI }, reach: 2, stand: [24, -2] }),
       item("bones", "뼈다귀 씨", "🦴", -21, -6.8, [["c", 0, 0.1, 0, 0.8, 0.2, 0.8, "#495057"], ["c", 0, 1.1, 0, 0.12, 1.5, 0.12, "#FFFFFF"], ["s", 0, 2.15, 0, 0.62, 0.6, 0.56, "#FFFFFF"], ["s", -0.13, 2.2, 0.24, 0.16, 0.18, 0.1, "#343A40"], ["s", 0.13, 2.2, 0.24, 0.16, 0.18, 0.1, "#343A40"], ...range(4).map((i): Part => ["b", 0, 1.65 - i * 0.2, 0.04, 0.8 - i * 0.1, 0.08, 0.2, "#F1F3F5"]), ["c", -0.5, 1.3, 0, 0.09, 0.9, 0.09, "#FFFFFF", 0, 0, 0.5], ["c", 0.5, 1.3, 0, 0.09, 0.9, 0.09, "#FFFFFF", 0, 0, -0.5]], { hw: 0.4, hd: 0.4, top: 2.4 }, "달그락달그락! 뼈다귀 씨가 간지럼을 탔어!", "xylo", { burst: "🦴", stand: [-20.4, -5.4] }),
       item("scope", "현미경", "🔬", -19, -6.9, [...K.table(1.2, 0.8, 0.9, "#845EF7"), ["b", 0, 1, 0, 0.4, 0.1, 0.4, "#343A40"], ["c", 0, 1.35, 0, 0.16, 0.6, 0.16, "#495057", 0.3], ["c", 0, 1.1, 0.06, 0.34, 0.05, 0.34, "#74C0FC"]], { hw: 0.6, hd: 0.4, top: 1 }, "개미 콧구멍이 수박만 하게 보여!", "discover", { burst: "🐜" }),
       item("paint", "물감 탁자", "🎨", -7, -5.4, [...K.table(3, 1.4, 0.85, "#FFF3BF"), ...range(5).map((i): Part => ["c", -1.1 + i * 0.55, 0.98, 0, 0.4, 0.24, 0.4, C[i]]), ["b", 0, 0.9, 0.4, 1.6, 0.03, 0.5, "#FFFFFF"]], { hw: 1.5, hd: 0.7, top: 0.9 }, "빨강이랑 노랑이 만나면 뭐가 될까?", "pour", { burst: "🎨", tag: true, reach: 1.9 }),
@@ -210,7 +224,7 @@ function second(): Pick<Stage, "decor" | "solids" | "things" | "npcs"> {
       item("globe", "지구본", "🌍", 8.4, -5, [["c", 0, 0.5, 0, 0.14, 1, 0.14, "#8A5A3C"], ["s", 0, 1.3, 0, 0.9, 0.9, 0.9, "#4DABF7"], ["s", 0.14, 1.4, 0.2, 0.5, 0.4, 0.5, "#51CF66"]], { hw: 0.4, hd: 0.4, top: 1.7 }, "빙그르르! 북극곰이 어지럽대!", "whoosh", { burst: "🌍", stand: [9.5, -4.7] }),
       ...restroom().things,
     ],
-    npcs: [npc("sagak", 13.8, -1.6, "쉿… 지금 아주 중요한 쪽이야.", "천천히 읽으면 그림이 움직여."), npc("dahae", -9, -3.8, "에헴! 내가 다 칠해… 아니, 같이 칠하자!", "내 방망이도 물감 범벅이야!")],
+    npcs: [npc("sagak", 13.8, -1.6, "쉿… 지금 아주 중요한 쪽이야.", "천천히 읽으면 그림이 움직여."), npc("tori", -26.7, -3, "깡총! 모르는 건 물어보면 금방이야.", "6학년 타자 대장이 바로 나야!"), npc("dahae", -9, -3.8, "에헴! 내가 다 칠해… 아니, 같이 칠하자!", "내 방망이도 물감 범벅이야!")],
   };
 }
 
@@ -247,6 +261,10 @@ function third(): Pick<Stage, "decor" | "solids" | "things" | "npcs"> {
       item("plant", "교실 화분", "🪴", -12.7, -2.1, K.plant(1), { hw: 0.4, hd: 0.4, top: 1.3 }, "꿀꺽꿀꺽! 화분이 트림을 했어. 꺼억!", "burp", { burst: "💧", stand: [-12.9, -0.9] }),
       item("hook", "가방 고리", "🎒", -21.3, -5.6, put([["b", 0, 1.3, -0.3, 2, 0.2, 0.12, "#D9A05B"], ...[-0.7, 0, 0.7].flatMap((x, i): Part[] => [["b", x, 0.85, -0.12, 0.5, 0.7, 0.3, C[i * 2]], ["b", x, 0.75, 0.06, 0.34, 0.3, 0.1, "#FFF3BF"]])], 0, 0, 0, Math.PI / 2), { hw: 0.3, hd: 1, top: 1.4 }, "가방이 대롱대롱! 제자리 쏙!", "zip", { stand: [-20, -5.4], burst: "🎒" }),
       item("locker", "사물함", "🗄️", -13, -5.4, put(K.locker(3), 0, 0, 0, -Math.PI / 2), { hw: 0.35, hd: 1.3, top: 1.9 }, "끼익! 작년 양말이 인사를 했어. 안녕?", "shelf", { stand: [-14.3, -5.4], burst: "🧦" }),
+      item("hamster", "옆 반 햄스터", "🐹", -25, -6, [["b", 0, 0.45, 0, 2, 0.9, 0.9, "#D9A05B"], ["b", 0, 1.3, 0, 1.8, 0.8, 0.8, "#E7F5FF"], ["t", 0.4, 1.3, 0.42, 0.6, 0.6, 0.16, "#FF922B"], ["s", -0.3, 1.1, 0.42, 0.34, 0.3, 0.2, "#FFC078"]], { hw: 1, hd: 0.45, top: 1.8 }, "쳇바퀴가 너무 빨라! 햄스터가 프로펠러가 됐어!", "squeak", { burst: "🐹💨", tag: true }),
+      item("cushion", "옆 반 방석", "🟡", -23.2, -2.8, [["c", 0, 0.14, 0, 1.3, 0.28, 1.3, "#FFD43B"], ["s", 0, 0.3, 0, 0.3, 0.1, 0.3, "#F59F00"]], undefined, "뿌웅! 방귀 방석이었잖아! 으하하!", "toot", { burst: "💨" }),
+      item("baduk", "알까기 탁자", "⚫", 25, -5, [...K.table(2.2, 1.4, 0.7, "#E8B468"), ...range(7).map((i): Part => ["c", -0.75 + (i % 4) * 0.5, 0.78, -0.3 + Math.floor(i / 4) * 0.6, 0.28, 0.1, 0.28, i % 2 ? "#343A40" : "#FFFFFF"])], { hw: 1.1, hd: 0.7, top: 0.8 }, "톡! 까만 돌이 데굴데굴, 어디까지 가니?", "tick", { burst: "⚪", tag: true, reach: 1.9 }),
+      item("top", "거인 팽이", "🌀", 27, -2, [["k", 0, 0.5, 0, 1, 0.9, 1, "#845EF7", Math.PI], ["c", 0, 1, 0, 1.1, 0.14, 1.1, "#FFD43B"], ["c", 0, 1.2, 0, 0.14, 0.4, 0.14, "#FF6B6B"]], { hw: 0.5, hd: 0.5, top: 1.3 }, "빙글빙글빙글! 학교가 도는 거야, 내가 도는 거야?", "whoosh", { burst: "🌀", stand: [25.8, -1.4] }),
       item("care", "출석 나무", "🌳", -11.2, -5, [["c", 0, 0.8, 0, 0.3, 1.6, 0.3, "#8A5A3C"], ["s", 0, 1.9, 0, 1.3, 1.1, 0.7, "#51CF66"], ...range(5).map((i): Part => ["s", Math.cos(i * 1.3) * 0.42, 1.9 + Math.sin(i * 1.3) * 0.34, 0.34, 0.22, 0.22, 0.12, C[i]])], { hw: 0.35, hd: 0.35, top: 2.3 }, "내 열매를 나무에 콕! 나 왔어요!", "ding", { burst: "🍎", tag: true, stand: [-10, -4.6] }),
       item("tower", "블록 놀이", "🧱", -6, -5, K.blocks(), { hw: 0.9, hd: 0.6, top: 0.9 }, "높이높이! 천장까지 쌓아 보자!", "click", { burst: "🧱", tag: true }),
       item("snack", "간식 탁자", "🍪", -9.2, -2, [...K.roundTable(0.9, 0.6, "#FFD8A8"), ["c", 0, 0.66, 0, 0.7, 0.08, 0.7, "#FFFFFF"], ["s", -0.14, 0.74, 0, 0.26, 0.14, 0.26, "#C98F5C"], ["s", 0.16, 0.74, 0.06, 0.26, 0.14, 0.26, "#8A5A3C"]], { hw: 0.9, hd: 0.9, top: 0.65 }, "바사삭! 과자가 노래를 해.", "crunch", { burst: "🍪" }),
@@ -257,7 +275,7 @@ function third(): Pick<Stage, "decor" | "solids" | "things" | "npcs"> {
       item("ball", "커다란 공", "🏐", 16, -1, [["s", 0, 0.9, 0, 1.8, 1.8, 1.8, "#FF922B"], ["t", 0, 0.9, 0, 1.84, 1.84, 0.3, "#FFFFFF"]], { hw: 0.85, hd: 0.85, top: 1.7 }, "데구르르… 공이 재채기를 했다. 에취!", "boing", { burst: "💨", stand: [14.4, -0.4] }),
       ...restroom().things,
     ],
-    npcs: [npc("bori", -19, -6.4, "어서 와요. 우리 반은 3층 첫 번째 교실이에요.", "모르는 건 손을 들고 물어봐요."), npc("bangah", -8, -6.6, "돌봄교실 이야기 할머니란다. 편히 쉬렴.", "오늘은 누가 낮잠을 잤게? 바로 나란다!"), npc("kkokkal", 3.6, -2.6, "포항항! 오늘 모자는 요리사 모자야!", "내 모자 속에 밥풀이 있어. 쉿!"), npc("hotteok", 9.4, -1.2, "어흥! 강당에서는 마음껏 뛰어도 돼!", "내가 뛰면 학교가 쿵쿵 울려!")],
+    npcs: [npc("bori", -19, -6.4, "어서 와요. 우리 반은 3층 첫 번째 교실이에요.", "모르는 건 손을 들고 물어봐요."), npc("maekom", -26.8, -3.4, "에취! 앗, 옆 반 칠판이 따끈해졌어.", "여기는 2반이야. 놀러 와도 돼!"), npc("bangah", -8, -6.6, "돌봄교실 이야기 할머니란다. 편히 쉬렴.", "오늘은 누가 낮잠을 잤게? 바로 나란다!"), npc("kkokkal", 3.6, -2.6, "포항항! 오늘 모자는 요리사 모자야!", "내 모자 속에 밥풀이 있어. 쉿!"), npc("hotteok", 9.4, -1.2, "어흥! 강당에서는 마음껏 뛰어도 돼!", "내가 뛰면 학교가 쿵쿵 울려!")],
   };
 }
 

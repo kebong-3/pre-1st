@@ -5,7 +5,7 @@ import GameShell from "@/components/game/GameShell";
 import RewardPanel from "@/components/game/RewardPanel";
 import { BigButton, Speakable } from "@/components/ui";
 import { CHARACTERS } from "@/lib/cast";
-import { shuffleCast, STORIES, THINGS, type Cast, type Names, type Story } from "@/lib/puppet";
+import { shuffleCast, STORIES, STORY_PAGE, THINGS, type Cast, type Names, type Story } from "@/lib/puppet";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { stopSpeaking } from "@/lib/tts";
@@ -23,12 +23,16 @@ export default function PuppetClient() {
   const [view, setView] = useState<View>("story");
   const [story, setStory] = useState<Story>(STORIES[0]);
   const [cast, setCast] = useState<Cast>({ a: "pet", b: "popo", va: 0, vb: 1, t: 0 });
+  /** 안 올린 이야기가 있는 첫 묶음부터 보여 준다 */
+  const [page, setPage] = useState<number | null>(null);
   const [star, setStar] = useState(0);
   useLayoutEffect(() => () => stopSpeaking(), []);
   const names = useMemo<Names>(() => {
     const of = (w: Cast["a"]) => (w === "pet" ? petName : CHARACTERS[w].name);
     return { a: of(cast.a), b: of(cast.b), t: THINGS[cast.t].name, cry: THINGS[cast.t].cry };
   }, [cast, petName]);
+  const pages = Math.ceil(STORIES.length / STORY_PAGE);
+  const shelf = page ?? Math.max(0, Math.floor(STORIES.findIndex((s) => !seen.includes(`show:${s.id}`)) / STORY_PAGE));
   const go = (v: View) => {
     stopSpeaking();
     playSfx("slide");
@@ -83,7 +87,7 @@ export default function PuppetClient() {
     <GameShell>
       <div className="flex flex-1 flex-col gap-3">
         <Speakable as="h1" text="🎪 엉터리 인형극" speakText="엉터리 인형극! 어떤 이야기를 올려 볼까?" className="font-display text-3xl text-slate-700" />
-        {STORIES.map((s, i) => (
+        {STORIES.slice(shelf * STORY_PAGE, (shelf + 1) * STORY_PAGE).map((s, i) => (
           <BigButton
             key={s.id}
             onClick={() => {
@@ -92,7 +96,7 @@ export default function PuppetClient() {
               go("back");
             }}
             color={COLORS[i]}
-            className="min-h-28 py-3"
+            className="min-h-24 py-2"
           >
             <span className="text-5xl" aria-hidden>
               {s.emoji}
@@ -103,6 +107,15 @@ export default function PuppetClient() {
             </span>
           </BigButton>
         ))}
+        <BigButton
+          onClick={() => {
+            playSfx("page");
+            setPage((shelf + 1) % pages);
+          }}
+          color="bg-white"
+        >
+          📚 다음 이야기 {shelf + 1}/{pages}
+        </BigButton>
       </div>
     </GameShell>
   );

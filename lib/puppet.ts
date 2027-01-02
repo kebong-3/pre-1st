@@ -4,6 +4,7 @@
  */
 import { CHARACTERS, type CastId } from "./cast";
 import { eul, eun, hasBatchim, iGa } from "./josa";
+import { MORE_STORIES } from "./puppet-more";
 import type { PulipVoice } from "./pulip-voices";
 import type { Sfx } from "./sfx";
 
@@ -11,26 +12,30 @@ export type Actor = CastId | "pet";
 export const ACTORS: Actor[] = ["pet", ...(Object.keys(CHARACTERS) as CastId[])];
 
 export type PuppetVoice = { id: string; emoji: string; name: string; /** 인형 크기도 목소리를 따라간다 */ scale: number; voice: PulipVoice };
+/** 말하는 빠르기는 모두 그대로(1). 억지로 늘이거나 빨리 감지 않고 높낮이와 억양으로만 웃긴다 */
 export const PUPPET_VOICES: PuppetVoice[] = [
-  { id: "giant", emoji: "🦕", name: "거인", scale: 1.24, voice: { base: "baram", size: 0.76, pitch: -5.5, range: 0.95, speed: 0.76 } },
-  { id: "ant", emoji: "🐜", name: "개미", scale: 0.72, voice: { base: "pulip", size: 1.32, pitch: 0.5, range: 1.15, speed: 1.02 } },
-  { id: "robot", emoji: "🤖", name: "로봇", scale: 1, voice: { base: "pulip", size: 1, pitch: -1, range: 0.4, speed: 0.92 } },
-  { id: "sleepy", emoji: "😴", name: "졸린", scale: 1, voice: { base: "seori", size: 1, pitch: -2, range: 0.75, speed: 0.68 } },
-  { id: "singer", emoji: "🎤", name: "가수", scale: 1.06, voice: { base: "seori", size: 1.05, pitch: 1.5, range: 1.8, speed: 0.95 } },
-  { id: "king", emoji: "👑", name: "임금님", scale: 1.14, voice: { base: "baram", size: 0.86, pitch: -4, range: 1.5, speed: 0.84 } },
-  { id: "hurry", emoji: "🏃", name: "급한", scale: 0.94, voice: { base: "baram", size: 1.1, pitch: 1, range: 1.3, speed: 1.45 } },
-  { id: "baby", emoji: "🍼", name: "아기", scale: 0.84, voice: { base: "seori", size: 1.3, pitch: 2, range: 1.5, speed: 0.86 } },
+  { id: "giant", emoji: "🦕", name: "거인", scale: 1.24, voice: { base: "baram", size: 0.76, pitch: -5.5, range: 0.95, speed: 1 } },
+  { id: "ant", emoji: "🐜", name: "개미", scale: 0.72, voice: { base: "pulip", size: 1.32, pitch: 0.5, range: 1.15, speed: 1 } },
+  { id: "robot", emoji: "🤖", name: "로봇", scale: 1, voice: { base: "pulip", size: 1, pitch: -1, range: 0.4, speed: 1 } },
+  { id: "sleepy", emoji: "😴", name: "졸린", scale: 1, voice: { base: "seori", size: 1, pitch: -2, range: 0.75, speed: 1 } },
+  { id: "singer", emoji: "🎤", name: "가수", scale: 1.06, voice: { base: "seori", size: 1.05, pitch: 1.5, range: 1.8, speed: 1 } },
+  { id: "king", emoji: "👑", name: "임금님", scale: 1.14, voice: { base: "baram", size: 0.86, pitch: -4, range: 1.5, speed: 1 } },
+  { id: "hurry", emoji: "🤩", name: "신난", scale: 0.94, voice: { base: "baram", size: 1.08, pitch: 1.5, range: 1.7, speed: 1 } },
+  { id: "baby", emoji: "🍼", name: "아기", scale: 0.84, voice: { base: "seori", size: 1.3, pitch: 2, range: 1.5, speed: 1 } },
 ];
 
 export type Thing = { id: string; emoji: string; name: string; cry: string; sfx: Sfx; voice: PulipVoice };
 /** 이상한 물건: 제 목소리로 운다 */
 export const THINGS: Thing[] = [
-  { id: "bag", emoji: "🎒", name: "방귀 뀌는 가방", cry: "뿌웅! 아이, 시원해!", sfx: "toot", voice: { base: "baram", size: 0.95, pitch: -1, range: 1.5, speed: 0.95 } },
-  { id: "sock", emoji: "🧦", name: "춤추는 양말", cry: "씰룩씰룩! 냄새도 난다!", sfx: "boing", voice: { base: "pulip", size: 1.28, pitch: 2, range: 1.5, speed: 1.1 } },
-  { id: "banana", emoji: "🍌", name: "미끄러운 바나나", cry: "미끌미끌! 나 밟을 사람?", sfx: "slide", voice: { base: "baram", size: 1.18, pitch: 2, range: 1.4, speed: 1.05 } },
-  { id: "octopus", emoji: "🐙", name: "간지럼 문어", cry: "간질간질! 다리가 여덟 개다!", sfx: "squeak", voice: { base: "seori", size: 0.9, pitch: -1, range: 1.5, speed: 0.95 } },
-  { id: "toilet", emoji: "🚽", name: "노래하는 변기", cry: "쏴아아! 랄랄라!", sfx: "flush", voice: { base: "baram", size: 0.8, pitch: -3, range: 1.8, speed: 0.85 } },
-  { id: "egg", emoji: "🥚", name: "화난 달걀", cry: "흥! 나 삶지 마!", sfx: "crack", voice: { base: "pulip", size: 1.28, pitch: 0, range: 1.35, speed: 1.02 } },
+  { id: "bag", emoji: "🎒", name: "방귀 뀌는 가방", cry: "뿌웅! 아이, 시원해!", sfx: "toot", voice: { base: "baram", size: 0.95, pitch: -1, range: 1.5, speed: 1 } },
+  { id: "sock", emoji: "🧦", name: "춤추는 양말", cry: "씰룩씰룩! 냄새도 난다!", sfx: "boing", voice: { base: "pulip", size: 1.28, pitch: 2, range: 1.5, speed: 1 } },
+  { id: "banana", emoji: "🍌", name: "미끄러운 바나나", cry: "미끌미끌! 나 밟을 사람?", sfx: "slide", voice: { base: "baram", size: 1.18, pitch: 2, range: 1.4, speed: 1 } },
+  { id: "octopus", emoji: "🐙", name: "간지럼 문어", cry: "간질간질! 다리가 여덟 개다!", sfx: "squeak", voice: { base: "seori", size: 0.9, pitch: -1, range: 1.5, speed: 1 } },
+  { id: "toilet", emoji: "🚽", name: "노래하는 변기", cry: "쏴아아! 랄랄라!", sfx: "flush", voice: { base: "baram", size: 0.8, pitch: -3, range: 1.8, speed: 1 } },
+  { id: "egg", emoji: "🥚", name: "화난 달걀", cry: "흥! 나 삶지 마!", sfx: "crack", voice: { base: "pulip", size: 1.28, pitch: 0, range: 1.35, speed: 1 } },
+  { id: "pillow", emoji: "🛏️", name: "코 고는 침대", cry: "드르렁! 푸우! 깜짝이야!", sfx: "drum", voice: { base: "baram", size: 0.84, pitch: -3, range: 1.3, speed: 1 } },
+  { id: "cactus", emoji: "🌵", name: "안아 달라는 선인장", cry: "나 좀 꼭 안아 줘! 따끔!", sfx: "squeak", voice: { base: "seori", size: 1.15, pitch: 1, range: 1.4, speed: 1 } },
+  { id: "ramen", emoji: "🍜", name: "수다쟁이 라면", cry: "후루룩후루룩! 나 꼬불꼬불하지?", sfx: "slurp", voice: { base: "pulip", size: 1.1, pitch: 1, range: 1.6, speed: 1 } },
 ];
 
 export type Who = "a" | "b" | "t" | "tell";
@@ -204,7 +209,10 @@ export const STORIES: Story[] = [
     ],
     end: [{ who: "b", say: "찾아 줘서 고마워! 이제 이름을 꼭 써 둘래.", put: "mid", big: 1, act: { b: "hop" } }, BOW],
   },
+  ...MORE_STORIES,
 ];
+/** 한 화면에 셋씩 */
+export const STORY_PAGE = 3;
 
 export type Cast = { a: Actor; b: Actor; va: number; vb: number; t: number };
 

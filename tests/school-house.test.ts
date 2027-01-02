@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { doAct, startSimulation, tick } from "@/components/stage/sim";
-import { isLabId, LAB_IDS, lands, mixPaint } from "@/lib/labs";
+import { flickStep, isLabId, LAB_IDS, lands, mixPaint } from "@/lib/labs";
 import { LIFE_BY_ID, type LifeId } from "@/lib/life";
 import { FLOORS, floorStage, landing, roomDoor, roomsOf } from "@/lib/school-house";
-import { CLUBS, goalRoom, isClubTime, nextSim, phaseOf, resumeSim, SIM_DAYS, simKey, simStage, startOf, type ClubId, type SimDay } from "@/lib/school-sim";
+import { clubsOf, goalRoom, isClubTime, nextSim, phaseOf, resumeSim, SIM_DAYS, simKey, simStage, startOf, type ClubId, type SimDay } from "@/lib/school-sim";
 import { allSolids, inBounds, reachOf, route, standOf, wallAt, type Stage } from "@/lib/stage";
 
 const near = (st: Stage, to: [number, number]) => route(st, allSolids(st), st.start, to).at(-1)!;
@@ -38,12 +38,12 @@ describe.each(FLOORS)("%d층", (f) => {
 
 it("방이 모두 있다", () => {
   const names = FLOORS.flatMap((f) => roomsOf(f).map((r) => r.name));
-  for (const n of ["급식실", "보건실", "교무실", "과학실", "미술실", "음악실", "도서실", "우리 반", "돌봄교실", "방과후 교실", "강당"]) expect(names).toContain(n);
+  for (const n of ["급식실", "보건실", "교무실", "과학실", "미술실", "음악실", "도서실", "방송실", "컴퓨터실", "영화방", "놀이방", "우리 반", "돌봄교실", "방과후 교실", "강당"]) expect(names).toContain(n);
   expect(names.filter((n) => n === "화장실")).toHaveLength(3);
 });
 
 type Case = [string, SimDay, number, ClubId];
-const CASES = SIM_DAYS.flatMap((d) => d.phases.flatMap((_, n): Case[] => (isClubTime(d, n) ? CLUBS.map((c): Case => [`${d.title} ${n + 1} ${c.id}`, d, n, c.id]) : [[`${d.title} ${n + 1}`, d, n, "cook"]])));
+const CASES = SIM_DAYS.flatMap((d) => d.phases.flatMap((_, n): Case[] => (isClubTime(d, n) ? clubsOf(d).map((c): Case => [`${d.title} ${n + 1} ${c.id}`, d, n, c.id]) : [[`${d.title} ${n + 1}`, d, n, "cook"]])));
 describe.each(CASES)("%s", (_, day, n, club) => {
   const p = phaseOf(day, n, club);
   it("계단을 따라가면 할 일을 모두 마칠 수 있다", () => {
@@ -119,5 +119,20 @@ it("물감은 진짜처럼 섞이고, 블록은 걸치면 쌓인다", () => {
   expect(mixPaint(1, 1, 1).name).toBe("똥색");
   expect(lands(20, 0)).toBe(true);
   expect(lands(80, 0)).toBe(false);
-  expect(LAB_IDS).toHaveLength(5);
+  expect(LAB_IDS).toHaveLength(6);
+});
+
+it("알까기: 민 돌은 미끄러지다 서고, 맞은 돌은 밀려난다", () => {
+  const a = { x: 0, y: 0, vx: 900, vy: 0, r: 26, mine: true };
+  const b = { x: 120, y: 0, vx: 0, vy: 0, r: 24, mine: false };
+  let hit = 0;
+  for (let i = 0; i < 240; i++) hit = Math.max(hit, flickStep([a, b], 1 / 60));
+  expect(hit).toBeGreaterThan(400);
+  expect(b.x).toBeGreaterThan(260);
+  expect(Math.hypot(a.vx, a.vy, b.vx, b.vy)).toBe(0);
+  expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeGreaterThanOrEqual(49.9);
+});
+it("방과후 교실은 날마다 셋이고, 다섯 가지를 모두 만난다", () => {
+  for (const d of SIM_DAYS) expect(clubsOf(d)).toHaveLength(3);
+  expect(new Set(SIM_DAYS.flatMap((d) => clubsOf(d).map((c) => c.id))).size).toBe(5);
 });

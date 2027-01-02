@@ -16,7 +16,7 @@ import StageClient from "@/components/stage/StageClient";
 import { SpeakButton } from "@/components/ui";
 import { playBgm } from "@/lib/bgm";
 import { floorStage, roomDoor, type FloorNo, type Side, type Start } from "@/lib/school-house";
-import { CLUBS, goalRoom, isClubTime, nextSim, phaseOf, resumeSim, SIM_DAYS, simKey, simStage, startOf, type ClubId, type SimDay } from "@/lib/school-sim";
+import { clubsOf, goalRoom, isClubTime, nextSim, phaseOf, resumeSim, SIM_DAYS, simKey, simStage, startOf, type ClubId, type SimDay } from "@/lib/school-sim";
 import { playSfx } from "@/lib/sfx";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { speakAs, stopSpeaking } from "@/lib/tts";
@@ -64,6 +64,7 @@ function School({ roam }: { roam: boolean }) {
   if (view.at === "club")
     return (
       <PickClub
+        day={day}
         onGo={(c) => {
           save({ dayId: day.id, sceneId: simKey(day, n, c) });
           setView({ at: "bell", day, n, club: c });
@@ -273,7 +274,7 @@ function PickDay({ onGo, onRoam }: { onGo: (now: Now) => void; onRoam: () => voi
 /* ---------- 방과후 교실 고르기 ---------- */
 
 const CLUB_ASK = "오늘은 어느 방과후 교실에 갈까요?";
-function PickClub({ onGo }: { onGo: (c: ClubId) => void }) {
+function PickClub({ day, onGo }: { day: SimDay; onGo: (c: ClubId) => void }) {
   useEffect(() => {
     playSfx("bell");
     const t = setTimeout(() => speakAs("bori", CLUB_ASK), 700);
@@ -289,7 +290,7 @@ function PickClub({ onGo }: { onGo: (c: ClubId) => void }) {
           <h1 className="font-display flex-1 text-2xl break-keep text-slate-800">{CLUB_ASK}</h1>
           <SpeakButton text={CLUB_ASK} who="bori" />
         </div>
-        {CLUBS.map((c) => (
+        {clubsOf(day).map((c) => (
           <button
             key={c.id}
             type="button"

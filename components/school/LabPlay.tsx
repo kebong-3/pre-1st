@@ -11,6 +11,7 @@ import type { LabId } from "@/lib/labs";
 import { playSfx } from "@/lib/sfx";
 import { speakAs, stopSpeaking } from "@/lib/tts";
 import BandPlay from "./plays/BandPlay";
+import FlickPlay from "./plays/FlickPlay";
 import PaintPlay from "./plays/PaintPlay";
 import RicePlay from "./plays/RicePlay";
 import TowerPlay from "./plays/TowerPlay";
@@ -28,6 +29,7 @@ const LABS: Record<LabId, { title: string; who: CastId; hello: string; look: str
   band: { title: "🪄 지휘자 되기", who: "kongi", hello: "손가락으로 휘휘 저어 봐! 악기가 따라 놀아!", look: "from-amber-300 via-amber-50 to-orange-200", Play: BandPlay },
   riceball: { title: "🍙 데굴데굴 주먹밥", who: "kkokkal", hello: "주먹밥을 끌어서 굴려 봐! 작은 것부터 착착 붙어!", look: "from-sky-200 via-cyan-50 to-amber-100", Play: RicePlay },
   tower: { title: "🧱 높이높이 블록탑", who: "bangah", hello: "블록이 가운데 오면 톡! 떨어뜨려 보렴.", look: "from-pink-200 via-amber-50 to-lime-200", Play: TowerPlay },
+  flick: { title: "⚫ 통통 알까기", who: "nuri", hello: "하얀 돌을 누른 채 까만 돌 쪽으로 쓱 밀어 보렴!", look: "from-lime-300 via-amber-50 to-orange-200", Play: FlickPlay },
 };
 
 export default function LabPlay({ id, onExit }: { id: LabId; onExit: (done: boolean) => void }) {

@@ -8,7 +8,7 @@ import { pulipParts, type PulipPart } from "./pulip-voices";
 import { soundContext } from "./sfx";
 
 export type PulipState = "off" | "loading" | "soon" | "ready" | "failed";
-type Pcm = { pcm: Float32Array<ArrayBuffer>; rate: number };
+export type Pcm = { pcm: Float32Array<ArrayBuffer>; rate: number };
 
 const CHOICE_KEY = "voice-engine";
 /** 첫 문장이 이만큼 안 나오면 기기 목소리로 넘어간다 */
@@ -208,17 +208,20 @@ function speakThroughSilentSwitch() {
   if (s && s.type !== "playback") s.type = "playback";
 }
 
-export type PulipHandlers = { delay?: number; /** 문장 값을 직접 준다(목소리 놀이) */ parts?: PulipPart[]; onEnd?: () => void; onFail?: () => void };
+export type PulipHandlers = { delay?: number; /** 문장 값을 직접 준다(목소리 놀이) */ parts?: PulipPart[]; onEnd?: () => void; onFail?: () => void; /** 만들지 않고 미리 녹음한 소리 하나를 튼다(lib/recorded.ts) */ clip?: () => Promise<Pcm | null> };
+
+/** 녹음은 있는 그대로 튼다 */
+const CLIP: PulipPart = { text: "", voice: 0, size: 1, pitch: 0, range: 1, speed: 1, volume: 1, gapAfter: 0 };
 
 /**
  * 말한다. 문장마다 만들어지는 대로 이어서 튼다.
  * false: 지금은 못 함(바로 다른 목소리로). onFail: 시작은 했는데 첫 문장도 못 냈을 때
  */
-export function pulipSay(text: string, who: string | undefined, { delay = 0, parts: given, onEnd, onFail }: PulipHandlers): boolean {
-  if (state !== "ready") return false;
+export function pulipSay(text: string, who: string | undefined, { delay = 0, parts: given, onEnd, onFail, clip }: PulipHandlers): boolean {
+  if (!clip && state !== "ready") return false;
   const c = soundContext();
   if (!c) return false;
-  const parts = given ?? pulipParts(text, who);
+  const parts = clip ? [CLIP] : (given ?? pulipParts(text, who));
   if (parts.length === 0) return false;
   pulipStop();
   try {
@@ -280,13 +283,13 @@ export function pulipSay(text: string, who: string | undefined, { delay = 0, par
     timers.push(setTimeout(end, Math.max(0, until - c.currentTime) * 1000 + 40));
   };
   const begin = () => {
-    parts.forEach((p, i) =>
-      make(p, my, (s) => {
-        if (my !== turn) return;
-        got[i] = s;
-        push();
-      }),
-    );
+    const take = (i: number) => (s: Pcm | null) => {
+      if (my !== turn) return;
+      got[i] = s;
+      push();
+    };
+    if (clip) void clip().then(take(0));
+    else parts.forEach((p, i) => make(p, my, take(i)));
     if (!heard) timers.push(setTimeout(giveUp, FIRST_MS));
   };
   if (c.state === "running") begin();

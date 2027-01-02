@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { stopSpeaking } from "@/lib/tts";
 import { playBgm, stopBgm } from "@/lib/bgm";
 import { startPulip } from "@/lib/pulip";
+import { loadRecorded } from "@/lib/recorded";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import MyPet from "./MyPet";
 import { EvolutionOverlay } from "./Evolution";
@@ -39,6 +40,7 @@ function VoiceStarter() {
   useEffect(() => {
     let idle = 0;
     const t = setTimeout(() => {
+      loadRecorded();
       if (typeof requestIdleCallback === "function") idle = requestIdleCallback(() => startPulip(true), { timeout: 4000 });
       else startPulip(true);
     }, 900);

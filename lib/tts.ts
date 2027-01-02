@@ -7,6 +7,7 @@ import { duckBgm } from "./bgm";
 import { pulipBusy, pulipReady, pulipSoon, pulipStop, pulipPrepare, pulipSay, voiceLevel } from "./pulip";
 import { playVoiceCue, voiceCueMs } from "./sfx";
 import { pulipCanRead, toyPart, type PulipVoice } from "./pulip-voices";
+import { hasRecorded, recordedClip } from "./recorded";
 import { chooseVoice, tunePitch, voiceOf, voiceParts } from "./voices";
 
 export type TtsLang = "ko-KR" | "en-US";
@@ -107,9 +108,12 @@ export function speak(
   lang: TtsLang = "ko-KR",
   handlers: { onEnd?: () => void } = {},
   who?: string,
+  skipClip = false,
 ): boolean {
   if (!text.trim()) return false;
   nowWho = who ?? "";
+  // 제 목소리를 녹음해 둔 대사가 먼저. 못 받으면(인터넷이 끊겼을 때) 바로 만들어 읽는다
+  if (lang === "ko-KR" && who && !skipClip && hasRecorded(who, text) && speakPulip(text, handlers, who, true)) return true;
   if (lang !== "ko-KR" || (hasDeviceSpeech() && !pulipCanRead(text))) return speakDevice(text, lang, handlers, who);
   if (pulipReady()) return speakPulip(text, handlers, who);
   if (pulipSoon()) {
@@ -132,7 +136,7 @@ export function speak(
   return speakDevice(text, lang, handlers, who);
 }
 
-function speakPulip(text: string, handlers: { onEnd?: () => void }, who?: string): boolean {
+function speakPulip(text: string, handlers: { onEnd?: () => void }, who?: string, clip = false): boolean {
   stopSpeaking();
   const cue = who ? voiceOf(who).cue : "none";
   const brief = who === lastWho && Date.now() - lastWhoAt < SAME_SPEAKER_MS;
@@ -140,6 +144,7 @@ function speakPulip(text: string, handlers: { onEnd?: () => void }, who?: string
   lastWhoAt = Date.now();
   const my = turn;
   const ok = pulipSay(text, who, {
+    ...(clip && who ? { clip: () => recordedClip(who, text) } : {}),
     delay: who && playVoiceCue(cue, brief) ? voiceCueMs(cue, brief) : 0,
     onEnd: () => {
       lastWhoAt = Date.now();
@@ -147,9 +152,11 @@ function speakPulip(text: string, handlers: { onEnd?: () => void }, who?: string
     },
     // 소리판이 잠겨 있거나 만들지 못하면 기기 목소리로 잇는다
     onFail: () => {
-      if (my === turn && !speakDevice(text, "ko-KR", handlers, who, false)) handlers.onEnd?.();
+      if (my !== turn) return;
+      if (!(clip ? speak(text, "ko-KR", handlers, who, true) : speakDevice(text, "ko-KR", handlers, who, false))) handlers.onEnd?.();
     },
   });
+  if (!ok && clip) return false;
   if (!ok) return speakDevice(text, "ko-KR", handlers, who, false);
   duckWhileSpeaking(guessMs(text, 0.6) + 6000);
   return true;
@@ -245,7 +252,8 @@ function speakDevice(text: string, lang: TtsLang, handlers: { onEnd?: () => void
 
 /** 다음 대사를 미리 만들어 둔다: "다음"을 누르면 바로 말한다. 실제로 읽을 때와 같은 글을 넘겨야 한다 */
 export function prepareLine(who: string | undefined, text: string | undefined): void {
-  if (text && pulipReady() && pulipCanRead(text)) pulipPrepare(text, who);
+  if (text && who && hasRecorded(who, text)) void recordedClip(who, text);
+  else if (text && pulipReady() && pulipCanRead(text)) pulipPrepare(text, who);
 }
 
 /** speakToy로 읽을 다음 한 줄을 미리 만들어 둔다 */

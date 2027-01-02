@@ -1,5 +1,5 @@
 /** 학교 특별실에서 여는 손놀이(components/school/plays). 생활 놀이(lib/life.ts)와 달리 도감·스티커가 없는 순전한 놀이다 */
-export const LAB_IDS = ["volcano", "paint", "band", "riceball", "tower"] as const;
+export const LAB_IDS = ["volcano", "paint", "band", "riceball", "tower", "flick"] as const;
 export type LabId = (typeof LAB_IDS)[number];
 export const isLabId = (x: string): x is LabId => (LAB_IDS as readonly string[]).includes(x);
 
@@ -30,3 +30,49 @@ export const BLOCK_W = 92;
 /** 떨어뜨린 블록이 아래 블록에 걸치는지: 반 넘게 벗어나면 데굴데굴 굴러간다(다시 하나 더 준다) */
 export const lands = (x: number, below: number): boolean => Math.abs(x - below) < BLOCK_W * 0.55;
 export const TOWER_GOAL = 6;
+
+/* ---------- 알까기 ---------- */
+export type Stone = { x: number; y: number; vx: number; vy: number; r: number; mine: boolean };
+/** 돌들을 dt초만큼 민다: 미끄러지다 서고, 부딪치면 힘을 나눈다(큰 돌은 무겁다). 가장 세게 부딪친 빠르기를 돌려준다 */
+export function flickStep(stones: Stone[], dt: number): number {
+  let hit = 0;
+  const n = Math.max(1, Math.ceil(dt / 0.008));
+  const h = dt / n;
+  for (let k = 0; k < n; k++) {
+    for (const p of stones) {
+      const v = Math.hypot(p.vx, p.vy);
+      const left = Math.max(0, v - (260 + v * 1.1) * h);
+      p.vx = v ? (p.vx / v) * left : 0;
+      p.vy = v ? (p.vy / v) * left : 0;
+      p.x += p.vx * h;
+      p.y += p.vy * h;
+    }
+    for (let i = 0; i < stones.length; i++)
+      for (let j = i + 1; j < stones.length; j++) {
+        const a = stones[i];
+        const b = stones[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.01;
+        const over = a.r + b.r - d;
+        if (over <= 0) continue;
+        const nx = dx / d;
+        const ny = dy / d;
+        const ma = a.r ** 1.5;
+        const mb = b.r ** 1.5;
+        a.x -= (nx * over * mb) / (ma + mb);
+        a.y -= (ny * over * mb) / (ma + mb);
+        b.x += (nx * over * ma) / (ma + mb);
+        b.y += (ny * over * ma) / (ma + mb);
+        const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (rel <= 0) continue;
+        hit = Math.max(hit, rel);
+        const jn = (1.92 * rel) / (1 / ma + 1 / mb);
+        a.vx -= (jn / ma) * nx;
+        a.vy -= (jn / ma) * ny;
+        b.vx += (jn / mb) * nx;
+        b.vy += (jn / mb) * ny;
+      }
+  }
+  return hit;
+}

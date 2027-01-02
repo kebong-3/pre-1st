@@ -34,7 +34,7 @@ const land = (id: LandId, who: CastId, emoji: string, title: string, text: strin
 });
 
 export const INVITES: Invite[] = [
-  { id: "show", who: "kkokkal", emoji: "🎪", title: "엉터리 인형극", text: "포항항! 인형극을 하는데 배우가 모자라! 네가 와서 목소리를 골라 줄래?", spot: "show", done: (s) => ["talk", "lunch", "shoe"].every((k) => s.storySeen.includes(`show:${k}`)) },
+  { id: "show", who: "kkokkal", emoji: "🎪", title: "엉터리 인형극", text: "포항항! 인형극을 하는데 배우가 모자라! 네가 와서 목소리를 골라 줄래?", spot: "show", done: (s) => ["talk", "lunch", "shoe", "tooth", "shh", "rain", "race", "picnic", "radio"].every((k) => s.storySeen.includes(`show:${k}`)) },
   { id: "cloud", who: "popo", emoji: "☁️", title: "구름 타기", text: "삐약! 깜빡이가 풀밭에서 기다려. 우리 같이 하늘을 날아 볼까?", spot: "cloud", ready: (s) => s.daysDone.includes("week-mon") || s.daysDone.includes("party-sat"), done: seen("cloud") },
   { id: "hide", who: "hotteok", emoji: "🙈", title: "숨바꼭질", text: "어흥! 나 엄청 잘 숨는다? 꼬르륵 소리만 안 나면 말이야. 찾아봐!", spot: "hide", done: seen("hide") },
   { id: "sound", who: "nabi", emoji: "🐣", title: "소리 찾기", text: "냐옹! 톡톡이가 무슨 소리를 들었대. 귀 쫑긋하고 같이 찾아볼래?", spot: "sound", ready: (s) => s.daysDone.includes("week4-fri") || Boolean(s.lifeDone["hear-tiny"]), done: seen("sound") },

@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as pulip from "@/lib/pulip";
+import { hasRecorded } from "@/lib/recorded";
 import { isSpeaking, speak, stopSpeaking } from "@/lib/tts";
 
 vi.mock("@/lib/bgm", async (orig) => ({ ...(await orig<typeof import("@/lib/bgm")>()), duckBgm: vi.fn() }));
 vi.mock("@/lib/pulip", () => ({ pulipReady: vi.fn(() => true), pulipSoon: vi.fn(() => false), pulipBusy: vi.fn(() => false), pulipStop: vi.fn(), pulipPrepare: vi.fn(), voiceLevel: vi.fn(() => 0), pulipSay: vi.fn(() => true) }));
+
+vi.mock("@/lib/recorded", () => ({ hasRecorded: vi.fn(() => false), recordedClip: vi.fn(async () => null), loadRecorded: vi.fn() }));
 
 const spoken: string[] = [];
 beforeEach(() => {
@@ -35,6 +38,19 @@ describe("풀잎 목소리와 기기 목소리", () => {
     speak("elephant는 코끼리야");
     expect(pulip.pulipSay).toHaveBeenCalledTimes(1);
     expect(spoken).toEqual(["cat", "elephant는 코끼리야"]);
+  });
+
+  it("녹음해 둔 대사는 녹음이 먼저, 못 받으면 풀잎이 바로 이어 읽는다", () => {
+    vi.mocked(hasRecorded).mockReturnValue(true);
+    vi.mocked(pulip.pulipReady).mockReturnValue(true);
+    speak("깡총!", "ko-KR", {}, "tori");
+    const first = vi.mocked(pulip.pulipSay).mock.calls[0];
+    expect(first[2].clip).toBeTypeOf("function");
+    first[2].onFail!();
+    const second = vi.mocked(pulip.pulipSay).mock.calls[1];
+    expect(second.slice(0, 2)).toEqual(["깡총!", "tori"]);
+    expect(second[2].clip).toBeUndefined();
+    vi.mocked(hasRecorded).mockReturnValue(false);
   });
 
   it("준비 전에는 기기가 읽는다", () => {

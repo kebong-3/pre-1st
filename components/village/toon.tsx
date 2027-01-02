@@ -123,21 +123,34 @@ export function labelTexture(text: string, bg = "#FFFFFF", fg = "#3B2F5C") {
   c.width = 512;
   c.height = 160;
   const g = c.getContext("2d")!;
-  g.fillStyle = bg;
-  g.beginPath();
-  g.roundRect(6, 6, 500, 148, 48);
-  g.fill();
-  g.lineWidth = 8;
-  g.strokeStyle = "rgba(59,47,92,.25)";
-  g.stroke();
-  g.fillStyle = fg;
-  g.font = "bold 64px 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(text, 256, 84, 470);
+  const paint = () => {
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = bg;
+    g.beginPath();
+    g.roundRect(6, 6, 500, 148, 48);
+    g.fill();
+    g.lineWidth = 8;
+    g.strokeStyle = "rgba(59,47,92,.25)";
+    g.stroke();
+    g.fillStyle = fg;
+    g.font = "bold 64px 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 256, 84, 470);
+  };
+  paint();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   labelCache.set(key, t);
+  // 글꼴은 글자 묶음마다 따로 온다: 이 글자들이 오면 한 번 더 그린다(한 글자만 다른 글꼴로 남지 않게)
+  void document.fonts
+    ?.load("64px Jua", text)
+    .then((got) => {
+      if (got.length === 0) return;
+      paint();
+      t.needsUpdate = true;
+    })
+    .catch(() => undefined);
   return t;
 }

@@ -2,7 +2,7 @@
 
 /** 학교 안내도(건물을 반으로 자른 그림). 방을 누르면 그 방 앞으로 간다. 반짝이는 별은 지금 할 일이 있는 방 */
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import MyPet from "@/components/game/MyPet";
 import { playSfx } from "@/lib/sfx";
 import { FLOORS, roomsOf, TINT, type FloorNo } from "@/lib/school-house";
@@ -11,9 +11,12 @@ import { speakAs } from "@/lib/tts";
 export default function SchoolMap({ here, goal, onGo, onClose }: { here: FloorNo; goal: { f: FloorNo; room: number } | null; onGo: (f: FloorNo, room: number) => void; onClose: () => void }) {
   const reduce = Boolean(useReducedMotion());
   const text = goal ? "별이 반짝이는 방으로 가면 돼!" : "어느 방으로 가 볼까?";
+  const look = useRef<HTMLElement>(null);
   useEffect(() => {
     playSfx("page");
     speakAs("pet", text);
+    // 갈 층(없으면 지금 있는 층)이 화면 밖에 숨지 않게
+    look.current?.scrollIntoView({ block: "center" });
   }, [text]);
   return (
     <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-gradient-to-b from-sky-300 via-sky-100 to-lime-200 px-3 pt-[max(10px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]" role="dialog" aria-modal="true" aria-label="학교 안내도">
@@ -27,7 +30,7 @@ export default function SchoolMap({ here, goal, onGo, onClose }: { here: FloorNo
       <div className="mx-auto my-auto w-full max-w-lg py-3">
         <div aria-hidden className="mx-auto h-0 w-[92%] border-x-[30px] border-b-[34px] border-x-transparent border-b-rose-400" />
         {[...FLOORS].reverse().map((f) => (
-          <section key={f} aria-label={`${f}층`} className="border-x-8 border-b-8 border-white p-1.5 shadow-lg" style={{ backgroundColor: TINT[f] }}>
+          <section key={f} ref={f === (goal?.f ?? here) ? look : undefined} aria-label={`${f}층`} className="border-x-8 border-b-8 border-white p-1.5 shadow-lg" style={{ backgroundColor: TINT[f] }}>
             <div className="mb-1 flex items-center gap-2">
               <span className="font-display rounded-full bg-white px-3 text-lg text-slate-700">{f}층</span>
               {here === f && (
@@ -37,7 +40,7 @@ export default function SchoolMap({ here, goal, onGo, onClose }: { here: FloorNo
                 </span>
               )}
             </div>
-            <ul className="grid grid-cols-5 gap-1">
+            <ul className="grid grid-cols-4 gap-1">
               {roomsOf(f).map((r, i) => {
                 const star = goal?.f === f && goal.room === i;
                 return (
@@ -48,7 +51,7 @@ export default function SchoolMap({ here, goal, onGo, onClose }: { here: FloorNo
                       transition={{ repeat: Infinity, duration: 1 }}
                       onClick={() => onGo(f, i)}
                       aria-label={`${f}층 ${r.name}${star ? ", 지금 갈 곳" : ""}`}
-                      className={`font-display relative flex min-h-[78px] w-full flex-col items-center justify-center rounded-2xl px-0.5 text-[13px] leading-tight break-keep text-slate-800 min-[400px]:text-[15px] ${star ? "ring-4 ring-amber-400" : ""}`}
+                      className={`font-display relative flex min-h-[62px] w-full flex-col items-center justify-center rounded-2xl px-0.5 text-[15px] leading-tight break-keep text-slate-800 ${star ? "ring-4 ring-amber-400" : ""}`}
                       style={{ backgroundColor: "#FFFDF5", borderBottom: `7px solid ${r.wall}` }}
                     >
                       <span className="text-2xl" aria-hidden>

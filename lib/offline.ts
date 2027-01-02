@@ -138,8 +138,8 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.startsWith("/audio/bgm/")) return;
   // 큰 목소리 파일은 목소리 일꾼(public/tts/worker.mjs)이 직접 담는다(두 번 담지 않게)
   if (url.pathname.startsWith("/tts/") && url.pathname.endsWith(".bin")) return;
-  // 이름이 바뀌지 않는 빌드 파일: 캐시 먼저
-  if (url.pathname.startsWith("/_next/static/")) {
+  // 이름이 바뀌지 않는 빌드 파일과 친구들 녹음: 캐시 먼저
+  if (url.pathname.startsWith("/_next/static/") || (url.pathname.startsWith("/voice/") && url.pathname.endsWith(".mp3"))) {
     e.respondWith(cacheFirst(req));
     return;
   }
